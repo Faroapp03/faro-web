@@ -8,10 +8,11 @@ import { descripcionDeLaOferta } from '../../../compartido/contratos/oferta-de-f
 import { enlaceCorreoDelEntorno } from '../../administracion/envio-aviso-correo.ts';
 import type { EnSegundoPlano } from '../../administracion/inicio-actualizacion.ts';
 import { RUTA_A2A, RUTA_TARJETA } from '../../api/a2a/tarjeta.ts';
-import { crearApi, type ResponderApi } from '../../api/api.ts';
+import { caminoDeLaRuta, crearApi, type ResponderApi } from '../../api/api.ts';
 import {
   capturarControles,
   type DisponibilidadConectividad,
+  dependeDeLosControles,
   problemaDeControles,
 } from '../../api/controles-administrativos.ts';
 import { registrarErrorOperativo, respuestaDeError } from '../../api/errores.ts';
@@ -461,6 +462,30 @@ async function responderDescripcion(peticion: Request, env: Entorno): Promise<Re
   );
 }
 
+/**
+ * En modo administrado, lo que la API montada respondería a un servicio que el panel apaga, o cuya política no puede
+ * leerse, sin montarla: montar prepara el buscador y lee el paquete de datos, cientos de milisegundos de CPU en un
+ * aislado nuevo, para una respuesta que no los usa. El cerrojo de Access va antes, como en la API montada.
+ *
+ * @returns La respuesta de la denegación, o null si el servicio está habilitado y la API debe atenderlo.
+ */
+async function denegacionAntesDeMontar(peticion: Request, env: Entorno, camino: string): Promise<Response | null> {
+  const originales = variablesDeTexto(env);
+  const { cerrojo } = loExigido(originales);
+  if (cerrojo && !(await cerrojo(peticion))) {
+    return respuestaSinAcceso(peticion);
+  }
+  const denegacion = problemaDeControles(await disponibilidadDelEntorno(env, peticion.signal), camino);
+  if (!denegacion) {
+    return null;
+  }
+  const origenes = listaDeComas(variablesDelServicio(originales).FARO_ORIGENES);
+  const respuesta = respuestaConProblema(peticion, origenes, denegacion);
+  // Como toda respuesta de la API administrada (api.ts): no se guarda en ninguna caché.
+  respuesta.headers.set('cache-control', 'no-store');
+  return respuesta;
+}
+
 /** Lo que responde la API o, si no ha podido crearse (503) o Access no deja pasar (403), lo que la sustituye. */
 async function responderLaApi(peticion: Request, env: Entorno, url: URL): Promise<Response> {
   let api: ApiDelEntorno;
@@ -473,6 +498,11 @@ async function responderLaApi(peticion: Request, env: Entorno, url: URL): Promis
       const denegacion = problemaDeControles(disponibilidad, url.pathname);
       if (denegacion) {
         return respuestaConProblema(peticion, [], denegacion);
+      }
+    } else if (dependeDeLosControles(caminoDeLaRuta(url.pathname))) {
+      const denegada = await denegacionAntesDeMontar(peticion, env, caminoDeLaRuta(url.pathname));
+      if (denegada) {
+        return denegada;
       }
     }
     api = await apiDelEntorno(env, new URL('/', url));

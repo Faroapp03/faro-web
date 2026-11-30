@@ -86,14 +86,23 @@ function agenteApagado(controles: DocumentoControles, camino: string): boolean {
   const a2a = camino === RUTA_A2A || camino === RUTA_TARJETA;
   return (mcp && !controles.mcp) || (a2a && !controles.a2a);
 }
+/** Las rutas cuya disponibilidad decide la política del panel: MCP, A2A y su tarjeta, la API de socios y su OAuth. */
+export function dependeDeLosControles(camino: string): boolean {
+  return (
+    camino === RUTA_MCP ||
+    camino === RUTA_A2A ||
+    camino === RUTA_TARJETA ||
+    esDeLaApiDeSocios(camino) ||
+    esDescubrimientoOAuth(camino)
+  );
+}
 /** Toda la API institucional, incluido OAuth, depende de la misma política; apagado y fallo son estados distintos. */
 export function problemaDeControles(controles: DisponibilidadConectividad, camino: string) {
   if (controles === 'apagado-sin-administracion') {
     return problemaDeServiciosSinMontar({ mcp: null, a2a: null, socios: null }, camino);
   }
-  const externo = camino === RUTA_MCP || camino === RUTA_A2A || camino === RUTA_TARJETA;
   const rest = esDeLaApiDeSocios(camino);
-  if (!controles && (externo || rest || esDescubrimientoOAuth(camino))) {
+  if (!controles && dependeDeLosControles(camino)) {
     return respuestaDeProblema(
       problema(ESTADO_HTTP.noDisponible, 'no_configurado', 'Los controles del servicio no están disponibles.'),
     );
