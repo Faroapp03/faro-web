@@ -180,7 +180,11 @@ export function comprobarPaginasConCuerpo(
 }
 const CARACTERES_DE_CUERPO = 20;
 
-const CONTEXTOS_SOLO_EN_PANTALLA = ['.ib-contexto', '#contexto-ia', '#indicadores-de-ia'];
+/** Las tarjetas de contexto del informe: se ven en pantalla y no se imprimen. */
+const TARJETAS_DE_CONTEXTO = ['#contexto-ia', '#indicadores-de-ia'];
+/** Los apartados de consulta del pie del informe: los enseña la pestaña «Origen de los datos». */
+const APARTADOS_DE_CONSULTA = '.ib-contexto';
+const CONTEXTOS_SOLO_EN_PANTALLA = [APARTADOS_DE_CONSULTA, ...TARJETAS_DE_CONTEXTO];
 
 /** Los controles, folios, contextos y gráfico anual reservados a la pantalla. */
 export const SOLO_EN_PANTALLA = [
@@ -785,11 +789,35 @@ export async function serieAnualEnPapel(pagina: Page, presente: boolean): Promis
   return tabla;
 }
 
-/** Los contextos se conservan en pantalla aunque se excluyan de la hoja impresa. */
+/**
+ * En pantalla, con JavaScript, las tarjetas de contexto se ven; los apartados de consulta siguen en el informe, como
+ * hijos suyos, ocultos y con su contenido (la pestaña «Origen de los datos» los lee de aquí), y el botón que la abre
+ * está a la vista. Nada de esto sale en el papel (SOLO_EN_PANTALLA).
+ */
 export async function comprobarContextosEnPantalla(pagina: Page): Promise<void> {
-  for (const contexto of await pagina.locator('#informe').locator(CONTEXTOS_SOLO_EN_PANTALLA.join(', ')).all()) {
-    assert(await contexto.isVisible(), 'El contexto sigue visible en pantalla');
+  const informe = pagina.locator('#informe');
+  for (const tarjeta of await informe.locator(TARJETAS_DE_CONTEXTO.join(', ')).all()) {
+    assert(await tarjeta.isVisible(), 'La tarjeta de contexto sigue visible en pantalla');
   }
+  const apartados = await informe.evaluate((raiz, selector) => {
+    const breve = raiz.matches('.informe-breve') ? raiz : raiz.querySelector('.informe-breve');
+    return [...raiz.querySelectorAll<HTMLElement>(selector)].map((apartado) => ({
+      clase: apartado.className,
+      delInforme: apartado.parentElement === breve,
+      oculto: apartado.hidden && apartado.getClientRects().length === 0,
+      conContenido: (apartado.textContent ?? '').trim().length > 0,
+    }));
+  }, APARTADOS_DE_CONSULTA);
+  assert(apartados.length > 0, 'El informe conserva sus apartados de consulta');
+  assert.deepEqual(
+    apartados.filter(({ delInforme, oculto, conContenido }) => !(delInforme && oculto && conContenido)),
+    [],
+    'Los apartados de consulta siguen en el informe, ocultos y con su contenido',
+  );
+  assert(
+    await informe.locator('.ib-cierre [data-origen-datos]').isVisible(),
+    'El botón «Origen de los datos» está a la vista',
+  );
 }
 
 /** Verifica que el texto íntegro de la tabla de impresión llegó a las páginas del PDF. */
