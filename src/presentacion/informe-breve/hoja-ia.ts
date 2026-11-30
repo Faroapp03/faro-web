@@ -195,10 +195,10 @@ function deLaCapacidad(capacidad: CapacidadBreve, idioma: Idioma): string {
   });
 }
 
-/** Las marcas de una tarea junto a su nombre: el sello de Faro si la nota es suya y «Incierta» si lo es. */
+/** Las marcas de una tarea junto a su nombre: «Faro IA» si su nota la estimó Faro IA y «Incierta» si lo es. */
 function marcasDeLaTarea(tarea: TareaBreve, idioma: Idioma): string {
   const marcas = [
-    ...(tarea.origen === 'faro' ? [sello('faro', '', idioma)] : []),
+    ...(tarea.origen === 'faro' ? [sello('ia-faro', '', idioma)] : []),
     ...(tarea.incierta ? [escapar(texto(idioma, 'Incierta'))] : []),
   ];
   return marcas.join(' · ');
@@ -225,8 +225,18 @@ function sellosDeLasNotas(tareas: readonly TareaConsultable[], idioma: Idioma): 
   const deOit = tareas.some(({ tarea }) => tarea.origen === 'oit');
   return [
     ...(deOit || !deFaro ? [sello('estudio', OIT, idioma)] : []),
-    ...(deFaro ? [sello('faro', '', idioma)] : []),
+    ...(deFaro ? [sello('ia-faro', '', idioma)] : []),
   ].join(' ');
+}
+
+/** La fuente de las notas de las tareas: la OIT, la estimación de Faro (con IA) donde falta, o las dos. */
+function fuenteDeLasNotas(tareas: readonly TareaConsultable[]): string {
+  const deFaro = tareas.some(({ tarea }) => tarea.origen === 'faro');
+  const deOit = tareas.some(({ tarea }) => tarea.origen === 'oit');
+  if (deOit && deFaro) {
+    return 'OIT + Faro';
+  }
+  return deFaro ? 'Faro' : 'OIT';
 }
 
 /**
@@ -291,7 +301,7 @@ function tareasUnaAUna(tareas: readonly TareaConsultable[], enPapel: readonly bo
   <div class="ib-tareas-cabeza"${caben ? '' : ' data-solo-pantalla'}><span>${texto(idioma, 'Tarea')}</span><span>${texto(idioma, 'Tiempo')}</span><span class="ib-escala"><span>0</span><span>50</span><span>100</span></span><span></span></div>
   <ol class="ib-tareas">${tareas.map((tarea, i) => filaDeTarea(tarea, lengua, enPapel[i] === true)).join('')}</ol>${tareasFueraDelPapel(caben, tareas.length, idioma)}
   <p class="ib-leyenda-tareas"${caben ? '' : ' data-solo-pantalla'}><i class="ib-l-rampa"></i>${texto(idioma, 'Más oscuro, más expuesta')} ${sellosDeLasNotas(tareas, idioma)} ${sello('tu', texto(idioma, 'el tiempo de cada tarea'), idioma)}</p>
-  ${fuenteBreve('Faro', idioma)}
+  ${fuenteBreve(fuenteDeLasNotas(tareas), idioma)}
 </section>`;
 }
 

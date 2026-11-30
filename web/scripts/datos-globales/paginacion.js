@@ -15,8 +15,16 @@ const CLAVE_PAGINA = 'datos-globales.pagina';
 
 /**
  * @typedef {{ capitulos: HTMLElement[], barra: HTMLElement, lista: HTMLElement, estado: HTMLElement,
- *   actual: number }} Paginacion
+ *   actual: number, numeros: string[] }} Paginacion
  */
+
+/** @param {Paginacion} paginacion @param {number} pagina */
+function nombreDePagina(paginacion, pagina) {
+  const numero = paginacion.numeros[pagina];
+  return numero !== undefined
+    ? traducible('datos-globales.region.apartado', { numero })
+    : traducible(CLAVE_PAGINA, { numero: pagina + 1, total: paginacion.capitulos.length });
+}
 
 /** Marca con aria-current el número de la página que se ve. @param {Paginacion} paginacion */
 function marcarActual({ lista, actual }) {
@@ -54,7 +62,11 @@ function irAPagina(paginacion, pagina) {
   if (antes !== undefined && despues !== undefined && despues !== antes) {
     window.scrollBy({ top: despues - antes, behavior: 'instant' });
   }
-  escribir(paginacion.estado, traducible(CLAVE_PAGINA, { numero: pagina + 1, total: paginacion.capitulos.length }));
+  const id = paginacion.capitulos[pagina]?.querySelector('h2')?.id;
+  if (id) {
+    globalThis.history?.replaceState(null, '', `#${id}`);
+  }
+  escribir(paginacion.estado, nombreDePagina(paginacion, pagina));
 }
 
 /**
@@ -71,21 +83,40 @@ export function abrirPaginaDe(paginacion, destino) {
   return true;
 }
 
+/** Abre el capítulo al navegar a un fragmento de la misma página.
+ * @param {() => Paginacion | null} leer @param {HTMLElement} resumen
+ */
+export function seguirFragmento(leer, resumen) {
+  globalThis.addEventListener?.('hashchange', () => {
+    const id = location.hash.slice(1);
+    const destino = id ? document.getElementById(id) : resumen;
+    const paginacion = leer();
+    if (destino && paginacion && abrirPaginaDe(paginacion, destino)) {
+      destino.scrollIntoView({ block: 'start' });
+    }
+  });
+}
+
 /**
  * Pagina los capítulos: los números en la barra (uno por capítulo, con su nombre «Página N de M») y la página que pide el
  * fragmento de la dirección, o la primera. Con un solo capítulo no hay barra.
- * @param {{ capitulos: HTMLElement[], barra: HTMLElement, lista: HTMLElement, estado: HTMLElement }} partes
+ * @param {{ capitulos: HTMLElement[], barra: HTMLElement, lista: HTMLElement, estado: HTMLElement, numeros?: string[] }} partes
  * @returns {Paginacion}
  */
-export function paginarCapitulos({ capitulos, barra, lista, estado }) {
+export function paginarCapitulos({ capitulos, barra, lista, estado, numeros = [] }) {
   /** @type {Paginacion} */
-  const paginacion = { capitulos, barra, lista, estado, actual: 0 };
+  const paginacion = { capitulos, barra, lista, estado, actual: 0, numeros };
   const total = capitulos.length;
   lista.replaceChildren(
     pasoDePagina('anterior', 'dg-paso', () => irAPagina(paginacion, paginacion.actual - 1)),
     ...capitulos.map((_, pagina) => {
-      const boton = crear('button', { type: 'button', className: 'dg-pagina', textContent: String(pagina + 1) });
-      escribirAtributo(boton, 'aria-label', traducible(CLAVE_PAGINA, { numero: pagina + 1, total }));
+      const boton = crear('button', {
+        type: 'button',
+        className: 'dg-pagina',
+        // El número sin ceros a la izquierda («1», no «01»), como en los demás paneles de páginas de la web.
+        textContent: (numeros[pagina] ?? String(pagina + 1)).replace(/^0+(?=\d)/, ''),
+      });
+      escribirAtributo(boton, 'aria-label', nombreDePagina(paginacion, pagina));
       boton.addEventListener('click', () => irAPagina(paginacion, pagina));
       return crear('li', {}, boton);
     }),

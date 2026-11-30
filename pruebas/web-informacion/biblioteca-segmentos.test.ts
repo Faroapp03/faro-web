@@ -61,6 +61,8 @@ const SEGMENTOS = [
 const PENDIENTES = REGISTRO.lecturas.filter((lectura) => lectura.enlace === null).map(({ id }) => id);
 /** Lecturas retiradas de la Biblioteca: no vuelven a ninguna etapa ni conservan textos en el diccionario. */
 const RETIRADAS = ['como-leer-tu-informe-de', 'cursos-gratuitos-para-empezar'];
+/** Los avisos que la Biblioteca ya no pone al pie: ni en la página ni en los diccionarios. */
+const AVISOS_RETIRADOS = ['biblioteca.aviso', 'guias.aviso'];
 const NIVELES = ['empezar', 'profundizar', 'investigacion'];
 /** Las etiquetas de los niveles, en castellano y en catalán. */
 const ETIQUETAS = {
@@ -111,6 +113,23 @@ function actual({ etapas, enlaces }: Pagina): number {
   return posicion;
 }
 
+/** Sin avisos al pie de la Biblioteca: ni en la página ni como claves huérfanas en los diccionarios. */
+function comprobarSinAvisos(raiz: Pieza): void {
+  assert.deepEqual(
+    raiz
+      .querySelectorAll('p')
+      .filter((p) => p.classList.contains('lecturas-aviso'))
+      .map((p) => p.dataset.texto),
+    [],
+    'sin avisos al pie',
+  );
+  for (const clave of AVISOS_RETIRADOS) {
+    assert.doesNotMatch(PAGINA, new RegExp(`data-texto="${clave}"`), clave);
+    assert.equal(es[clave], undefined, `${clave}: sin clave huérfana en castellano`);
+    assert.equal(ca[clave], undefined, `${clave}: sin clave huérfana en catalán`);
+  }
+}
+
 test('tres segmentos por tipo, Guías · Informes · Notas, en una barra de pestañas sin controles al pie', (t) => {
   const { contenedor, etapas, enlaces, raiz } = abrirEtapas(t, PAGINA);
   assert.equal(contenedor.getAttribute('data-etapas'), 'segmentos');
@@ -143,13 +162,7 @@ test('tres segmentos por tipo, Guías · Informes · Notas, en una barra de pest
   assert.equal(formulario.getAttribute('data-filtros'), 'biblioteca');
   assert.ok(formulario.hidden);
   assert.ok(!contenedor.contains(raiz.querySelector('h1') as Pieza));
-  assert.deepEqual(
-    raiz
-      .querySelectorAll('p')
-      .filter((p) => p.classList.contains('lecturas-aviso'))
-      .map((p) => p.dataset.texto),
-    ['biblioteca.aviso', 'guias.aviso'],
-  );
+  comprobarSinAvisos(raiz);
   assert.match(PAGINA, /<link rel="stylesheet" href="estilos\/etapas\.css" \/>/);
   assert.match(PAGINA, /<script\s+type="module"\s+src="scripts\/etapas\.js"\s*><\/script>/);
   assert.ok(entradaConSri('biblioteca.html'));
@@ -259,29 +272,32 @@ test('dentro de cada segmento, de Inicial a Avanzado; en cada nivel, lo propio d
 
 /** Las piezas de una ficha, ya localizadas. */
 function piezasDeLaFicha(entrada: Pieza) {
-  const [columna, cuerpo] = entrada.children as Pieza[];
-  assert.ok(columna && cuerpo);
+  const [banda, cuerpo] = entrada.children as Pieza[];
+  assert.ok(banda && cuerpo);
   const franja = cuerpo.querySelector('dl') as Pieza;
   const datos = (franja.children as Pieza[]).map((fila) => [
     limpio(fila.querySelector('dt') as Pieza),
     fila.querySelector('dd') as Pieza,
   ]) as [string, Pieza][];
-  return { columna, cuerpo, franja, datos };
+  return { banda, cuerpo, franja, datos };
 }
 
-/** A la izquierda de la ficha, el icono (decorativo) y el tipo escrito. */
-function comprobarColumna(columna: Pieza, lectura: LecturaDelRegistro): void {
-  assert.ok(columna.classList.contains('lecturas-ficha-tipo'));
-  const icono = columna.querySelector('svg') as Pieza;
+/** En la banda de arriba de la ficha, el icono (decorativo) y el tipo escrito. */
+function comprobarBanda(banda: Pieza, lectura: LecturaDelRegistro): void {
+  assert.ok(banda.classList.contains('lecturas-ficha-banda'));
+  const [tipo] = banda.children as Pieza[];
+  assert.ok(tipo, lectura.id);
+  assert.ok(tipo.classList.contains('lecturas-ficha-banda-tipo'), lectura.id);
+  const icono = tipo.querySelector('svg') as Pieza;
   assert.equal(icono.getAttribute('aria-hidden'), 'true', `${lectura.id}: el icono es decorativo`);
   assert.equal(icono.getAttribute('focusable'), 'false');
   assert.equal(icono.getAttribute('style'), null, 'sin estilos en línea (CSP)');
-  assert.equal(limpio(columna), TIPOS[lectura.tipo as keyof typeof TIPOS], lectura.id);
+  assert.equal(limpio(tipo), TIPOS[lectura.tipo as keyof typeof TIPOS], lectura.id);
 }
 
-/** La tarjeta muestra primero la fuente sin fecha; después, título, resumen e interés. */
+/** La tarjeta muestra la fuente sin fecha (la comprobación, oculta, va delante); después, título, resumen e interés. */
 function comprobarTextos(cuerpo: Pieza, lectura: LecturaDelRegistro): Pieza {
-  const [fuente, comprobacion, titulo, resumen, interes] = cuerpo.children as Pieza[];
+  const [comprobacion, fuente, titulo, resumen, interes] = cuerpo.children as Pieza[];
   assert.ok(fuente);
   assert.ok(fuente.classList.contains('lecturas-ficha-fuente'));
   assert.equal(limpio(fuente), lectura.fuente, lectura.id);
@@ -359,8 +375,8 @@ test('la ficha C: icono y nombre del tipo, fuente, título, resumen, interés y 
     assert.ok(lectura);
     assert.equal(entrada.tagName, 'LI');
     assert.ok(entrada.classList.contains('lecturas-ficha'), lectura.id);
-    const { columna, cuerpo, datos } = piezasDeLaFicha(entrada);
-    comprobarColumna(columna, lectura);
+    const { banda, cuerpo, datos } = piezasDeLaFicha(entrada);
+    comprobarBanda(banda, lectura);
     const titulo = comprobarTextos(cuerpo, lectura);
     const abre = comprobarFranja(datos, lectura);
     comprobarEnlace(entrada, titulo, abre, lectura);
@@ -451,13 +467,18 @@ test('al abrir, el primer segmento, con aria-current="true" y sin pasos vistos n
 test('una pestaña cambia de segmento sin mover la vista y anuncia «Apartado N de 3», en ES y en CA', async (t) => {
   const pagina = abrirEtapas(t, PAGINA);
   await cargar();
-  const notas = POSICION.notas;
-  const pulsada = pagina.enlaces[notas]?.dispatchEvent(new Event('click', { cancelable: true }));
+  const { informes, notas } = POSICION;
+  const conRaton = pagina.enlaces[informes]?.dispatchEvent(new CustomEvent('click', { cancelable: true, detail: 1 }));
+  assert.equal(conRaton, false, 'se cancela el salto al ancla');
+  assert.equal(actual(pagina), informes);
+  const focoTrasElRaton = Pieza.enfocado;
+  assert.equal(focoTrasElRaton, null, 'con el ratón, el foco no se fuerza');
+  const pulsada = pagina.enlaces[notas]?.dispatchEvent(new CustomEvent('click', { cancelable: true, detail: 0 }));
   assert.equal(pulsada, false, 'se cancela el salto al ancla');
-  assert.deepEqual(pagina.apuntadas, ['#notas']);
+  assert.deepEqual(pagina.apuntadas, ['#informes', '#notas']);
   assert.equal(actual(pagina), notas);
   assert.deepEqual(Pieza.desplazadas, []);
-  assert.equal(Pieza.enfocado?.pieza, pagina.enlaces[notas]);
+  assert.equal(Pieza.enfocado?.pieza, pagina.enlaces[notas], 'con el teclado, el foco vuelve a la pestaña');
   const anuncio = pagina.contenedor.querySelector('[aria-live]');
   assert.equal(anuncio?.textContent, 'Apartado 3 de 3 · Notas');
   const { fijarIdioma } = await import('../../web/scripts/textos.js');
@@ -608,17 +629,57 @@ test('los textos de la barra, de la cuenta y de las páginas existen en castella
   );
 });
 
-test('la hoja de la Biblioteca es plana (sin sombras, halos ni animaciones), con los tokens del sitio y el foco a la vista', () => {
-  assert.doesNotMatch(HOJA_LECTURAS, /box-shadow|text-shadow|drop-shadow|backdrop-filter|\bfilter:/);
-  assert.doesNotMatch(HOJA_LECTURAS, /transition|animation|@keyframes|scroll-behavior: smooth/);
-  assert.doesNotMatch(HOJA_LECTURAS, /#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i, 'ningún color propio: solo tokens');
+/** Las reglas de una hoja sin comentarios, con su selector y su cuerpo (un nivel de @media). */
+function reglasDe(hoja: string): { selector: string; cuerpo: string }[] {
+  return [...hoja.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
+    ([, selector = '', cuerpo = '']) => ({
+      selector: selector.trim(),
+      cuerpo,
+    }),
+  );
+}
+
+/** Todo lo que se mueve en la hoja se detiene con «menos movimiento»; devuelve las reglas de fuera de ese bloque. */
+function comprobarMovimiento(hoja: string): { selector: string; cuerpo: string }[] {
+  const MENOS_MOVIMIENTO = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}\n/;
+  const reducida = hoja.match(MENOS_MOVIMIENTO)?.[1] ?? '';
+  const quietas = reglasDe(reducida)
+    .filter(({ cuerpo }) => /animation: none;/.test(cuerpo) && /transition: none;/.test(cuerpo))
+    .flatMap(({ selector }) => selector.split(',').map((parte) => parte.trim()));
+  const reglas = reglasDe(hoja.replace(MENOS_MOVIMIENTO, ''));
+  const movidas = reglas
+    .filter(({ cuerpo }) => /\b(?:animation|transition):(?!\s*none)/.test(cuerpo))
+    .flatMap(({ selector }) => selector.split(',').map((parte) => parte.trim()));
+  assert.ok(movidas.length > 0);
+  for (const selector of movidas) {
+    assert.ok(quietas.includes(selector), `${selector}: se detiene con «menos movimiento»`);
+  }
+  assert.match(reducida, /:is\(:hover, :focus-within\) \{\s*transform: none;/, 'la ficha no se levanta');
+  return reglas;
+}
+
+test('la hoja de la Biblioteca: sin halos ni bucles, el movimiento cede a «menos movimiento», los colores propios solo en la banda y el foco a la vista', () => {
+  assert.doesNotMatch(HOJA_LECTURAS, /text-shadow|drop-shadow|backdrop-filter|\bfilter:/);
+  assert.doesNotMatch(HOJA_LECTURAS, /\binfinite\b|scroll-behavior: smooth/);
+  for (const { selector, cuerpo } of comprobarMovimiento(HOJA_LECTURAS)) {
+    if (/\bbox-shadow:/.test(cuerpo)) {
+      assert.match(selector, /:is\(:hover, :focus-within\)$/, `${selector}: la sombra, solo al pasar o con el foco`);
+    }
+    if (/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(cuerpo.replace(/box-shadow:[^;]*;/g, ''))) {
+      assert.match(
+        selector,
+        /lecturas-ficha-banda|cursos-etiqueta--gratis/,
+        `${selector}: fuera de la banda, solo tokens`,
+      );
+    }
+  }
   assert.match(
     HOJA_LECTURAS,
     /\.lecturas-desplegable-boton \{[^}]*var\(--color-panel\)[^}]*var\(--color-linea\)[^}]*border-radius: 10px/,
   );
   assert.match(
     HOJA_LECTURAS,
-    /\.lecturas-ficha \{[^}]*grid-template-columns: 96px minmax\(0, 1fr\)[^}]*var\(--color-panel\)/,
+    /\.lecturas-ficha \{[^}]*grid-template-columns: minmax\(0, 1fr\)[^}]*var\(--color-panel\)/,
   );
   assert.match(HOJA_LECTURAS, /\.lecturas-ficha-titulo a::after \{[^}]*position: absolute;[^}]*inset: 0/);
   assert.match(HOJA_LECTURAS, /\.lecturas-ficha-titulo a:focus-visible::after \{[^}]*outline: var\(--foco\)/);
@@ -640,7 +701,12 @@ test('en el móvil, el desplegable a todo el ancho, la ficha en una columna y la
   assert.match(movil, /\.lecturas-desplegable-boton \{[^}]*width: 100%;[^}]*min-height: 52px/);
   assert.match(movil, /\.lecturas-opcion \{[^}]*min-height: 44px/);
   const ficha = HOJA_LECTURAS.match(/@media \(width <= 640px\) \{([\s\S]*?)\n\}\n/)?.[1] ?? '';
-  assert.match(ficha, /\.lecturas-ficha \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(
+    HOJA_LECTURAS,
+    /\n\.lecturas-ficha \{[^}]*grid-template-columns: minmax\(0, 1fr\)/,
+    'una columna, a todo ancho',
+  );
+  assert.doesNotMatch(HOJA_LECTURAS, /\.lecturas-ficha \{[^}]*grid-template-columns: (?!minmax\(0, 1fr\))/);
   assert.match(ficha, /\.lecturas-vistazo \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/, '2 × 2');
   assert.match(ficha, /\.lecturas-vistazo > div:nth-child\(n \+ 3\) \{[^}]*border-top/);
   assert.match(HOJA_LECTURAS, /\.lecturas-filtros-quitar \{[^}]*min-height: var\(--alto-control\)/);

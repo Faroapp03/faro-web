@@ -1150,6 +1150,25 @@ const ATRIBUTOS_DE_EVIDENCIA = ['abrir', 'comprobado', 'incidencia'].flatMap((da
 ]);
 
 /**
+ * La ficha entera de una lectura en el HTML generado, de su `<li>` a su cierre: la banda lleva su propia lista
+ * («Gratuito»), así que el primer `</li>` no es el de la ficha. @param {string} html @param {string} id
+ * @returns {string}
+ */
+function fichaDe(html, id) {
+  const desde = html.lastIndexOf('<li', html.indexOf(`data-lectura="${id}"`));
+  const etiquetas = /<li\b|<\/li>/g;
+  etiquetas.lastIndex = desde;
+  let abiertas = 0;
+  for (let etiqueta = etiquetas.exec(html); etiqueta; etiqueta = etiquetas.exec(html)) {
+    abiertas += etiqueta[0] === '</li>' ? -1 : 1;
+    if (abiertas === 0) {
+      return html.slice(desde, etiquetas.lastIndex);
+    }
+  }
+  return assert.fail(`la ficha ${id} no se cierra`);
+}
+
+/**
  * El recorrido real: proyección (src/biblioteca/observaciones-lecturas.ts) de una confirmación seguida de un 404, o de un
  * 404 sin confirmación, generación de la ficha (herramientas/web/lecturas.ts) y los atributos que deja en su enlace.
  * @param {string} id @param {boolean} confirmadaAntes
@@ -1189,8 +1208,7 @@ function enlaceGenerado(id, confirmadaAntes) {
   });
   const { paginas, diccionarios } = generar(registro, proyeccion.objetivos);
   const html = paginas['biblioteca.html'] ?? assert.fail('sin biblioteca.html');
-  const desde = html.indexOf(`data-lectura="${id}"`);
-  const ficha = html.slice(desde, html.indexOf('</li>', desde));
+  const ficha = fichaDe(html, id);
   const enlace = /<a\b[^>]*data-enlace-es=[^>]*>/.exec(ficha)?.[0] ?? assert.fail('ficha sin enlace');
   const atributos = [...enlace.matchAll(/\s(data-(?:abrir|comprobado|incidencia)-(?:es|ca))="([^"]*)"/g)].map(
     ([, nombre = '', valor = '']) => /** @type {[string, string]} */ ([nombre, valor]),

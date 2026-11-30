@@ -17,6 +17,7 @@ const referencia = JSON.parse(
   readFileSync(new URL('../fixtures/catalogo-cursos-publico.referencia.json', import.meta.url), 'utf8'),
 );
 const catalogo = leerCatalogo(bytes, referencia);
+const BARRAS_DEL_NIVEL = 3;
 
 function pintarOfertas(lista: HTMLElement, datos: EntregaCatalogo, ofertas: readonly OfertaCatalogo[], consulta = '') {
   const proveedores = new Map(datos.proveedores.map((p) => [p.id, p.nombre]));
@@ -107,14 +108,19 @@ test('no atribuye nivel o marca del título ni convierte asincronía en fechas a
     ...oferta.hechos,
     sincronia: { ...oferta.hechos.sincronia, motivo: 'conocido' as const, valor: 'asincrona' },
   };
-  pintarOfertas(lista, catalogo, [{ ...oferta, titulo_programa: 'Excel avanzado de Microsoft', hechos }]);
+  const conMarca = { ...oferta, titulo_programa: 'Excel avanzado de Microsoft', hechos };
+  const { nivel } = fichaDelListado(conMarca, '');
+  assert.equal(nivel.valor, null);
+  assert.match(nivel.motivo.es, /No hay una revisión de dificultad vinculada a esta oferta/);
+  pintarOfertas(lista, catalogo, [conMarca]);
   assert.ok(!lista.textContent?.includes('Cuando quieras'));
   assert.ok(!lista.textContent?.includes('Enseña a usar'));
   assert.equal(lista.querySelector('dd .lecturas-nivel')?.textContent, 'Por confirmar');
-  assert.match(
-    lista.querySelector('dd')?.textContent ?? '',
-    /No hay una revisión de dificultad vinculada a esta oferta/,
-  );
+  const dato = lista.querySelector('dd');
+  assert.equal(dato?.textContent, 'Por confirmar');
+  assert.ok(dato?.classList.contains('cursos-no-indicado'));
+  assert.equal(lista.querySelectorAll('.lecturas-barra').length, BARRAS_DEL_NIVEL);
+  assert.equal(lista.querySelectorAll('.lecturas-barra--llena').length, 0);
 });
 
 test('certificado general conserva su alcance y precio conocido no inventa opcionalidad', (t) => {
@@ -157,7 +163,7 @@ test('página accesible y sin controles IA; diccionarios mantienen claves/marcad
   assert.match(html, /<title data-texto="catalogo.pagina-titulo">Cursos · Faro<\/title>/);
   assert.equal(ES['catalogo.pagina-titulo'], 'Cursos · Faro');
   assert.equal(CA['catalogo.pagina-titulo'], 'Cursos · Faro');
-  assert.match(html, /data-texto="comun.pie.doctor">Comprobar Faro<\/a/);
+  assert.match(html, /data-texto="comun.pie.derechos">© 2026 Faro\. Todos los derechos reservados\.<\/p/);
   assert.match(html, /role="status" aria-live="polite" data-cuenta data-texto="catalogo.cargando"/);
   assert.deepEqual(Object.keys(ES).sort(), Object.keys(CA).sort());
   for (const clave of Object.keys(ES)) {

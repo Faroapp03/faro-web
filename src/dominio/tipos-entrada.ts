@@ -60,7 +60,7 @@ export interface Entrada {
   /** El grupo lo propuso el clasificador local y lo confirmó la persona: el informe lo dice. */
   grupoPropuestoPorIa?: boolean | undefined;
   /**
-   * La web lo pide cuando el informe se ha hecho sin la IA de Faro: la ocupación elegida en la lista oficial y las
+   * La web lo pide cuando el informe se ha hecho sin Faro IA: la ocupación elegida en la lista oficial y las
    * tareas oficiales marcadas en casillas. La regla del informe comprueba que nada lo contradiga.
    */
   sinIa?: boolean | undefined;

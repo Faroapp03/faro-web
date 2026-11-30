@@ -53,7 +53,7 @@ export function abrirDesplegablesDelFragmento(desplegables) {
  * desplazamiento suave. El destino recibe el foco sin mover la vista otra vez.
  * @param {string} fragmento sin almohadilla @returns {void}
  */
-function llevarAlDestino(fragmento) {
+export function llevarAlDestino(fragmento) {
   const destino = document.getElementById(fragmento);
   if (!destino) {
     return;

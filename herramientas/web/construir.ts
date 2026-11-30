@@ -52,6 +52,8 @@ import { comprobarWeb, prepararWeb } from './preparar.ts';
 import { archivosPublicados, SERVICE_WORKER } from './publicados.ts';
 import { cssPublicado, htmlPublicado, javascriptPublicado } from './recursos-publicados.ts';
 import { comprobarReferencias } from './referencias.ts';
+import { prepararResumenTrabajo } from './resumen-trabajo-region.ts';
+import { prepararResumenTrabajoUe } from './resumen-trabajo-ue.ts';
 import { promoverSalidaConstruida } from './salida-construida.ts';
 import { DESCRIPTOR_LOCAL, huellaDeLasFuentes, WEB_LOCAL, type WebLocal, webLocalVigente } from './web-local.ts';
 
@@ -251,6 +253,8 @@ async function construirCandidata(
   }
   const cursos = prepararDiagnosticoClasificacion(web, undefined, revisiones.editorial, revisiones.materias);
   prepararListadoCursos(web, cursos);
+  prepararResumenTrabajo(web, RUTAS.paquete);
+  prepararResumenTrabajoUe(web, RUTAS.paquete);
   const paquete = await empaquetar(
     web,
     new Map([

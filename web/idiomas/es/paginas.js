@@ -23,6 +23,7 @@ export const TEXTOS_PAGINAS = {
   'comun.etapas.rotulo': 'Recorrido · Paso {numero} de {total}',
   'comun.etapas.segmento': 'Apartado {numero} de {total} · {nombre}',
   'comun.etapas.siguiente': 'Siguiente · {0} de {1}',
+  'comun.paginas.gesto': 'Desliza para cambiar de parte',
   'comun.etapas.vista': ', ya vista',
   'comun.idioma.aviso-nombre': 'Aviso sobre el idioma',
   'comun.idioma.boton': 'Idioma: Castellano',
@@ -39,10 +40,10 @@ export const TEXTOS_PAGINAS = {
   'comun.menu.pasar': 'Pasar a otro dispositivo',
 
   'comun.pie.creditos': 'Créditos',
-  'comun.pie.derechos': '© 2026 Equipo Faro',
+  'comun.pie.derechos': '© 2026 Faro. Todos los derechos reservados.',
   'comun.pie.doctor': 'Comprobar Faro',
   'comun.pie.instalar': 'Instalar Faro',
-  'comun.pie.datos': 'Tus datos',
+  'comun.pie.datos': 'Privacidad',
   'comun.pie.nombre': 'Información y ayuda',
   'comun.referencia': 'Referencia ',
   'comun.referencias': 'Referencias',
@@ -80,7 +81,7 @@ export const TEXTOS_PAGINAS = {
   'inicio.buscar.vacio': 'Faro no encuentra esa sección. Prueba con «IA», «trabajo» o «formación».',
   'inicio.descripcion':
     'Entiende cómo puede cambiar tu trabajo con la inteligencia artificial, tarea a tarea, y consulta la formación oficial relacionada con tu ocupación.',
-  'inicio.explorar.titulo': 'Elige por dónde empezar.',
+  'inicio.explorar.titulo': 'Elige por dónde comenzar.',
   'inicio.historia.faro.numero': '02 / Conocer',
   'inicio.historia.faro.texto': 'Una herramienta para explorar cambios en tu trabajo y opciones de formación.',
   'inicio.historia.ia.numero': '01 / Entender',
@@ -88,11 +89,8 @@ export const TEXTOS_PAGINAS = {
   'inicio.historia.proceso.numero': '03 / Prepararte',
   'inicio.historia.proceso.texto':
     'Guías, informes y notas de fuentes oficiales, de lo más sencillo a lo más avanzado.',
-  'inicio.portada.ejemplo': 'Ver un informe de ejemplo',
+  'inicio.portada.video': 'Ver vídeo de presentación',
   'inicio.portada.foto': 'Faro de Trwyn Du en Penmon, Gales, rodeado por el mar en calma bajo un cielo azul y rosado.',
-  'inicio.portada.hecho.dispositivo': 'Lo que escribes se queda en tu dispositivo',
-  'inicio.portada.hecho.gratis': 'Gratis',
-  'inicio.portada.hecho.registro': 'Sin registro',
   'inicio.portada.intro': 'Descubre cómo la IA puede cambiar el trabajo y decide en qué quieres formarte.',
   'inicio.portada.titulo-1': 'IA y tu futuro',
   'inicio.portada.titulo-2': 'profesional.',
@@ -114,14 +112,20 @@ export const TEXTOS_PAGINAS = {
 
   'informacion-y-creditos.datos.5':
     'Faro no guarda tu informe ni lo comparte con empresas ni con servicios públicos: lo ves tú y, si quieres, lo guardas en PDF.',
+  'origen-datos.titulo-principal': 'Origen de los datos',
+  'origen-datos.titulo': 'Origen de los datos · Faro',
+  'origen-datos.descripcion':
+    'De dónde sale cada dato del informe laboral de Faro: la fuente, la tabla, el periodo y lo que se ha tenido en cuenta.',
+  'origen-datos.sin-informe':
+    'Este informe se abre desde tu informe laboral, con el botón «Origen de los datos». Vuelve a esa pestaña y púlsalo.',
+  'origen-datos.imprimir': 'Imprimir o guardar en PDF',
   'informacion-y-creditos.descripcion': 'Qué pasa con lo que escribes en Faro y cómo borrarlo.',
   'informacion-y-creditos.datos.local':
-    'Faro procesa lo que escribes en este dispositivo. El filtro quita los datos personales que reconoce. Puede no reconocerlos todos: no escribas tu nombre, el de tu empresa, datos de salud ni datos de otras personas.',
-  'informacion-y-creditos.intro':
-    'Qué pasa con lo que escribes en Faro y cómo borrarlo. De dónde salen los datos y con qué licencia, en {0}.',
-  'informacion-y-creditos.rotulo': 'Privacidad',
-  'informacion-y-creditos.titulo': 'Tus datos · Faro',
-  'informacion-y-creditos.titulo-principal': 'Tus datos',
+    'Faro procesa lo que escribes en este dispositivo y retira los datos personales que reconoce, aunque puede no reconocerlos todos. Para contar a qué te dedicas no hacen falta el DNI, el NIE o el pasaporte, el teléfono o el correo, los datos bancarios ni los de salud.',
+  'informacion-y-creditos.intro': 'Qué pasa con lo que escribes en Faro y cómo borrarlo.',
+  'informacion-y-creditos.rotulo': 'Faro · Protección de datos',
+  'informacion-y-creditos.titulo': 'Privacidad · Faro',
+  'informacion-y-creditos.titulo-principal': 'Privacidad',
   'informacion-y-creditos.datos.titulo': 'Lo que pasa con lo que escribes',
   'datos-globales.descripcion':
     'Datos globales: la IA en el trabajo en Cataluña, España y Europa, con estadísticas oficiales de territorios, cada cifra con su fuente y su año.',
@@ -342,7 +346,6 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.ue.opinion.tema': 'Opinión',
   'datos-globales.ue.opinion.titular.hallazgo': 'En la UE, la mayoría ve bien la IA en el trabajo',
   'datos-globales.ue.opinion.titular.neutro': 'Qué opina la gente de la UE de la IA en el trabajo',
-  'datos-globales.ue.opinion.titular.reglas': 'En la UE, la mayoría ve bien la IA en el trabajo y pide reglas',
   'datos-globales.ue.opinion.trabajo': 'Quienes trabajan para una empresa o un jefe',
   'datos-globales.ue.opinion.cuidado': 'Hay que gestionarlos con cuidado',
   'datos-globales.ue.opinion.destruira': 'Quitarán más empleos de los que crearán',
@@ -394,7 +397,7 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.pestanas.nombre': 'Páginas de Datos globales',
   'datos-globales.pestanas.paises': 'Cataluña',
   'datos-globales.pestanas.ue': 'Unión Europea',
-  'datos-globales.pestanas.mundo': 'El mundo',
+  'datos-globales.pestanas.mundo': 'Mundo',
   'datos-globales.ue.titulo-pagina': 'Unión Europea · Datos globales · Faro',
   'datos-globales.ue.descripcion':
     'Datos globales: la IA en el trabajo en la Unión Europea, los 27 países juntos, con estadísticas oficiales, cada cifra con su fuente y su año.',
@@ -406,8 +409,6 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.mundo.titulo': 'El trabajo en el mundo',
   'datos-globales.mundo.entradilla':
     'La IA en cada país: cuánto se usa, donde una estadística oficial lo mide. Gira el globo o busca tu país.',
-  'datos-globales.mundo.creditos': 'Fuentes y licencias de estas cifras:',
-  'datos-globales.mundo.creditos.enlace': 'Créditos · Datos globales',
   'globo.panel.ia': 'La IA en {territorio}',
   'globo.instrucciones':
     'Cada marca es un país o una región con datos: púlsala para ver su ficha. La del país elegido es amarilla y más grande. Arrastra el globo para girarlo; con el teclado: flechas, + y −.',
@@ -432,21 +433,21 @@ export const TEXTOS_PAGINAS = {
   'globo.ficha.para-trabajar': 'Para trabajar',
   'globo.ficha.empresas.titulo': 'Empresas que usan IA',
   'globo.ficha.empresas.frase': 'De cada 100 empresas con 10 o más trabajadores, {n} usan IA ({anio}).',
-  'globo.ficha.empresas.grafico': 'Empresas con 10 o más trabajadores que usan IA, de cada 100',
+  'globo.ficha.empresas.grafico': 'Uso de IA en empresas de 10 o más personas empleadas',
   'globo.ficha.personas.titulo': 'Personas que usan IA generativa',
   'globo.ficha.personas.frase':
     'De cada 100 personas de 16 a 74 años, {n} usaron IA generativa en los últimos tres meses ({anio}).',
   'globo.ficha.personas.frase-trabajo':
     'De cada 100 personas de 16 a 74 años, {n} usaron IA generativa en los últimos tres meses y {trabajo} la usaron para trabajar ({anio}).',
-  'globo.ficha.personas.grafico': 'Personas de 16 a 74 años que usaron IA generativa, de cada 100',
+  'globo.ficha.personas.grafico': 'Población de 16 a 74 años que usó IA generativa en los últimos tres meses',
   'globo.ficha.genero.titulo': 'Mujeres y hombres',
   'globo.ficha.genero.frase':
     'De cada 100 mujeres de 16 a 74 años, {a} usaron IA generativa; de cada 100 hombres, {b} ({anio}).',
-  'globo.ficha.genero.grafico': 'Mujeres y hombres de 16 a 74 años que usaron IA generativa, de cada 100 de cada sexo',
+  'globo.ficha.genero.grafico': 'Uso de IA generativa entre las personas de 16 a 74 años, por sexo',
   'globo.ficha.trabajo.titulo': 'Según el tipo de trabajo',
   'globo.ficha.trabajo.frase':
     'De cada 100 personas con trabajos no manuales, {a} usaron IA generativa para trabajar; con trabajos manuales, {b} ({anio}).',
-  'globo.ficha.trabajo.grafico': 'Personas ocupadas que usaron IA generativa para trabajar, de cada 100 de cada grupo',
+  'globo.ficha.trabajo.grafico': 'Uso de IA generativa para trabajar, por grupo de ocupación',
   'globo.ficha.trabajo.no-manual': 'Trabajos no manuales',
   'globo.ficha.trabajo.manual': 'Trabajos manuales',
   'globo.ficha.trabajo.tic': 'Profesionales de las TIC',
@@ -471,13 +472,12 @@ export const TEXTOS_PAGINAS = {
     'El {parte} % del empleo no se puede asignar con exactitud a una ocupación del índice: por eso se da entre qué cifras está.',
   'globo.ficha.exposicion.nota':
     'Es la exposición de las ocupaciones por sus tareas, calculada: no es el uso de la IA ni una predicción de empleos perdidos o creados.',
-  'globo.ficha.empleo.resumen':
-    'El grupo de ocupaciones más numeroso es «{grupo}»: {n} de cada 100 personas que trabajan ({anio}).',
+  'globo.ficha.empleo.resumen': 'En {anio}, el grupo «{grupo}» reunió a {n} de cada 100 personas ocupadas.',
   'globo.ficha.empleo.titulo': 'Cómo se reparte el empleo',
   'globo.ficha.empleo.grupos': 'Personas que trabajan, por grupo de ocupación',
   'globo.ficha.empleo.mujeres.titulo': 'Mujeres en cada grupo de ocupación',
-  'globo.ficha.empleo.grafico': 'De cada 100 personas que trabajan, cuántas hay en cada gran grupo de ocupación',
-  'globo.ficha.empleo.mujeres': 'De cada 100 personas de cada gran grupo, cuántas son mujeres',
+  'globo.ficha.empleo.grafico': 'Porcentaje del empleo total por grupo de ocupación',
+  'globo.ficha.empleo.mujeres': 'Porcentaje de mujeres dentro de cada grupo de ocupación',
   'globo.ficha.empleo.grupo.1': 'Directores y gerentes',
   'globo.ficha.empleo.grupo.2': 'Científicos e intelectuales',
   'globo.ficha.empleo.grupo.3': 'Técnicos de nivel medio',

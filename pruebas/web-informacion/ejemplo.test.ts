@@ -201,10 +201,23 @@ function comprobarBarras(valores: number[], contexto: string) {
   }
 }
 
-/** La frase de debajo: cuántas se ven, cuánto suman, lo que queda (hasta 100) y el tope de las que no se ven. */
+/**
+ * La frase de debajo: de dónde salen las cifras, cuántas se ven, cuánto suman, lo que queda (hasta 100) y el tope de
+ * las que no se ven.
+ */
 function comprobarResumen(idioma: 'es' | 'ca', valores: number[], vistas: number, contexto: string) {
+  const texto = resumen?.textContent ?? '';
+  assert.match(
+    texto,
+    idioma === 'es'
+      ? /^Estos porcentajes son reales: los calculó Salamandra 2B/
+      : /^Aquests percentatges són reals: els va calcular Salamandra 2B/,
+  );
   assert.ok(
-    resumen?.textContent.startsWith(idioma === 'es' ? `Estas ${vistas} palabras` : `Aquestes ${vistas} paraules`),
+    texto.includes(
+      idioma === 'es' ? `Las ${vistas} palabras de la lista suman` : `Les ${vistas} paraules de la llista sumen`,
+    ),
+    contexto,
   );
   const [suma = 0, resto = 0, tope = 0] = delResumen();
   const sumaVisible = valores.slice(0, vistas).reduce((total, valor) => total + valor, 0);

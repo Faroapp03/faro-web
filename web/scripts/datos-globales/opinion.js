@@ -15,10 +15,10 @@ import {
   ORDEN_DE_LOS_TERRITORIOS,
 } from './capitulos.js';
 import { numeroEscrito } from './cifras.js';
-import { alternativaDeBarras, apartadosDeMetodo, detalleDe, entero, nombreCorto, papelDe } from './comparacion.js';
+import { alternativaDeBarras, detalleDe, entero, nombreCorto, papelDe } from './comparacion.js';
 import { cifraDelBloque } from './datos.js';
 import { barras, grafico } from './dibujo.js';
-import { fichaTecnica, marcaDeOpinion } from './ficha.js';
+import { marcaDeOpinion } from './ficha.js';
 import { capitulo, figura } from './seccion.js';
 
 /**
@@ -45,7 +45,7 @@ function encuestaDe(datos, id) {
  * La pregunta del CEO para Cataluña, si el archivo la trae: la única encuesta con cifra de Cataluña.
  * @param {DatosGlobales} datos @returns {Encuesta | null}
  */
-function encuestaDeCataluna(datos) {
+export function encuestaDeCataluna(datos) {
   return (
     datos.encuestas.find((encuesta) => encuesta.valores.some(({ territorio }) => territorio === CODIGO_PROPIO)) ?? null
   );
@@ -120,21 +120,16 @@ function fraseDeOpinion({ paises, ue }, pregunta) {
 
 /**
  * Las notas del gráfico: Cataluña, con la pregunta del CEO si el archivo la trae o sin cifra si no.
- * @param {DatosGlobales} datos @returns {{ notas: Parte[], ficha: Parte | null }}
+ * @param {DatosGlobales} datos @returns {Parte[]}
  */
 function notasDeCataluna(datos) {
   const cataluna = encuestaDeCataluna(datos);
   const cifra = cataluna ? cifraDelBloque(datos, cataluna, CODIGO_PROPIO) : null;
-  if (!cataluna || !cifra) {
-    return { notas: [traducible('datos-globales.opinion.sin-pregunta')], ficha: null };
-  }
-  return {
-    notas: [traducible('datos-globales.opinion.nota.ceo', { cifra: entero(cifra.valor) })],
-    ficha: traducible('datos-globales.opinion.ficha.cataluna', {
-      fuente: cataluna.fuente,
-      cifra: `${numeroEscrito(cifra.valor)} %`,
-    }),
-  };
+  return [
+    cifra
+      ? traducible('datos-globales.opinion.nota.ceo', { cifra: entero(cifra.valor) })
+      : traducible('datos-globales.opinion.sin-pregunta'),
+  ];
 }
 
 /**
@@ -187,7 +182,6 @@ export function capituloOpinion(datos) {
     panelDeOpinion(datos, { respuestas: paises, ue, escala, orden }),
   );
   const mayorias = [positiva, destruira].every(({ paises }) => paises.every(({ valor }) => valor > MAYORIA));
-  const cataluna = notasDeCataluna(datos);
   return [
     capitulo({
       id: 'opinion',
@@ -196,16 +190,8 @@ export function capituloOpinion(datos) {
       pregunta: traducible('datos-globales.opinion.pregunta'),
       titular: traducible(`datos-globales.opinion.titular.${mayorias ? 'hallazgo' : 'neutro'}`),
       entradilla: [traducible('datos-globales.opinion.entradilla', { anio })],
-      figuras: [figuraDeOpinion({ paneles, anio, notas: cataluna.notas })],
+      figuras: [figuraDeOpinion({ paneles, anio, notas: notasDeCataluna(datos) })],
       lectura: [...fraseDeOpinion(positiva, 'positiva'), ...fraseDeOpinion(destruira, 'destruira')],
-      ficha: fichaTecnica([
-        ['preguntas', traducible('datos-globales.opinion.ficha.preguntas')],
-        ['encuesta', traducible('datos-globales.opinion.ficha.encuesta')],
-        ['cifras', traducible('datos-globales.opinion.ficha.cifras')],
-        ...(cataluna.ficha ? /** @type {[string, Parte][]} */ ([['cataluna', cataluna.ficha]]) : []),
-        ...apartadosDeMetodo(null, 'datos-globales.opinion.ficha.margen'),
-        ['tipo', marcaDeOpinion()],
-      ]),
     }),
   ];
 }

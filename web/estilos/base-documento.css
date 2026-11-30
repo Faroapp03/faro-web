@@ -89,3 +89,35 @@ body {
   color: inherit;
   text-underline-offset: 3px;
 }
+
+/* Las tarjetas del informe y las clasificaciones usan una misma pista y un tramo de alto completo. */
+.ib-carta-pista,
+.ib-barra-tramo {
+  display: block;
+  border-radius: 999px;
+}
+
+.ib-carta-pista {
+  height: 0.62rem;
+  overflow: hidden;
+  background: var(--ib-pista, var(--tarjeta-informe-pista));
+}
+
+.ib-barra-tramo {
+  width: var(--ancho, 0%);
+  height: 100%;
+  background: var(--ib-azul, var(--dato-cataluna));
+}
+
+@media (forced-colors: active) {
+  .ib-carta-pista {
+    forced-color-adjust: none;
+    background: Canvas;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .ib-carta-pista > .ib-barra-tramo {
+    background: CanvasText;
+  }
+}

@@ -4,6 +4,13 @@
    título; plano, sin sombras, halos ni animaciones: solo cambia el color al pasar y al enfocar. Los colores salen de
    los tokens (light-dark), así que el modo oscuro es el del resto de la web. */
 
+/* La página, una columna centrada del ancho de las fichas (900 px, más el margen de la página): la cabecera, las
+   pestañas, los filtros, las fichas, las páginas y las rayas empiezan y acaban en los mismos bordes, sin un hueco a la
+   derecha. Vale para la Biblioteca y para Cursos. */
+.pagina.lecturas {
+  max-width: calc(900px + 80px);
+}
+
 .lecturas-cabecera {
   padding: 40px 0 28px;
   border-bottom: 1px solid var(--color-linea);
@@ -307,7 +314,7 @@
 .lecturas-ficha {
   position: relative;
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   background: var(--color-panel);
   border: 1px solid var(--color-linea);
   border-radius: 4px;
@@ -324,19 +331,6 @@
   border-color: var(--color-linea);
 }
 
-.lecturas-ficha-tipo {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-  padding: 26px 8px;
-  color: var(--color-tinta);
-  text-align: center;
-  background: color-mix(in srgb, var(--color-acento) 7%, var(--color-panel));
-  border-right: 1px solid var(--color-linea);
-  border-radius: 3px 0 0 3px;
-}
-
 /* Los iconos, como los de las etapas: trazo del color del texto, sin relleno. */
 .lecturas-icono {
   flex: none;
@@ -349,8 +343,7 @@
   stroke-linejoin: round;
 }
 
-/* El rótulo del tipo y los de la franja: la letra de los rótulos del sitio («Filtrar por»). */
-.lecturas-ficha-rotulo,
+/* Los rótulos de la franja: la letra de los rótulos del sitio («Filtrar por»). */
 .lecturas-vistazo dt {
   font-family: var(--fuente-mono);
   font-size: var(--texto-minimo);
@@ -377,6 +370,190 @@
   font-size: 0.875rem;
 }
 
+/* La banda oscura de arriba de cada ficha, en la Biblioteca y en Cursos: el icono y el tipo (o el tema) a la izquierda
+   y, a la derecha, lo que cada página quiera destacar (el precio de un curso o la fuente de una lectura). Oscura
+   también de noche (un punto por debajo del panel), con el texto claro. */
+.lecturas-ficha-banda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 62px;
+  padding: 16px 28px;
+  color: #f2f1ef;
+  background: light-dark(#17212a, #14171b);
+  border-radius: 3px 3px 0 0;
+}
+
+.lecturas-ficha-banda-tipo {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.lecturas-ficha-banda .lecturas-icono {
+  width: 26px;
+  height: 26px;
+}
+
+.lecturas-ficha-banda-rotulo {
+  font-family: var(--fuente-mono);
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Vida de la ficha (la forma no cambia). Toda la ficha es el enlace de su título: al pasar el ratón o llegar con el
+   teclado, se levanta un poco, gana sombra y el borde se marca; en la banda se dibuja un filete verde de izquierda a
+   derecha y el icono crece un punto. El título no cambia. Al aparecer (al cargar o al cambiar de página), las fichas
+   entran escalonadas y las barras del nivel crecen desde abajo. Nada se mueve si el sistema pide menos movimiento. */
+.lecturas-ficha {
+  animation: ficha-entra 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    border-color 0.2s ease;
+}
+
+.lecturas-ficha:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.lecturas-ficha:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.lecturas-ficha:nth-child(4) {
+  animation-delay: 0.15s;
+}
+
+.lecturas-ficha:nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+
+.lecturas-ficha:not(.lecturas-ficha--pendiente):is(:hover, :focus-within) {
+  border-color: var(--color-tinta);
+  box-shadow: 0 20px 40px -28px rgb(0 0 0 / 0.5);
+  transform: translateY(-3px);
+}
+
+.lecturas-ficha-banda {
+  position: relative;
+  overflow: hidden;
+}
+
+.lecturas-ficha-banda::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 7px;
+  content: "";
+  background: light-dark(#4fbf7f, #7fd1a0);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.lecturas-ficha:not(.lecturas-ficha--pendiente):is(:hover, :focus-within) .lecturas-ficha-banda::after {
+  transform: scaleX(1);
+}
+
+.lecturas-ficha-banda .lecturas-icono {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lecturas-ficha:not(.lecturas-ficha--pendiente):is(:hover, :focus-within) .lecturas-ficha-banda .lecturas-icono {
+  transform: scale(1.12);
+}
+
+.lecturas-barra--llena {
+  transform-origin: bottom;
+  animation: barra-crece 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards;
+}
+
+.lecturas-barra--llena:nth-child(2) {
+  animation-delay: 0.35s;
+}
+
+.lecturas-barra--llena:nth-child(3) {
+  animation-delay: 0.45s;
+}
+
+@keyframes ficha-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes barra-crece {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lecturas-ficha,
+  .lecturas-barra--llena,
+  .lecturas-ficha-banda::after,
+  .lecturas-ficha-banda .lecturas-icono {
+    animation: none;
+    transition: none;
+  }
+
+  .lecturas-ficha:not(.lecturas-ficha--pendiente):is(:hover, :focus-within) {
+    transform: none;
+  }
+}
+
+/* Condiciones, en la banda de la ficha (Cursos y Biblioteca): «Gratuito», el certificado y, si la hay, la marca del
+   producto que enseña. */
+.cursos-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cursos-etiqueta {
+  padding: 3px 9px;
+  color: var(--color-tinta);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  border: 1px solid var(--color-linea);
+  border-radius: 4px;
+}
+
+/* Verde oscuro sobre un fondo suave del mismo color: legible de un vistazo (contraste de 6,3:1 o más en los dos modos),
+   sin ser chillón. */
+.cursos-etiqueta--gratis {
+  color: light-dark(#1e5e3a, #9be3b8);
+  font-weight: 500;
+  background: light-dark(#e4f1e8, #173022);
+  border-color: light-dark(#7fb795, #3f7a57);
+}
+
+/* Las etiquetas del precio y del certificado, sobre la banda oscura de la ficha. */
+.lecturas-ficha-banda .cursos-etiquetas {
+  margin: 0;
+}
+
+.lecturas-ficha-banda .cursos-etiqueta {
+  color: #f2f1ef;
+  border-color: rgb(242 241 239 / 0.35);
+}
+
+.lecturas-ficha-banda .cursos-etiqueta--gratis {
+  color: #9be3b8;
+  background: #173022;
+  border-color: #3f7a57;
+}
+
 .lecturas-ficha-titulo {
   margin: 0;
   font-family: var(--fuente-marca);
@@ -392,11 +569,6 @@
   text-decoration-thickness: 1px;
   text-decoration-color: var(--color-tenue);
   text-underline-offset: 5px;
-}
-
-.pagina .lecturas-ficha-titulo a:hover {
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--color-acento);
 }
 
 /* El enlace del título cubre toda la ficha; su contorno de foco rodea la ficha. */
@@ -563,48 +735,17 @@
   }
 }
 
-.lecturas-aviso {
-  max-width: var(--ancho-lectura);
-  margin: 28px 0 40px;
-  color: var(--color-tenue);
-  font-size: 0.92rem;
-}
-
-/* Los dos avisos del pie (el de la selección y el de las guías) van seguidos, como un solo bloque. */
-.lecturas-aviso:has(+ .lecturas-aviso) {
-  margin-bottom: 0;
-}
-
-.lecturas-aviso + .lecturas-aviso {
-  margin-top: 8px;
-}
-
 @media (max-width: 700px) {
   .lecturas-cabecera {
     padding-top: 28px;
   }
 }
 
-/* Móvil: la columna del tipo pasa a ser una franja arriba, con el icono y el nombre en fila; la franja de datos, en dos
-   por dos. */
+/* Móvil: la banda, más estrecha; la franja de datos, en dos por dos. */
 @media (width <= 640px) {
-  .lecturas-ficha {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lecturas-ficha-tipo {
-    flex-direction: row;
-    gap: 12px;
-    justify-content: flex-start;
-    padding: 12px 18px;
-    border-right: 0;
-    border-bottom: 1px solid var(--color-linea);
-    border-radius: 3px 3px 0 0;
-  }
-
-  .lecturas-icono {
-    width: 22px;
-    height: 22px;
+  .lecturas-ficha-banda {
+    min-height: 56px;
+    padding: 14px 18px;
   }
 
   .lecturas-ficha-cuerpo {
@@ -776,4 +917,11 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* Las barras del nivel pintadas, en verde, en Cursos y en la Biblioteca: una en Inicial, dos en Intermedio y las tres
+   en Avanzado. */
+.lecturas-ficha .lecturas-barra--llena {
+  background: var(--color-acierto);
+  border-color: var(--color-acierto);
 }

@@ -641,6 +641,38 @@
       }
     },
     {
+      "includes": ["web/idiomas/es/guia-ia.js"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 401,
+                "skipBlankLines": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["web/idiomas/ca/guia-ia.js"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 405,
+                "skipBlankLines": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["web/idiomas/es/recorrido.js"],
       "linter": {
         "rules": {
@@ -713,6 +745,22 @@
               "level": "error",
               "options": {
                 "maxLines": 547,
+                "skipBlankLines": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["web/scripts/origen-datos-textos.js"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 616,
                 "skipBlankLines": true
               }
             }

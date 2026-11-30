@@ -140,14 +140,16 @@ export const TEXTOS_INSTALACION = {
   // ---------- Instalar Faro (instalar.html y scripts/instalar.js) ----------
   // Los pasos conservan los nombres literales de los menús de cada navegador.
   'instalar.descripcion':
-    'Instala Faro como una aplicación en tu ordenador o tu móvil: cómo hacerlo en Brave, Chrome, Edge, Safari y Firefox.',
+    'Instala Faro como una aplicación en tu ordenador o tu móvil: cómo hacerlo en Chrome, Edge, Brave, Safari y Firefox.',
   'instalar.titulo': 'Instalación · Faro',
   'instalar.rotulo': 'Aplicación',
   'instalar.entradilla':
-    'Usa Faro como una aplicación en tu ordenador o tu móvil, con su propio icono y en su propia ventana. Es la misma web, con los mismos datos y la misma privacidad. Elige tu navegador.',
-  'instalar.navegadores': 'Instalar según el navegador',
-  'instalar.chromium.titulo': 'Brave, Chrome y Edge',
-  'instalar.chromium.intro': 'Estos navegadores pueden instalar Faro como una aplicación.',
+    'Usa Faro como una aplicación en tu ordenador o tu móvil, con su propio icono y en su propia ventana. Es la misma web, con los mismos datos y la misma privacidad. Sigue los pasos de tu navegador.',
+  'instalar.chromium.titulo': 'Chrome, Edge y Brave',
+  'instalar.chromium.intro':
+    'Instala Faro como aplicación en ordenadores con Windows, Mac o Linux y en móviles y tabletas Android.',
+  'instalar.chromium.paso': 'Instálalo con un botón',
+  'instalar.chromium.paso.texto': 'Faro se instala en un momento y queda entre tus aplicaciones.',
   'instalar.boton': 'Descargar e instalar Faro',
   'instalar.boton.nota': 'Se abre la ventana del navegador que te pregunta si quieres instalarlo.',
   'instalar.abierta': 'Faro ya está instalado: lo estás usando como aplicación.',
@@ -161,14 +163,23 @@ export const TEXTOS_INSTALACION = {
   'instalar.edge':
     '{0}: avisa cuando se puede instalar; si no, en «Configuración y más» (…), «Más herramientas» › «Aplicaciones» › «Instala este sitio como una aplicación».',
   'instalar.ya-instalada': 'Si ya lo instalaste, búscalo entre tus aplicaciones.',
-  'instalar.safari-firefox.titulo': 'Safari y Firefox',
-  'instalar.mac.titulo': 'Safari en Mac',
-  'instalar.mac.1': 'Abre Faro en Safari. Hace falta macOS Sonoma 14 o posterior.',
-  'instalar.mac.2':
-    'En la barra de menús, elige Archivo › «Añadir al Dock». También puedes pulsar el botón Compartir de la barra de herramientas y elegir «Añadir al Dock».',
-  'instalar.mac.3': 'Haz clic en «Añadir». Faro queda en el Dock y en las aplicaciones de Spotlight.',
-  'instalar.iphone.titulo': 'Safari en iPhone o iPad',
-  'instalar.iphone.1': 'Abre Faro en Safari.',
+  'instalar.safari.titulo': 'Safari',
+  'instalar.safari.intro': 'Instala Faro como aplicación en Mac, iPhone y iPad.',
+  'instalar.mac.titulo': 'En Mac',
+  'instalar.mac.1.titulo': 'Abre Faro en Safari',
+  'instalar.mac.1': 'Necesitas macOS Sonoma 14 o posterior.',
+  'instalar.mac.2.titulo': 'Abre el menú Archivo',
+  'instalar.mac.2': 'Está en la barra de menús. También puedes usar el botón Compartir de la barra de herramientas.',
+  'instalar.mac.3.titulo': 'Elige «Añadir al Dock»',
+  'instalar.mac.3': 'Aparece una ventana con el nombre y el icono de Faro.',
+  'instalar.mac.4.titulo': 'Confirma con «Añadir»',
+  'instalar.mac.4': 'Faro queda en el Dock y en las aplicaciones de Spotlight.',
+  'instalar.iphone.titulo': 'En iPhone o iPad',
+  'instalar.iphone.1.titulo': 'Abre Faro en Safari',
+  'instalar.iphone.2.titulo': 'Toca «Compartir»',
+  'instalar.iphone.3.titulo': 'Añádelo a la pantalla de inicio',
+  'instalar.iphone.4.titulo': 'Ábrelo como app web',
+  'instalar.iphone.1': 'Desde el navegador Safari de tu iPhone o iPad.',
   'instalar.iphone.2':
     'Toca el botón «Menú de página» y después «Compartir». Si tus pestañas están arriba o abajo, toca directamente el botón «Compartir».',
   'instalar.iphone.3':
@@ -176,10 +187,23 @@ export const TEXTOS_INSTALACION = {
   'instalar.iphone.4': 'Activa «Abrir como app web» y toca «Añadir».',
   'instalar.iphone.otros': 'En iPhone y iPad también puedes hacerlo desde el menú Compartir de Chrome, Edge o Firefox.',
   'instalar.firefox.titulo': 'Firefox',
-  'instalar.firefox.ordenador':
-    'En el ordenador, Firefox no instala Faro como aplicación en Mac ni en Linux. En Windows, desde la versión 143, puede fijarlo en la barra de tareas para abrirlo en una ventana sencilla.',
-  'instalar.firefox.android':
-    'En Android, Firefox no lo instala como aplicación: puede añadir a la pantalla de inicio un acceso directo que abre Faro en el navegador. Búscalo en el menú de Firefox.',
+  'instalar.firefox.intro': 'Instala Faro como aplicación en ordenadores con Windows y en móviles y tabletas Android.',
+  'instalar.firefox.windows.titulo': 'En un ordenador con Windows',
+  'instalar.firefox.windows.1.titulo': 'Abre Faro en Firefox',
+  'instalar.firefox.windows.1': 'Necesitas Firefox 143 o posterior.',
+  'instalar.firefox.windows.2.titulo': 'Pulsa el icono de aplicación web',
+  'instalar.firefox.windows.2': 'Está en la barra de direcciones. Elige «Añadir a la barra de tareas».',
+  'instalar.firefox.windows.3.titulo': 'Ábrelo desde la barra de tareas',
+  'instalar.firefox.windows.3': 'Faro se abre en su propia ventana, sin pestañas.',
+  'instalar.firefox.android.titulo': 'En un móvil o tableta Android',
+  'instalar.firefox.android.1.titulo': 'Abre Faro en Firefox',
+  'instalar.firefox.android.1': 'Desde el navegador Firefox de tu móvil o tableta.',
+  'instalar.firefox.android.2.titulo': 'Abre el menú',
+  'instalar.firefox.android.2': 'Toca el botón de menú de Firefox, el de los tres puntos.',
+  'instalar.firefox.android.3.titulo': 'Toca «Instalar»',
+  'instalar.firefox.android.3': 'Faro queda en tu pantalla de inicio y se abre en su propia ventana.',
+  'instalar.firefox.otros':
+    'En Mac o Linux, Firefox no ofrece la opción de instalar esta app. Prueba con otro navegador.',
   'instalar.alternativa':
-    'Si tu navegador no permite instalarlo, puedes usar Faro en una pestaña, con todo lo que ofrece, o instalarlo desde Brave, Chrome o Edge.',
+    'Si tu navegador no permite instalarlo, puedes usar Faro en una pestaña, con todo lo que ofrece, o instalarlo desde Chrome, Edge o Brave.',
 };

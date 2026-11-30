@@ -83,7 +83,7 @@ for (const idioma of ['es', 'ca'] as const) {
     const html = renderizarInformeBreve(breve, informe);
     assert.match(enPocasPalabras(html), es ? /según el índice de la OIT/u : /segons l’índex de l’OIT/u);
     assert.doesNotMatch(html, /ib-tarea-marcas/u);
-    assert.doesNotMatch(leyenda(html), /data-tipo="faro"/u);
+    assert.doesNotMatch(leyenda(html), /data-tipo="(?:ia-)?faro"/u);
     assert.match(leyenda(html), /data-tipo="estudio"><b>[^<]+<\/b> OIT, 2025/u);
   });
 
@@ -102,10 +102,10 @@ for (const idioma of ['es', 'ca'] as const) {
     assert.doesNotMatch(frase, /índice de la OIT|índex de l’OIT/u);
     assert.match(frase, es ? /según la OIT y la estimación de Faro/u : /segons l’OIT i l’estimació de Faro/u);
     const marcas = /<span class="ib-tarea-marcas">([\s\S]*?)<\/span><\/span>/u.exec(html)?.[1] ?? '';
-    assert.match(marcas, /data-tipo="faro"/u);
+    assert.match(marcas, /data-tipo="ia-faro"><b>Faro IA<\/b><\/span>/u);
     assert.match(marcas, es ? /Incierta/u : /Incerta/u);
     assert.equal(html.match(/class="ib-tarea-marcas"/gu)?.length, 1);
-    assert.match(leyenda(html), /data-tipo="estudio"[\s\S]*data-tipo="faro"/u);
+    assert.match(leyenda(html), /data-tipo="estudio"[\s\S]*data-tipo="ia-faro"/u);
     estimada.incierta = false;
     const otra = informeDe(idioma);
     for (const tarea of otra.tareas) {
@@ -113,7 +113,7 @@ for (const idioma of ['es', 'ca'] as const) {
     }
     const soloFaro = renderizarInformeBreve(construirInformeBreve(otra, datos), otra);
     assert.doesNotMatch(leyenda(soloFaro), /data-tipo="estudio"/u);
-    assert.match(leyenda(soloFaro), /data-tipo="faro"/u);
+    assert.match(leyenda(soloFaro), /data-tipo="ia-faro"/u);
   });
 
   test(`${idioma}: la tarjeta explica la finalización de tareas y conserva la cifra, la fuente y la confianza del estudio`, () => {

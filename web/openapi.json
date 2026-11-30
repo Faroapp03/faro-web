@@ -7,6 +7,9 @@
     "description": "Consultas factuales de Faro. Las respuestas conservan su procedencia y sus límites. Los errores siguen Problem Details (RFC 9457), salvo los cuerpos específicos de OAuth y activación. La cabecera x-faro-contrato declara la versión del contrato; una versión distinta responde 409.",
     "license": {
       "name": "Todos los derechos reservados."
+    },
+    "contact": {
+      "email": "app.faro@proton.me"
     }
   },
   "paths": {

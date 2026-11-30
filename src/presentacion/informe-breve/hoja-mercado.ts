@@ -121,7 +121,8 @@ function deLaComparacionContratacionDemanda(comparacion: ComparacionContratacion
   } as const;
   return tarjeta('ofertas', idioma === 'ca' ? 'Cerca laboral' : 'Búsqueda laboral', comparacion.direccion, {
     cifra: `${numero(comparacion.contratadasPorDemandante * POR_CIEN)} / 100`,
-    fuente: OBSERVATORI,
+    // El cociente de personas contratadas por demandante lo calcula Faro con las dos cifras del Observatori.
+    fuente: `${OBSERVATORI} + Faro`,
     etiquetaEstado: t(idioma, etiquetas[comparacion.direccion]),
     texto: t(
       idioma,
@@ -178,7 +179,8 @@ function delEmpleo(empleo: EmpleoBreve, lengua: LenguaHtml): string {
       : `${empleo.variacion > 0 ? '+' : ''}${porcentaje(empleo.variacion).replace(/^-/, '−')}`;
   return tarjeta('empleo', t(idioma, 'Empleo'), empleo.direccion, {
     cifra: numero(empleo.personas),
-    fuente: empleo.fuente === 'epa' ? 'INE · EPA' : 'Idescat · INE',
+    // Con la EPA, Faro hace la media de los cuatro últimos trimestres.
+    fuente: empleo.fuente === 'epa' ? 'INE · EPA + Faro' : 'Idescat · INE',
     texto,
     idioma,
     ...(noConcluyente(empleo) && cambio

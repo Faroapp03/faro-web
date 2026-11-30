@@ -1,4 +1,4 @@
-// Las listas de referencias de las guías (Qué es la IA, Qué es Faro) van en un desplegable nativo cerrado, con el
+// Las listas de referencias de las guías (Qué es la IA, Faro por dentro) van en un desplegable nativo cerrado, con el
 // mismo aspecto que las Fuentes de Datos globales: el título en el resumen, sin `open` y con la hoja común.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ const REFERENCIAS_IA = 8;
 const REFERENCIAS_FARO = 5;
 const PAGINAS = [
   ['entender-ia.html', 'entender-ia.referencias.titulo', REFERENCIAS_IA],
-  ['que-es-faro.html', 'comun.referencias', REFERENCIAS_FARO],
+  ['faro-por-dentro.html', 'comun.referencias', REFERENCIAS_FARO],
 ] as const;
 
 test('las referencias están dentro de un <details> cerrado, con su título en el resumen', () => {

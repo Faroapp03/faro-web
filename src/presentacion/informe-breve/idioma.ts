@@ -190,6 +190,7 @@ export const TEXTOS_BREVES_CA = {
   Estudio: 'Estudi',
   Norma: 'Norma',
   'Cálculo de Faro': 'Càlcul de Faro',
+  'Faro IA': 'Faro IA',
   IA: 'IA',
   'Confianza {0}': 'Confiança {0}',
   'Uso personal': 'Ús personal',

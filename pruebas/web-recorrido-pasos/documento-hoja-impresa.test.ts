@@ -219,9 +219,13 @@ for (const ruta of COPIAS_CSS) {
 
 // Firefox abre una página en blanco para el final de los ascendientes con página «auto»: al imprimir el informe solo,
 // la raíz va en la página del informe. Con la hoja o «los dos» no hace falta, y en Firefox añadiría una página.
-// La única regla que da página a la raíz en cada hoja: la página propia del informe o el informe solo del recorrido.
+// Las únicas reglas que dan página a la raíz en cada hoja: la página propia del informe, la del origen de los datos
+// (sus hojas van en la página «origen», sin márgenes) o el informe solo del recorrido.
 const PAGINA_DE_LA_RAIZ: Readonly<Record<string, readonly string[]>> = {
-  '../../web/estilos/informe-breve.css': ['html:has(> body > main.informe-breve) → informe'],
+  '../../web/estilos/informe-breve.css': [
+    'html:has(> body > main.informe-breve) → informe',
+    'html:has(> body > main.origen-datos-pagina) → origen',
+  ],
   '../../web/estilos/recorrido/documento-hoja.css': ['html.imprimir-informe → informe'],
 };
 

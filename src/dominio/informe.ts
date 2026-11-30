@@ -362,7 +362,7 @@ function oficialesDeLaOcupacion(
 }
 
 /**
- * Si el informe se ha hecho sin la IA de Faro: la web lo pide y nada de la entrada lo contradice. Una estimación
+ * Si el informe se ha hecho sin Faro IA: la web lo pide y nada de la entrada lo contradice. Una estimación
  * firmada o un grupo propuesto por la IA dicen que la IA sí intervino, y entonces el informe habla como siempre.
  */
 function hechoSinIa(entrada: Entrada): Pick<Informe, 'sinIa'> {

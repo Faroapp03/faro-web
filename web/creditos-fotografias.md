@@ -7,10 +7,10 @@ imagen de Unsplash+.
 
 | Archivo | Autoría y fuente | Uso |
 |---|---|---|
-| `imagenes/fotografias/faro-penmon.webp` | [Neil Thomas](https://unsplash.com/photos/lighthouse-on-shallow-water-DS7joWZ-F_Y). Faro de Trwyn Du, Penmon (Gales). | Portada de inicio y del informe. |
-| `imagenes/fotografias/faro-portland.webp` | [Mitch Mckee](https://unsplash.com/photos/lighthouse-beside-body-of-water-under-blue-sky-sGnWRF9cJZE). Portland Head Light, Cape Elizabeth (Estados Unidos). | Acceso y cabecera de «Qué es Faro». |
+| `imagenes/fotografias/faro-penmon.webp` | [Neil Thomas](https://unsplash.com/photos/lighthouse-on-shallow-water-DS7joWZ-F_Y). Faro de Trwyn Du, Penmon (Gales). | Portada de inicio. |
+| `imagenes/fotografias/faro-portland.webp` | [Mitch Mckee](https://unsplash.com/photos/lighthouse-beside-body-of-water-under-blue-sky-sGnWRF9cJZE). Portland Head Light, Cape Elizabeth (Estados Unidos). | Acceso y cabecera de «Qué es Faro»; cabecera de «Faro por dentro». |
 | `imagenes/fotografias/trabajo.webp` | [Vitaly Gariev](https://unsplash.com/photos/hands-typing-on-a-laptop-keyboard-at-a-desk-lMScFOdgRNg). | Acceso y cabecera de «Qué es la IA». |
-| `imagenes/fotografias/aprendizaje.webp` | [Ryunosuke Kikuno](https://unsplash.com/photos/a-pen-sitting-on-top-of-a-notebook-on-a-desk-viEzuL1ouDs). | Acceso a «Cómo funciona». |
+| `imagenes/fotografias/aprendizaje.webp` | [Ryunosuke Kikuno](https://unsplash.com/photos/a-pen-sitting-on-top-of-a-notebook-on-a-desk-viEzuL1ouDs). | Acceso a «Biblioteca». |
 
 Cada imagen tiene una versión de 800 px (`-800.webp`) y otra de mayor resolución; el navegador elige con `srcset`.
 La fotografía de Penmon se ha retocado para retirar la inscripción pintada sobre la franja clara del faro,

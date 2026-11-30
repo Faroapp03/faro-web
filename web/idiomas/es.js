@@ -19,6 +19,7 @@ import { TEXTOS_CREDITOS_DATOS_GLOBALES } from './es/creditos-datos-globales.js'
 import { TEXTOS_DATOS_GLOBALES } from './es/datos-globales.js';
 import { TEXTOS_ENCUESTA } from './es/encuesta.js';
 import { TEXTOS_FARO } from './es/faro.js';
+import { TEXTOS_FARO_DIAPOSITIVAS } from './es/faro-diapositivas.js';
 import { TEXTOS_GUIA_IA } from './es/guia-ia.js';
 import { TEXTOS_INSTALACION } from './es/instalacion.js';
 import { TEXTOS_LECTURAS } from './es/lecturas.js';
@@ -44,6 +45,7 @@ export default {
   ...TEXTOS_PAGINAS,
   ...TEXTOS_SECCIONES,
   ...TEXTOS_FARO,
+  ...TEXTOS_FARO_DIAPOSITIVAS,
   ...TEXTOS_GUIA_IA,
   ...TEXTOS_CREDITOS,
   ...TEXTOS_CREDITOS_DATOS_GLOBALES,

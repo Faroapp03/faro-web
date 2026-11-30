@@ -126,7 +126,9 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Faro</span></a></li
+          ><a href="que-es-faro.html"
+            ><span class="menu-destino" data-texto="comun.titulo.faro">Qué es Faro</span></a
+          ></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -158,8 +160,7 @@
         <p class="antetitulo" data-texto="catalogo.antetitulo">Formación gratuita</p>
         <h1 data-texto="catalogo.titulo">Cursos</h1>
         <p class="entradilla" data-texto="catalogo.entradilla"
-          >Cursos gratuitos para mejorar en tu trabajo, de organismos públicos y entidades formativas. Te inscribes en
-          la web de cada curso.</p
+          >Aprende de forma gratuita a través de cursos de organismos públicos y entidades formativas.</p
         >
         <p class="cursos-actualizado" data-actualizado hidden
           ><span class="cursos-punto" aria-hidden="true"></span><span data-fecha></span></p
@@ -230,12 +231,15 @@
             >Quitar filtros</button
           >
         </div>
-        <div class="cursos-mas" data-mas hidden><button type="button" class="cursos-boton" data-ver-mas></button></div>
-        <p class="lecturas-aviso" data-texto="catalogo.nota"
-          >Consulta la ficha oficial para confirmar plazas y requisitos antes de inscribirte. Sin conexión, cada curso
-          se sigue mostrando hasta la fecha límite que publicó su proveedor; al volver a conectarte verás el catálogo
-          más reciente.</p
+        <nav
+          class="lecturas-paginas cursos-paginas"
+          aria-label="Páginas de cursos"
+          data-texto-aria-label="catalogo.paginas"
+          data-paginas
+          hidden
         >
+          <ol class="lecturas-paginas-lista" data-paginas-lista></ol>
+        </nav>
       </section>
     </main>
 
@@ -243,12 +247,9 @@
       <div class="pie-fila"
         ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
-          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
-          ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Faro verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Faro</a
+          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Privacidad</a
           ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Equipo Faro</p></div
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Faro. Todos los derechos reservados.</p></div
       >
     </footer>
     <template data-listado-cursos></template>

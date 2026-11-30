@@ -27,6 +27,8 @@
     <link rel="stylesheet" href="estilos/datos-globales-graficos.css" />
     <link rel="stylesheet" href="estilos/globo.css" />
     <link rel="stylesheet" href="estilos/datos-globales-paginas.css" />
+    <link rel="stylesheet" href="estilos/datos-globales-informe.css" />
+    <link rel="stylesheet" href="estilos/datos-globales-cataluna.css" />
     <script type="module" src="scripts/datos-globales-ue.js"></script>
     <!-- Los textos se escriben en cuanto se ejecuta sitio.js: sus diccionarios se piden a la vez que él. -->
     <link rel="modulepreload" href="idiomas/cargar.js" />
@@ -40,7 +42,7 @@
     <link rel="modulepreload" href="scripts/datos-globales/ficha.js" />
     <link rel="modulepreload" href="scripts/datos-globales/pintar.js" />
   </head>
-  <body>
+  <body class="dg-informe dg-cataluna">
     <a class="salto" href="#contenido" data-texto="comun.saltar">Saltar al contenido</a>
     <header class="cabecera">
       <button
@@ -137,7 +139,9 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Faro</span></a></li
+          ><a href="que-es-faro.html"
+            ><span class="menu-destino" data-texto="comun.titulo.faro">Qué es Faro</span></a
+          ></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -170,7 +174,6 @@
       >
         <a href="datos-globales.html" data-texto="datos-globales.pestanas.paises">Cataluña</a>
         <a href="datos-globales-ue.html" aria-current="page" data-texto="datos-globales.pestanas.ue">Unión Europea</a>
-        <a href="datos-globales-mundo.html" data-texto="datos-globales.pestanas.mundo">El mundo</a>
       </nav>
       <header class="dg-portada dg-portada--sola">
         <div>
@@ -180,36 +183,6 @@
             >Las mismas preguntas para el conjunto de la UE: cuántas empresas usan IA, cuánta gente usa IA generativa y
             cuánto falta para las metas digitales que la UE se fijó para 2030.</p
           >
-          <p class="dg-prudencia"
-            ><strong data-texto="datos-globales.ue.prudencia.titulo">Es una media de 27 países.</strong>
-            <span data-texto="datos-globales.ue.prudencia.texto"
-              >Incluye a España, Alemania, Francia e Italia, y por eso aquí no se compara con ellos. Son datos de
-              territorios, no de personas: no dicen nada del empleo de quien lee.</span
-            ></p
-          >
-          <ul
-            class="dg-clave-colores"
-            aria-label="Cómo se leen los gráficos de esta página"
-            data-texto-aria-label="datos-globales.ue.clave-colores.nombre"
-          >
-            <li
-              ><svg class="dg-muestra" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true" focusable="false"
-                ><rect class="m-ue-barra" x="0" y="1" width="22" height="10" /></svg
-              ><span data-texto="datos-globales.ue.clave-colores.ue">La UE-27, protagonista de esta página</span></li
-            >
-            <li
-              ><svg class="dg-muestra" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true" focusable="false"
-                ><rect class="m-gris" x="0" y="1" width="22" height="10" /></svg
-              ><span data-texto="datos-globales.ue.clave-colores.grupos"
-                >Grupos dentro de la UE: tamaño, edad, ocupación…</span
-              ></li
-            >
-            <li
-              ><svg class="dg-muestra" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true" focusable="false"
-                ><line class="m-meta" x1="11" x2="11" y1="0" y2="12" /></svg
-              ><span data-texto="datos-globales.ue.clave-colores.meta">Meta para 2030</span></li
-            >
-          </ul>
           <p class="dg-aviso" id="datos-globales-muestra" hidden data-texto="datos-globales.muestra"
             >Cifras de muestra para probar la página: no son datos reales.</p
           >
@@ -227,13 +200,18 @@
       </nav>
       <section class="dg-resumen" id="datos-globales-resumen" aria-labelledby="t-dg-resumen" hidden>
         <div class="dg-bloque-cabeza">
-          <h2 id="t-dg-resumen" data-texto="datos-globales.resumen.titulo">Lo esencial</h2>
+          <h2 class="dg-titulo-apartado" id="t-dg-resumen" tabindex="-1">
+            <span class="dg-capitulo-numero">00</span>
+            <span data-texto="datos-globales.resumen.titulo">Lo esencial</span>
+          </h2>
           <p data-texto="datos-globales.ue.esencial.nota"
             >Cifras del conjunto de los 27 países. Las de personas se cuentan sobre toda la población de 16 a 74 años, y
             no sobre quienes usan internet como en «Cataluña»: por eso no se cruzan.</p
           >
         </div>
-        <ol class="dg-esencial" id="datos-globales-claves"></ol>
+        <ol class="dg-esencial dg-esencial--informe" id="datos-globales-claves"></ol>
+        <template data-resumen-cursos></template>
+        <template data-resumen-ue></template>
       </section>
       <div id="datos-globales-capitulos" hidden></div>
       <nav
@@ -352,12 +330,9 @@
       <div class="pie-fila"
         ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
-          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
-          ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Faro verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Faro</a
+          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Privacidad</a
           ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Equipo Faro</p></div
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Faro. Todos los derechos reservados.</p></div
       >
     </footer>
   </body>

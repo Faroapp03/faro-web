@@ -104,21 +104,26 @@ function avisarSiFallo(resultado, aviso) {
 }
 
 /**
- * «Borrar todo»: si la persona lo confirma, intenta borrar lo de Faro en este navegador, avisa a las demás pestañas y
- * vuelve al inicio si se ha confirmado el borrado de la clave. Si falla o queda bloqueado, permite volver a intentarlo.
- * Se espera a cada intento antes de informar; los fallos quedan también en la consola.
- * @returns {Promise<void>}
+ * Borra lo que Faro guarda en este navegador (preferencias, copias sin conexión y clave de firma) y avisa a las demás
+ * pestañas. Lo usan «Borrar todo», aquí, y «Pruébalo» de «Qué es Faro» (que-es-faro.js), que lo carga al
+ * pulsarlo. Devuelve false si no se pudo retirar la clave de firma: lo demás ya está borrado.
+ * @returns {Promise<boolean>}
  */
-async function borrarTodo() {
-  if (!confirm(texto('informacion-y-creditos.borrar.confirmar'))) {
-    return;
-  }
+export async function borrarLoDeFaro() {
   borrarAlmacenamiento();
   const [copia, secreto] = await Promise.allSettled([borrarCopiaSinConexion(), borrarSecretoDeFirma()]);
   avisarSiFallo(copia, 'Faro no ha podido borrar su copia sin conexión.');
   avisarSiFallo(secreto, 'Faro no ha podido borrar el secreto de firma del motor del dispositivo.');
   avisarBorrado();
-  if (secreto.status === 'rejected') {
+  return secreto.status !== 'rejected';
+}
+
+/** «Borrar todo» en «Tus datos»: pide confirmación, borra y vuelve al inicio. */
+async function borrarTodo() {
+  if (!confirm(texto('informacion-y-creditos.borrar.confirmar'))) {
+    return;
+  }
+  if (!(await borrarLoDeFaro())) {
     alert(texto('informacion-y-creditos.borrar.error'));
     return;
   }

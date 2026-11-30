@@ -19,7 +19,7 @@ identificador. Conserva las advertencias y limitaciones de las respuestas.
 
 ## Información de la herramienta
 
-- [Cómo funciona Faro](/que-es-faro.html#como-funciona): método, alcance y límites de la orientación.
+- [Cómo funciona Faro](/faro-por-dentro.html#como-funciona): método, alcance y límites de la orientación.
 - [Tus datos](/informacion-y-creditos.html#t-datos): tratamiento de la información en el recorrido.
 - [Créditos y fuentes](/creditos.html): procedencia y condiciones de uso de los recursos.
 - [Faro verificable](/verificable.html): comprobaciones de integridad disponibles.

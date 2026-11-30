@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="estilos/datos-globales-graficos.css" />
     <link rel="stylesheet" href="estilos/globo.css" />
     <link rel="stylesheet" href="estilos/datos-globales-paginas.css" />
+    <link rel="stylesheet" href="estilos/datos-globales-informe.css" />
     <script type="module" src="scripts/datos-globales-mundo.js"></script>
     <!-- Los textos se escriben en cuanto se ejecuta sitio.js: sus diccionarios se piden a la vez que él. -->
     <link rel="modulepreload" href="idiomas/cargar.js" />
@@ -40,7 +41,7 @@
     <link rel="modulepreload" href="scripts/datos-globales/ficha.js" />
     <link rel="modulepreload" href="scripts/datos-globales/pintar.js" />
   </head>
-  <body>
+  <body class="dg-informe">
     <a class="salto" href="#contenido" data-texto="comun.saltar">Saltar al contenido</a>
     <header class="cabecera">
       <button
@@ -137,7 +138,9 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Faro</span></a></li
+          ><a href="que-es-faro.html"
+            ><span class="menu-destino" data-texto="comun.titulo.faro">Qué es Faro</span></a
+          ></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -170,7 +173,7 @@
       >
         <a href="datos-globales.html" data-texto="datos-globales.pestanas.paises">Cataluña</a>
         <a href="datos-globales-ue.html" data-texto="datos-globales.pestanas.ue">Unión Europea</a>
-        <a href="datos-globales-mundo.html" aria-current="page" data-texto="datos-globales.pestanas.mundo">El mundo</a>
+        <a href="datos-globales-mundo.html" aria-current="page" data-texto="datos-globales.pestanas.mundo">Mundo</a>
       </nav>
       <header class="dg-portada dg-portada--sola">
         <div>
@@ -188,32 +191,31 @@
           <p class="dg-estado" id="datos-globales-estado" role="status"></p>
         </div>
       </header>
-      <section
-        class="dg-globo"
-        id="datos-globales-globo"
-        tabindex="-1"
-        aria-label="Globo con los datos de cada país"
-        data-texto-aria-label="datos-globales.globo.nombre"
-        hidden
-      ></section>
-      <p class="dg-pie-creditos"
-        ><span data-texto="datos-globales.mundo.creditos">Fuentes y licencias de estas cifras:</span>
-        <a href="creditos.html#t-datos-globales" data-texto="datos-globales.mundo.creditos.enlace"
-          >Créditos · Datos globales</a
-        ></p
-      >
+      <nav class="dg-preguntas" id="datos-globales-preguntas" aria-labelledby="dg-indice-titulo" hidden>
+        <h2 id="dg-indice-titulo" tabindex="-1" data-texto="datos-globales.indice.titulo"
+          >Las preguntas de este dossier</h2
+        >
+        <ol class="dg-indice" id="datos-globales-indice"></ol>
+      </nav>
+      <div class="dg-mundo-explorar" id="dg-mundo-mapa">
+        <section
+          class="dg-globo"
+          id="datos-globales-globo"
+          tabindex="-1"
+          aria-label="Globo con los datos de cada país"
+          data-texto-aria-label="datos-globales.globo.nombre"
+          hidden
+        ></section>
+      </div>
     </main>
 
     <footer class="pie">
       <div class="pie-fila"
         ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
-          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
-          ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Faro verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Faro</a
+          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Privacidad</a
           ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Equipo Faro</p></div
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Faro. Todos los derechos reservados.</p></div
       >
     </footer>
   </body>

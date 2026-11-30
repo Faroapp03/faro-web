@@ -81,29 +81,38 @@ test('fuentes: cada institución aparece en las condiciones ES/CA', () => {
 });
 
 test('leyenda: símbolos decorativos y escritura TIC-H conservan las relaciones HTML/ES/CA', () => {
-  const html = leer('datos-globales.html');
-  assert.match(
-    html,
-    /<strong data-texto="datos-globales\.metodo\.medido\.titulo"\s*><span\s+aria-hidden="true"\s*>●<\/span/,
-  );
-  assert.match(html, /«<span\s+aria-hidden="true"\s*>○<\/span/);
+  for (const pagina of PAGINAS) {
+    const html = leer(pagina);
+    // Un símbolo de la leyenda (● medido, ○ opinión) es adorno: solo va dentro de su span oculto a los lectores.
+    const simbolos = html.match(/[●○]/gu) ?? [];
+    const ocultos = html.match(/<span\s+aria-hidden="true"\s*>[●○]<\/span/gu) ?? [];
+    assert.equal(simbolos.length, ocultos.length, `${pagina}: ningún ● ni ○ a la vista de los lectores de pantalla`);
+    assert.ok(!html.includes('TIC\u2011H'), pagina);
+  }
   for (const diccionario of [es, ca]) {
     assert.match(contenido(diccionario, 'datos-globales.metodo.medido.titulo'), /^\{0\} /);
     assert.match(contenido(diccionario, 'datos-globales.metodo.medido.todas'), /«\{0\} /);
     assert.ok(!contenido(diccionario, 'datos-globales.fuentes.tic-h').includes('TIC\u2011H'));
     assert.ok(!contenido(diccionario, 'datos-globales.opinion.sin-pregunta').includes('○'));
   }
-  assert.ok(!html.includes('TIC\u2011H'));
 });
 
-test('pestañas: las tres páginas conservan orden y únicamente la actual marcada', () => {
+test('pestañas: cada página conserva el orden común y únicamente la actual marcada', () => {
+  // Cataluña y la Unión Europea enlazan entre sí; la página del mundo, además, consigo misma al final.
+  const pestanas: Readonly<Record<string, readonly string[]>> = {
+    'datos-globales.html': ['datos-globales.html', 'datos-globales-ue.html'],
+    'datos-globales-ue.html': ['datos-globales.html', 'datos-globales-ue.html'],
+    'datos-globales-mundo.html': PAGINAS,
+  };
   for (const pagina of PAGINAS) {
     const nav = navegacion(leer(pagina), /\bclass="[^"]*\bdg-pestanas\b[^"]*"/);
     const links = enlaces(nav);
+    const hrefs = links.map(({ href }) => href);
+    assert.deepEqual(hrefs, pestanas[pagina], pagina);
     assert.deepEqual(
-      links.map(({ href }) => href),
-      PAGINAS,
-      pagina,
+      hrefs,
+      PAGINAS.filter((otra) => hrefs.includes(otra)),
+      `${pagina}: el mismo orden relativo en todas`,
     );
     assert.deepEqual(
       links.filter(({ actual }) => actual).map(({ href }) => href),

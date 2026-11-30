@@ -12,12 +12,12 @@ import { alCambiarIdioma, escribir } from '../idioma.js';
 import { idiomaActual, texto, traducible } from '../textos.js';
 import { diaDeCurso } from './fechas-de-curso.js';
 import { actualizarCuentas, leerFiltros, montarDesplegable, seleccionar } from './filtros.js';
+import { POR_PAGINA, pintarPaginas } from './paginacion.js';
 import { leerParametros, urlConFiltros } from './parametros.js';
 import { pintarOfertas } from './pintar.js';
 
 /** @import { ListadoCursos } from '../../recursos/catalogo-cursos/lector.js' */
 /** @import { Desplegable } from '../desplegable-con-recuento.js' */
-const POR_PAGINA = 20;
 /** @param {HTMLElement} raiz @param {string} selector */
 function parte(raiz, selector) {
   const nodo = raiz.querySelector(selector);
@@ -43,8 +43,8 @@ function piezas(raiz) {
     actualizado: parte(raiz, '[data-actualizado]'),
     fecha: parte(raiz, '[data-fecha]'),
     vacio: parte(raiz, '[data-vacio]'),
-    mas: parte(raiz, '[data-mas]'),
-    verMas: parte(raiz, '[data-ver-mas]'),
+    paginas: parte(raiz, '[data-paginas]'),
+    listaDePaginas: parte(raiz, '[data-paginas-lista]'),
     quitar: parte(raiz, '[data-quitar]'),
     quitarVacio: parte(raiz, '[data-quitar-vacio]'),
     limpiar: parte(raiz, '[data-limpiar]'),
@@ -65,32 +65,43 @@ export function iniciarVista(raiz, catalogo) {
   controles.push(montarDesplegable(ui.orden, 'orden'));
   seleccionar(controles, inicial);
   ui.busqueda.value = inicial.texto;
-  const estado = {
-    visibles: POR_PAGINA,
-    pendiente: /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined),
-  };
+  /** @type {EstadoVista} */
+  const estado = { pagina: 0, paginas: 1, pendiente: undefined, ir: () => undefined };
   const actualizar = crearActualizacion(ui, catalogo, controles, estado);
   function cambiar() {
-    estado.visibles = POR_PAGINA;
+    estado.pagina = 0;
     actualizar();
   }
-  conectar(ui, controles, cambiar);
-  ui.verMas.addEventListener('click', () => {
-    const primeraNueva = estado.visibles;
-    estado.visibles += POR_PAGINA;
-    actualizar();
-    const enlace = ui.lista.children[primeraNueva]?.querySelector('a');
-    if (enlace instanceof HTMLElement) {
-      enlace.focus();
+  // Otra página: la vista no salta (se corrige lo justo para que el panel quede donde estaba) y el foco va al número
+  // de la página nueva, como en la Biblioteca.
+  estado.ir = (pagina) => {
+    if (pagina === estado.pagina || pagina < 0 || pagina >= estado.paginas) {
+      return;
     }
-  });
+    const antes = ui.paginas.getBoundingClientRect().top;
+    estado.pagina = pagina;
+    actualizar();
+    const despues = ui.paginas.getBoundingClientRect().top;
+    if (despues !== antes) {
+      window.scrollBy({ top: despues - antes, behavior: 'instant' });
+    }
+    const actual = ui.listaDePaginas.querySelector('[aria-current="page"]');
+    if (actual instanceof HTMLElement) {
+      actual.focus();
+    }
+  };
+  conectar(ui, controles, cambiar);
   ui.formulario.hidden = false;
   ui.orden.hidden = false;
   conectarReloj(actualizar, () => clearTimeout(estado.pendiente));
   alCambiarIdioma(actualizar);
   actualizar();
 }
-/** @typedef {{ visibles: number, pendiente: ReturnType<typeof setTimeout> | undefined }} EstadoVista */
+/**
+ * La página que se ve (desde 0), cuántas hay, la espera del reloj y el paso a otra página.
+ * @typedef {{ pagina: number, paginas: number, pendiente: ReturnType<typeof setTimeout> | undefined,
+ *   ir: (pagina: number) => void }} EstadoVista
+ */
 /** @param {ReturnType<typeof piezas>} ui @param {ListadoCursos} catalogo
  * @param {Desplegable[]} controles @param {EstadoVista} estado */
 function crearActualizacion(ui, catalogo, controles, estado) {
@@ -104,7 +115,10 @@ function crearActualizacion(ui, catalogo, controles, estado) {
       };
       const ahora = Date.now();
       const consulta = consultarListado(catalogo, filtros, ahora, contexto);
-      pintarOfertas(ui.lista, consulta.ofertas.slice(0, estado.visibles), filtros.texto);
+      estado.paginas = Math.max(1, Math.ceil(consulta.ofertas.length / POR_PAGINA));
+      estado.pagina = Math.min(estado.pagina, estado.paginas - 1);
+      const desde = estado.pagina * POR_PAGINA;
+      pintarOfertas(ui.lista, consulta.ofertas.slice(desde, desde + POR_PAGINA), filtros.texto);
       actualizarCuentas(controles, consulta);
       actualizarFecha(ui, catalogo);
       const filtrando = Boolean(filtros.texto || CAMPOS_FILTRO.some((campo) => filtros[campo]));
@@ -123,9 +137,7 @@ function crearActualizacion(ui, catalogo, controles, estado) {
       ui.vacio.hidden = consulta.total === 0 || consulta.ofertas.length !== 0;
       ui.quitar.hidden = !filtrando;
       ui.limpiar.hidden = !filtros.texto;
-      const restantes = Math.max(0, consulta.ofertas.length - estado.visibles);
-      ui.mas.hidden = restantes === 0;
-      escribir(ui.verMas, traducible('catalogo.mas', { n: Math.min(POR_PAGINA, restantes), restantes }));
+      pintarPaginas({ panel: ui.paginas, lista: ui.listaDePaginas }, estado);
       history.replaceState(null, '', urlConFiltros(new URL(location.href), filtros));
       const espera = esperaHastaCierre(catalogo.ofertas, ahora);
       estado.pendiente = espera === null ? undefined : setTimeout(actualizar, espera);
@@ -144,7 +156,7 @@ function explicarFallo(error) {
 function fallar(ui, error) {
   ui.lista.replaceChildren();
   ui.actualizado.hidden = true;
-  ui.mas.hidden = true;
+  ui.paginas.hidden = true;
   ui.vacio.hidden = true;
   ui.cuenta.className = '';
   escribir(ui.recuento, traducible('catalogo.titulo'));

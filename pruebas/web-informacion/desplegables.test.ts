@@ -1,7 +1,7 @@
 // scripts/desplegables.js y scripts/desplegables-de-pagina.js: las referencias (y los desplegables de las guías) se
 // abren al seguir una cita o un fragmento y al imprimir, y Datos globales sigue abriendo los suyos por el mismo camino.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { entradaConSri } from '../ayudas/web-construida.ts';
 import { navegador } from '../web-controles/ayudas.js';
@@ -144,8 +144,13 @@ test('Datos globales abre sus desplegables por el fragmento', (t) => {
   assert.equal(metodo.hasAttribute('open'), true, 'un fragmento de dentro lo abre');
 });
 
-test('las guías cargan el guion con su huella y Datos globales sigue importando la función de siempre', () => {
-  for (const archivo of ['entender-ia.html', 'que-es-faro.html']) {
+test('las guías cargan el guion con su huella y nada enlaza al interior de un desplegable de Datos globales', () => {
+  // Las páginas con desplegables de guía: las referencias de «Qué es la IA» y de «Faro por dentro».
+  const conDesplegables = readdirSync(WEB)
+    .filter((archivo) => archivo.endsWith('.html') && /<details class="desplegable"/u.test(leer(archivo)))
+    .sort();
+  assert.deepEqual(conDesplegables, ['entender-ia.html', 'faro-por-dentro.html']);
+  for (const archivo of conDesplegables) {
     assert.match(
       leer(archivo),
       /<script\s+type="module"\s+src="scripts\/desplegables-de-pagina\.js"\s*><\/script>/u,
@@ -153,10 +158,20 @@ test('las guías cargan el guion con su huella y Datos globales sigue importando
     );
     assert.ok(entradaConSri(archivo));
   }
-  const paginacion = leer('scripts/datos-globales/paginacion.js');
-  assert.match(paginacion, /export \{ abrirDesplegablesDelFragmento \} from '\.\.\/desplegables\.js';/u);
-  for (const guion of ['scripts/datos-globales.js', 'scripts/datos-globales-ue.js']) {
-    assert.match(leer(guion), /abrirDesplegablesDelFragmento[^;]*from '\.\/datos-globales\/paginacion\.js'/u, guion);
+  // Datos globales ya no abre sus desplegables al seguir un fragmento: ningún enlace de la web lleva a su interior.
+  const interiores = readdirSync(WEB)
+    .filter((archivo) => /^datos-globales.*\.html$/u.test(archivo))
+    .flatMap((archivo) => [...leer(archivo).matchAll(/<details class="dg-desplegable"[\s\S]*?<\/details>/gu)])
+    .flatMap(([bloque]) =>
+      [...(bloque.split('</summary')[1] ?? '').matchAll(/\bid="([^"]+)"/gu)].map(([, id]) => id ?? ''),
+    );
+  const enlaces = readdirSync(WEB, { recursive: true, encoding: 'utf8' })
+    .filter((archivo) => /\.(?:html|js)$/u.test(archivo) && !archivo.startsWith('terceros'))
+    .map(leer)
+    .join('\n');
+  assert.ok(interiores.includes('datos-globales-consultadas'), interiores.join(' '));
+  for (const id of interiores) {
+    assert.doesNotMatch(enlaces, new RegExp(`#${id}["'\`]`, 'u'), id);
   }
   const pagina = leer('scripts/desplegables-de-pagina.js');
   assert.match(pagina, /details\.desplegable/u);

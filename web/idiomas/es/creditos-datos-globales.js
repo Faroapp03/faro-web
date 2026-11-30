@@ -125,7 +125,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
     'Qué opina la gente en Cataluña sobre si la IA sustituirá a personas en el trabajo (pregunta 26, ponderada).',
   'creditos.fuente.ilostat.conjunto': 'Empleo por sexo y ocupación (ILOSTAT)',
   'creditos.fuente.ilostat.licencia':
-    'Política de acceso abierto de la OIT (https://www.ilo.org/es/derechos-y-autorizaciones; su captura es un original de la fuente `oit`): desde el 3/5/2023, los materiales publicados o puestos a disposición por la OIT, bases de datos incluidas, se reutilizan con la licencia CC BY 4.0, citando a la OIT e indicando los cambios. Faro no traduce sus cifras: calcula porcentajes sobre ellas y lo dice.',
+    'Política de acceso abierto de la OIT (https://www.ilo.org/es/derechos-y-autorizaciones): desde el 3/5/2023, los materiales publicados o puestos a disposición por la OIT, bases de datos incluidas, se reutilizan con la licencia CC BY 4.0, citando a la OIT e indicando los cambios. Faro no traduce sus cifras: calcula porcentajes sobre ellas y lo dice.',
   'creditos.fuente.ilostat.uso':
     'El empleo por gran grupo de ocupación y sexo de los países de «El mundo». Son los grandes grupos de la CIUO-08 sin las ocupaciones militares: por eso y por el redondeo, la suma puede no dar 100. En los gráficos, cada grupo lleva un nombre corto; su nombre oficial, el que leen los lectores de pantalla, es: 1, Directores y gerentes; 2, Profesionales científicos e intelectuales; 3, Técnicos y profesionales de nivel medio; 4, Personal de apoyo administrativo; 5, Trabajadores de los servicios y vendedores de comercios y mercados; 6, Agricultores y trabajadores calificados agropecuarios, forestales y pesqueros; 7, Oficiales, operarios y artesanos de artes mecánicas y de otros oficios; 8, Operadores de instalaciones y máquinas y ensambladores; 9, Ocupaciones elementales.',
   'creditos.fuente.abs.conjunto': 'Characteristics of Australian Business 2024–25, tabla BCSDC06',
@@ -152,7 +152,7 @@ export const TEXTOS_CREDITOS_DATOS_GLOBALES = {
   'creditos.fuente.census-btos.licencia':
     'Obra del Gobierno federal de EE. UU.: dominio público (17 U.S.C. § 105). Se cita al U.S. Census Bureau.',
   'creditos.fuente.census-btos.uso':
-    'El uso de la IA por las empresas de EE. UU.. Medida nacional: cada oficina de estadística lo pregunta a su manera (a quién, en qué plazo, qué cuenta como IA), y no se compara con otros países.',
+    'El uso de la IA por las empresas de EE. UU. Medida nacional: cada oficina de estadística lo pregunta a su manera (a quién, en qué plazo, qué cuenta como IA), y no se compara con otros países.',
   'creditos.fuente.hagstofa.conjunto': 'Tabla STI03266 (uso de la IA por las empresas, 2025)',
   'creditos.fuente.hagstofa.licencia':
     'Creative Commons Attribution 4.0 International (CC BY 4.0), https://statice.is/publications/open-data-access: se cita a Statistics Iceland (Hagstofa Íslands) como autora.',

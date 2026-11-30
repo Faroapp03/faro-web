@@ -170,10 +170,7 @@ for (const idioma of ['es', 'ca'] as const) {
     assert.equal(conClase(hoja, 'ib-tarea-marcas').length, deFaro.length);
     for (const celda of celdas) {
       assert.equal(conClase(celda, 'ib-tarea-nombre').length, 1);
-      assert.match(
-        contenido(conClase(celda, 'ib-tarea-marcas')[0] as Elemento),
-        idioma === 'es' ? /^Cálculo de Faro/u : /^Càlcul de Faro/u,
-      );
+      assert.match(contenido(conClase(celda, 'ib-tarea-marcas')[0] as Elemento), /^Faro IA(?: · |$)/u);
     }
     assert.equal(
       conClase(hoja, 'ib-tarea-marcas').filter((marca) => /Incierta|Incerta/u.test(contenido(marca))).length,

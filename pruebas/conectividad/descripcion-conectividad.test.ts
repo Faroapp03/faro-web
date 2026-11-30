@@ -160,13 +160,14 @@ test('el lector solo recibe los dos archivos propios y no se ejecuta ante métod
   assert.equal(esDescripcionDeConectividad('/openapi.json'), true);
   assert.equal(esDescripcionDeConectividad('/otro'), false);
 });
-test('OpenAPI tiene metadatos públicos, contacto vacío y el contrato actual de invitaciones', () => {
+test('OpenAPI tiene metadatos públicos, solo el correo de contacto del proyecto y el contrato actual de invitaciones', () => {
   const d = documentoOpenApi(),
     info = camposDe(d.info),
     paths = camposDe(d.paths);
-  assert.doesNotMatch(JSON.stringify(info), /docs\/|herramientas\/|FARO_API|app\.faro@/u);
+  const { contact, ...resto } = info;
+  assert.doesNotMatch(JSON.stringify(resto), /docs\/|herramientas\/|FARO_API|@/u);
   assert.deepEqual(info.license, { name: 'Todos los derechos reservados.' });
-  assert.equal(Object.hasOwn(info, 'contact'), false);
+  assert.deepEqual(contact, { email: 'app.faro@proton.me' });
   assert.deepEqual(OPERACIONES_ESPECIALES, [{ metodo: 'GET', ruta: '/api/conectividad/estado' }]);
   for (const ruta of [RUTA_CONSULTAR_INVITACION, RUTA_ACTIVAR_INVITACION]) {
     const post = camposDe(camposDe(paths[ruta]).post);

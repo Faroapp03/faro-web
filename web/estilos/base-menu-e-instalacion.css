@@ -10,8 +10,9 @@
   display: flex;
   flex-direction: column;
   width: min(390px, calc(100vw - 24px));
-  /* El relleno superior deja el primer enlace por debajo de la cabecera, que queda por encima del menú. */
-  padding: max(120px, calc(env(safe-area-inset-top) + 110px)) 32px max(30px, env(safe-area-inset-bottom));
+  /* El relleno superior mide lo que la cabecera (81 px: 10 + 60 + 10 y su filete, o la muesca más 71), que queda por
+     encima del menú: el primer enlace empieza justo bajo su filete, que hace de raya de arriba de la lista. */
+  padding: max(81px, calc(env(safe-area-inset-top) + 71px)) 32px max(30px, env(safe-area-inset-bottom));
   overflow-y: auto;
   color: var(--color-tinta);
   background: var(--color-fondo);
@@ -35,7 +36,6 @@ body.menu-abierto {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-linea);
 }
 
 .menu-lista a,

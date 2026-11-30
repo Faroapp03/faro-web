@@ -5,8 +5,11 @@ import { CONTACTO_PUBLICO, leerContactoPublico } from '../../compartido/contacto
 import { enlaceDeCorreo, prepararContacto } from '../../web/scripts/contacto.js';
 
 const CONFIGURADO = { responsable: '<Entidad & pública>', correo: 'contacto@example.test' };
-test('la entrega no inventa responsable ni correo y no acepta datos que alteren el enlace', () => {
-  assert.deepEqual(CONTACTO_PUBLICO, { responsable: '', correo: '' });
+/** El contacto que publica el dueño: solo el correo del proyecto, sin responsable con nombre. */
+const CONTACTO_DEL_DUENO = { responsable: '', correo: 'app.faro@proton.me' };
+const SIN_CONTACTO = leerContactoPublico({ responsable: '', correo: '' });
+test('la entrega lleva solo el contacto que fijó el dueño y no acepta datos que alteren el enlace', () => {
+  assert.deepEqual(CONTACTO_PUBLICO, CONTACTO_DEL_DUENO);
   for (const correo of [
     ' a@example.test',
     'a@example.test\r\nBcc:x@example.test',
@@ -83,7 +86,7 @@ test('configurado muestra texto y enlace; vaciarlo retira enlaces y oculta ident
   assert.equal(ausencia.hidden, true);
   assert.equal(correo.hijos[0]?.textContent, CONFIGURADO.correo);
   assert.equal(correo.hijos[0]?.href, enlaceDeCorreo(CONFIGURADO.correo));
-  prepararContacto(raiz, CONTACTO_PUBLICO);
+  prepararContacto(raiz, SIN_CONTACTO);
   assert.equal(responsable.hidden, true);
   assert.equal(responsable.textContent, '');
   assert.equal(correo.hijos.length, 0);

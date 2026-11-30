@@ -1,0 +1,14 @@
+{
+  "fuente": "Eurostat, lfst_r_lfe2emprt (tasa de empleo por sexo, edad y región NUTS 2), de 20 a 64 años, ambos sexos",
+  "licencia": "Aviso de copyright de Eurostat: reutilización permitida citando la fuente",
+  "aviso": "Extracto provisional para la tarjeta de la 04: no ha pasado por la validación del paquete de datos (datos/).",
+  "descargado": "2026-11-29",
+  "cataluna": {
+    "anios": [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    "tasas": [67.7, 70.1, 71.8, 72.9, 73.6, 71.2, 72.8, 73.9, 75.2, 75.7, 76.4]
+  },
+  "ue": {
+    "anios": [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    "tasas": [69.0, 70.1, 71.3, 72.3, 73.1, 72.2, 73.1, 74.6, 75.3, 75.7, 76.1]
+  }
+}

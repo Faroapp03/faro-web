@@ -22,14 +22,6 @@ export const TEXTOS_CREDITOS = {
   'creditos.vectores.condiciones': 'Política d’usos prohibits de Gemma',
 
   // ---------- Créditos (creditos.html) ----------
-  'creditos.colaboradores.i2tic':
-    'Col·labora amb Faro aportant la seva recerca sobre la intel·ligència artificial i la transformació de l’ocupació.',
-  'creditos.colaboradores.i2tic.organismo': 'Grup de recerca de la Universitat Oberta de Catalunya (UOC)',
-  'creditos.colaboradores.sintech':
-    'Col·labora en l’estudi de viabilitat i en el desenvolupament de Faro amb la perspectiva sindical i acadèmica sobre la IA i el treball: ajuda a identificar possibles impactes, biaixos i aspectes de millora.',
-  'creditos.marco':
-    'Faro s’ha desenvolupat en el marc de la Compra Pública Innovadora 2026 del {0} (Fundació pel Foment de la Societat del Coneixement), en resposta al repte de dissenyar una eina d’IA que ajudi les persones treballadores a comprendre l’impacte de la IA en la seva ocupació i les competències que necessiten. Faro i els seus continguts són responsabilitat exclusiva del seu autor.',
-  'creditos.categoria.colaboradores.marco': 'Marc del projecte',
   'creditos.colaboradores.odee.cita': 'Font de les dades: ODEE i Cambra de Comerç de Barcelona.',
   'creditos.globo.natural-earth.licencia': 'Domini públic. {0}',
   'creditos.globo.natural-earth.uso':
@@ -44,7 +36,6 @@ export const TEXTOS_CREDITOS = {
   'creditos.organismo.msit': 'MSIT i NIA (Corea del Sud)',
   'creditos.organismo.union-europea': 'Unió Europea',
   'creditos.organismo.comision-europea': 'Comissió Europea',
-  'creditos.indice.unidad': 'crèdits',
   'creditos.licencia.eurostat': 'Avís de drets d’autor d’Eurostat (Decisió 2011/833/UE)',
   'creditos.grupo.condiciones': 'Condicions comunes del grup',
   'creditos.campo.codigo': 'Codi:',
@@ -55,12 +46,11 @@ export const TEXTOS_CREDITOS = {
   'creditos.campo.cita': 'Cita',
   'creditos.campo.licencia': 'Llicència',
   'creditos.campo.uso': 'Ús a Faro',
-  'creditos.campo.papel': 'Paper',
   'creditos.campo.organismo': 'Organisme',
   'creditos.categoria.tipografias.intro':
-    'Les tres famílies tipogràfiques de Faro. Se serveixen des del mateix web, amb la SIL Open Font License 1.1.',
+    'Les tres famílies tipogràfiques de Faro se serveixen des del mateix web, amb la SIL Open Font License 1.1.',
   'creditos.categoria.tipografias': 'Tipografies',
-  'creditos.categoria.imagenes.intro': 'Les fotografies de les portades.',
+  'creditos.categoria.imagenes.intro': 'Les fotografies de les portades i les tipografies de Faro.',
   'creditos.categoria.mapas.intro': 'La imatge de la Terra i les fronteres del globus de «Dades globals».',
   'creditos.categoria.mapas': 'Geografia i mapes',
   'creditos.categoria.normativa.intro':
@@ -71,27 +61,18 @@ export const TEXTOS_CREDITOS = {
   'creditos.categoria.clasificaciones': 'Classificacions i vocabularis',
   'creditos.categoria.otros-paises.intro':
     'Les oficines d’estadística i els ministeris d’altres països les xifres dels quals fa servir «El món», a «Dades globals»: l’ús de la IA, que cada país mesura a la seva manera i no es compara entre països, i l’ocupació per professió amb què es calcula l’exposició. Cap no ha revisat Faro ni li dona suport.',
-  'creditos.categoria.otros-paises': 'Estadístiques d’altres països',
+  'creditos.categoria.otros-paises': 'Altres països',
   'creditos.categoria.estadisticas.intro':
     'Les xifres oficials de l’informe, de «Dades globals» i de les fitxes en PDF de la Biblioteca. Al costat de cada xifra hi ha la seva font i el seu any. El que Faro calcula amb aquestes dades és elaboració pròpia. Cap d’aquestes entitats ha revisat Faro ni li dona suport.',
   'creditos.categoria.estadisticas': 'Dades oficials i estadístiques',
-  'creditos.categoria.colaboradores.grupo': 'Col·laboradors',
-  'creditos.categoria.colaboradores': 'Col·laboradors i marc del projecte',
   'creditos.licencia.idescat': LICENCIA_IDESCAT,
   'creditos.grupo.idescat.licencia':
     "Avís legal de l’Idescat (https://www.idescat.cat/institut/web/?lang=ca) i condicions d’ús de les seves API (https://www.idescat.cat/dev/api/?lang=ca): reutilització permesa citant la font («Font: elaboració pròpia a partir de dades de l'Idescat») amb la data de l’última actualització, enllaçant amb idescat.cat, sense modificar les dades en presentar-les i sense suggerir que l’Idescat dona suport a l’ús.",
   'creditos.abre-en-otra-pestana': 'Els enllaços a altres webs s’obren en una altra pestanya.',
-  'creditos.autoria': 'Faro el fa l’Equip Faro.',
   'creditos.bibliotecas.country-flag-icons.uso':
     'Les banderes dels països d’«El món», tret de les de disseny propi de Faro',
   'creditos.bibliotecas.noble.uso': 'Criptografia per comprovar les signatures del web de Faro',
   'creditos.bibliotecas.qrcode-generator.uso': 'El codi QR de «Passar a un altre dispositiu»',
-  'creditos.citar': 'Com citar Faro',
-  'creditos.citar-texto': 'Equip Faro (2026). Faro · IA, treball i formació. Versió 1.0.0.',
-  'creditos.colaboradores.gracias':
-    'Gràcies també als organismes que publiquen les seves dades amb llicències obertes i les mantenen al dia.',
-  'creditos.colaboradores.odee':
-    'L’Observatori Dona, Empresa i Economia va facilitar a Faro la taula per ocupació del seu estudi {0} (2026).',
   'creditos.descripcion':
     'Qui fa possible Faro i d’on surten les seves dades, les seves imatges i el seu programari, amb la seva llicència.',
   'creditos.entradilla':
@@ -164,16 +145,50 @@ export const TEXTOS_CREDITOS = {
   'creditos.fuente.ine-ees-2022.conjunto': 'Enquesta d’Estructura Salarial 2022',
   'creditos.fuente.ine-ees-2022.licencia': LICENCIA_INE,
   'creditos.fuente.ine-ees-2022.uso': 'El salari mitjà brut anual del gran grup de la teva ocupació a Catalunya.',
-  'creditos.fuente.ine-tich-2025.conjunto': 'Enquesta sobre l’ús de tecnologies a les llars (TIC-H) 2025',
+  'creditos.fuente.ine-epa.conjunto': 'Enquesta de Població Activa (EPA)',
+  'creditos.fuente.ine-epa.uso':
+    'Quantes persones treballen al gran grup de la teva ocupació a Catalunya: la targeta «Ocupació» de l’informe, amb la mitjana dels quatre últims trimestres, que és un càlcul propi.',
+  'creditos.fuente.ine-epa.licencia': LICENCIA_INE,
+  'creditos.fuente.ine-epa.cita':
+    'Elaboració pròpia amb dades extretes del lloc web de l’INE: www.ine.es (Enquesta de Població Activa, taula 65314; darrera publicació: trimestre 3/2026).',
+  'creditos.fuente.ine-eaes-2024.conjunto': 'Enquesta Anual d’Estructura Salarial (EAES) 2024',
+  'creditos.fuente.ine-eaes-2024.uso':
+    'El guany mitjà anual del grup de la teva ocupació a Espanya, el canvi respecte de l’any anterior i la diferència entre dones i homes: la targeta «Salari» de l’informe.',
+  'creditos.fuente.ine-eaes-2024.licencia': LICENCIA_INE,
+  'creditos.fuente.ine-eaes-2024.cita':
+    'Elaboració pròpia amb dades extretes del lloc web de l’INE: www.ine.es (Enquesta Anual d’Estructura Salarial, taula 28186; definitius 2024).',
+  'creditos.fuente.cedefop-ai-skills-2024.conjunto': 'AI skills survey 2024 (enquesta sobre competències en IA)',
+  'creditos.fuente.cedefop-ai-skills-2024.uso':
+    'Què va canviar en la feina de qui ja feia servir IA, en 11 països de la Unió Europea: la targeta «Canvis en usar IA» de l’informe.',
+  'creditos.fuente.cedefop-ai-skills-2024.licencia':
+    'Se’n citen les xifres amb la referència de la font, sense reproduir el document',
+  'creditos.fuente.cedefop-ai-skills-2024.cita': 'Cedefop, AI skills survey, 2024.',
+  'creditos.fuente.pwc-ai-jobs-barometer-2026.conjunto': 'Global AI Jobs Barometer 2026 (Espanya)',
+  'creditos.fuente.pwc-ai-jobs-barometer-2026.uso':
+    'Quantes ofertes de feina demanaven coneixements d’IA a Espanya el 2024 i el 2025: la targeta «Ofertes que demanen IA» de l’informe.',
+  'creditos.fuente.pwc-ai-jobs-barometer-2026.licencia':
+    'Se’n citen les xifres amb la referència de la font, sense reproduir el document',
+  'creditos.fuente.pwc-ai-jobs-barometer-2026.cita': 'PwC i Lightcast, Global AI Jobs Barometer 2026, Spain, p. 5.',
+  'creditos.fuente.osworld-2.conjunto': 'OSWorld 2.0: prova de tasques llargues d’ordinador per a sistemes d’IA (2026)',
+  'creditos.fuente.osworld-2.uso':
+    'Quantes tasques llargues d’ordinador acaba el millor sistema d’IA en una prova de laboratori: la targeta «IA en tasques llargues» de l’informe.',
+  'creditos.fuente.osworld-2.licencia':
+    'Se’n citen les xifres amb la referència de la font, sense reproduir el document',
+  'creditos.fuente.osworld-2.cita':
+    'OSWorld 2.0, arXiv:2606.29537v2 (versió 2, 13/07/2026). Resum i secció 3.2 (taula 3): finalització estricta del millor sistema amb un pressupost de 500 passos, sobre 108 tasques.',
+  'creditos.fuente.ine-tich-2025.cita':
+    'Elaboració pròpia amb dades extretes del lloc web de l’INE: www.ine.es. Enquesta sobre Equipament i Ús de Tecnologies d’Informació i Comunicació a les Llars (TIC-H) 2026: càlcul propi amb les seves microdades i taula 82804. Font de la dada primària: INE, www.ine.es.',
+  'creditos.fuente.ine-tich-2025.conjunto':
+    'Enquesta sobre Equipament i Ús de Tecnologies d’Informació i Comunicació a les Llars (TIC-H) 2025 i 2026',
   'creditos.fuente.ine-tich-2025.licencia': LICENCIA_INE,
   'creditos.fuente.ine-tich-2025.uso':
-    'Quantes persones del teu grup diuen que fan servir la IA generativa: càlcul propi amb les microdades.',
+    'Quantes persones ocupades del teu grup diuen que fan servir la IA generativa per treballar: la targeta «Ús de la IA a la feina» de l’informe. Càlcul propi amb les microdades i la taula 82804.',
   'creditos.fuente.nombres.conjunto': 'Noms i cognoms més freqüents',
   'creditos.fuente.nombres.licencia': LICENCIA_INE,
   'creditos.fuente.nombres.uso': 'Reconèixer noms propis en el que escrius i treure’ls abans d’enviar-ho a la IA.',
   'creditos.fuente.observatori-treball.licencia': LICENCIA_OBERTA_CATALUNYA,
   'creditos.fuente.observatori-treball.uso':
-    'La contractació del teu grup a Catalunya i per províncies en els darrers dotze mesos.',
+    'La contractació del teu grup a Catalunya en els darrers dotze mesos, per mes, per any, per tipus de contracte i per comarca, i les persones demandants d’ocupació: les targetes «Contractació», «Cerca laboral», «Contractes per mes» i «Tipus de contracte» de l’informe.',
   'creditos.fuente.oit.cita': 'Cita i avisos de l’OIT',
   'creditos.fuente.oit.conjunto': 'Índex d’exposició a la IA generativa per tasques (Working Paper 140, 2025)',
   'creditos.fuente.oit.licencia': 'CC BY 4.0, amb la cita i els avisos de l’OIT',
@@ -196,34 +211,26 @@ export const TEXTOS_CREDITOS = {
   'creditos.fuente.uned-abierta.uso':
     'Cursos gratuïts en línia de competències digitals. Faro escriu les seves fitxes i enllaça el curs.',
   'creditos.imagenes.aprendizaje.tema': 'Un bolígraf sobre una llibreta',
-  'creditos.imagenes.aprendizaje.uso': 'Accés a «Com funciona».',
+  'creditos.imagenes.aprendizaje.uso': 'Accés a «Biblioteca».',
   'creditos.imagenes.autoria': 'Fotografia de {0} · {1}',
   'creditos.imagenes.faro-penmon.tema': 'Far de Trwyn Du, Penmon (Gal·les)',
-  'creditos.imagenes.faro-penmon.uso': 'Portada d’inici i de l’informe.',
+  'creditos.imagenes.faro-penmon.uso': 'Portada d’inici.',
   'creditos.imagenes.faro-portland.tema': 'Portland Head Light, Cape Elizabeth (Estats Units)',
-  'creditos.imagenes.faro-portland.uso': 'Accés i capçalera de «Què és Faro».',
+  'creditos.imagenes.faro-portland.uso': 'Accés i capçalera de «Què és Faro»; capçalera de «Faro per dins».',
   'creditos.imagenes.intro':
-    'Les fotografies són d’Unsplash i es fan servir amb la seva llicència, que no exigeix crèdit: el donem igualment. Només s’han redimensionat i convertit a WebP.',
+    'Les fotografies són d’Unsplash i es fan servir amb la seva llicència, que no exigeix crèdit: el donem igualment. Només s’han redimensionat i convertit a WebP; a la de Penmon, a més, s’ha retirat una inscripció pintada al far.',
   'creditos.imagenes.licencia': 'Llicència d’Unsplash',
   'creditos.imagenes.marca': 'El símbol de Faro, les icones i les banderes del selector d’idioma són dibuixos propis.',
   'creditos.imagenes.trabajo.tema': 'Mans escrivint en un portàtil',
   'creditos.imagenes.trabajo.uso': 'Accés i capçalera de «Què és la IA».',
   'creditos.indice.nombre': 'En aquesta pàgina',
+  'creditos.pagina.nombre': 'Pàgina {numero} de {total}',
+  'creditos.paginas.cuenta': 'Fitxes {desde}–{hasta} de {total}',
+  'creditos.paginas.nombre': 'Pàgines d’aquesta secció',
   'creditos.licencias': 'Textos de les llicències',
-  'creditos.reutilizar.1': 'Codi: tots els seus drets estan reservats.',
-  'creditos.reutilizar.2':
-    'Textos i càlculs propis de Faro (notes per ocupació, resums de tasques): llicència CC BY 4.0. Si els reutilitzes, cita Faro i la font original.',
-  'creditos.reutilizar.3':
-    'Dades de tercers: conserven la seva llicència. Si les reutilitzes, cita la font original tal com figura en aquesta pàgina.',
-  'creditos.reutilizar.4':
-    'Les tasques de l’OIT que mostra Faro són traduccions fetes amb IA, no traduccions oficials: porten l’avís de l’OIT.',
-  'creditos.reutilizar.5': 'La taula de l’ODEE i la Cambra no es pot reutilitzar des de Faro: demana-la a l’ODEE.',
-  'creditos.reutilizar.6':
-    'Les guies i les lectures de la Biblioteca són dels seus autors i conserven la seva llicència: Faro les enllaça tal com es publiquen. Els resums els escriu Faro amb paraules pròpies (CC BY 4.0).',
   'creditos.rotulo': 'Transparència',
   'creditos.seccion.formacion': 'Formació',
-  'creditos.seccion.imagenes': 'Imatges i fotografia',
-  'creditos.seccion.reutilizar': 'Reutilitzar',
+  'creditos.seccion.imagenes': 'Imatges i tipografia',
   'creditos.seccion.software': 'Programari lliure',
   'creditos.software.intro': 'El que arriba al teu navegador a més del codi propi de Faro, amb la seva llicència.',
   'creditos.tipografias.jetbrains-mono.uso': 'Xifres i codis',

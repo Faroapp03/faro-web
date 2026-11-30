@@ -41,14 +41,19 @@ export const PRESUPUESTOS = Object.freeze({
    */
   modulosAlAbrir: 13,
   /**
-   * Archivos por carpeta, con lo que haya debajo. js/, la de las páginas públicas: 45, que son 17 entradas para 19
+   * Archivos por carpeta, con lo que haya debajo. js/, la de las páginas públicas: 52. «Origen de los datos» (origen-datos.html) suma su entrada (origen-datos) y el
+   * trozo que comparte con el informe (informe-fuentes). Antes eran 50. Créditos, por partes con etapas.js, suma un trozo que comparte con las otras
+   * páginas por partes. Con «Qué es Faro» en siete
+   * partes llegan su entrada (que-es-faro) y dos trozos: el del borrado (borrar-datos), que su «Pruébalo» carga con
+   * import(), y el que ese trozo comparte con «Tus datos». Antes eran 46: 17 entradas para 19
    * páginas (la de cursos lleva la tabla de clasificación del lector del catálogo, que solo usa ella), 26 trozos (uno,
    * la vigencia del lector, que comparten cursos y paso-informe; otro, las cifras comunes de cifras.js, que comparten
-   * el recorrido, el catálogo y el panel), la entrada estable de paso-informe y la de etapas, que se carga con
-   * import(). motor/: 19, sus 8 entradas y 11 trozos. El de la carpeta del paquete de cada extensión
+   * el recorrido, el catálogo y el panel), la entrada estable de paso-informe, la de etapas, que se carga con
+   * import(), y la del panel de páginas de los recorridos (etapas-paginas), que etapas carga también con import() solo
+   * donde se pide. motor/: 19, sus 8 entradas y 11 trozos. El de la carpeta del paquete de cada extensión
    * lo declara ella (techosDeLasExtensiones).
    */
-  archivosPorCarpeta: Object.freeze({ 'js/': 45, 'motor/': 19 }),
+  archivosPorCarpeta: Object.freeze({ 'js/': 52, 'motor/': 19 }),
 });
 
 /**

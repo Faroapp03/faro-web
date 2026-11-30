@@ -49,12 +49,19 @@ const EXPOSICION = 62;
 const MARGEN_DE_LA_EXPOSICION = '60 65'.split(' ').map(Number) as [number, number];
 const TAREAS = 30;
 // Lo único que la impresión puede ocultar: los botones del final, el número de hoja de pantalla (lo sustituye el folio
-// de la página) y lo que la página autónoma pone fuera del informe.
+// de la página), lo que la página autónoma pone fuera del informe y, en el origen de los datos, lo que no es texto de
+// sus hojas: la hoja de medida (se quita al repartirlas), el marcador y el «+»/«−» de las notas de método, que se
+// imprimen abiertas, y el aviso de que la página se abrió sin informe.
 const OCULTABLES = new Set([
   '.informe-breve .ib-cierre',
   '.informe-breve .ib-folio-hoja',
   '.informe-breve .hoja-pie-folio',
   'body:has(> main.informe-breve) > :not(main.informe-breve)',
+  '.origen-datos-medida',
+  '.informe-breve .origen-datos-cuerpo > .ib-contexto summary::-webkit-details-marker',
+  '.informe-breve .origen-datos-cuerpo > .ib-contexto summary::before',
+  '.informe-breve .origen-datos-cuerpo > .ib-contexto summary::after',
+  '.origen-datos-pagina .origen-datos-sin-informe',
 ]);
 // Recortes que se aplican también al imprimir y no ocultan nada que se vea: el texto para lectores de pantalla, que
 // tampoco se ve en pantalla, y la altura del gráfico de columnas, igual en pantalla y en papel (el SVG se escala dentro).
@@ -92,9 +99,29 @@ function medio(cabecera: string): { conImpresion: boolean; nombraImpresion: bool
   };
 }
 
+/** Los selectores de una lista, separados por las comas de fuera de paréntesis y corchetes (`:is(a, b)` es uno). */
+function separarSelectores(lista: string): string[] {
+  const partes: string[] = [];
+  let nivel = 0;
+  let desde = 0;
+  for (let indice = 0; indice < lista.length; indice += 1) {
+    const caracter = lista[indice];
+    if (caracter === '(' || caracter === '[') {
+      nivel += 1;
+    } else if (caracter === ')' || caracter === ']') {
+      nivel -= 1;
+    } else if (caracter === ',' && nivel === 0) {
+      partes.push(lista.slice(desde, indice));
+      desde = indice + 1;
+    }
+  }
+  partes.push(lista.slice(desde));
+  return partes;
+}
+
 /** Los selectores de una regla anidada: «&» es el de la regla que la contiene; sin «&», es un descendiente suyo. */
 function anidados(padres: readonly string[], cabecera: string): string[] {
-  const propios = cabecera.split(',').map((selector) => selector.trim().replace(/\s+/gu, ' '));
+  const propios = separarSelectores(cabecera).map((selector) => selector.trim().replace(/\s+/gu, ' '));
   if (padres.length === 0) {
     return propios;
   }
@@ -308,6 +335,16 @@ test('al imprimir no hay recortes ni puntos suspensivos, y la hoja crece con su 
       : [],
   );
   assert.deepEqual(medidasDeLaHoja, []);
+  // Cada hoja del origen de los datos es una página A4 por su proporción, que cede ante el texto: ninguna regla que se
+  // aplique al imprimir le fija el alto ni le pone un mínimo, que anularía ese crecimiento.
+  const altosDelOrigen = DE_IMPRESION.flatMap(({ selectores, declaraciones: d }) =>
+    selectores.some((selector) => /\.origen-datos-hoja(?:[.:[]|$)/u.test(selector))
+      ? ['height', 'min-height', 'max-height']
+          .filter((propiedad) => d.has(propiedad) && !/^(?:auto|none)$/u.test(d.get(propiedad) ?? ''))
+          .map((propiedad) => `${selectores.join(', ')} → ${propiedad}: ${d.get(propiedad)}`)
+      : [],
+  );
+  assert.deepEqual(altosDelOrigen, []);
   for (const { selectores, declaraciones: d } of DE_IMPRESION) {
     if (selectores.some((selector) => selector.includes('.hoja'))) {
       assert.doesNotMatch(d.get('height') ?? '', /mm|cm|in|px/u, selectores.join(', '));

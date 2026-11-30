@@ -350,8 +350,8 @@ symlinks y alias duros de entradas, incluidos informe admitido y laterales SQLit
 La exclusión operativa de otros escritores sigue siendo necesaria; no se afirma
 protección de sistema operativo frente a carreras hostiles.
 
-Límites: 32 MiB por proyección pública/privada, 128 MiB por mapa opcional de
-naturalezas, 4 MiB por datos JSON de fila, 100.000 filas por colección y referencias,
+Límites: 32 MiB por proyección pública, 256 MiB por linaje privado (lleva el catálogo completo),
+128 MiB por mapa opcional de naturalezas, 4 MiB por datos JSON de fila, 100.000 filas por colección y referencias,
 100.000 ofertas públicas. La admisión mantiene además sus límites de instantánea y
 procedencia. Las lecturas de preparados, informes y DTO son acotadas. No hay
 nuevas dependencias. El catálogo y su consumidor se entregan de forma independiente

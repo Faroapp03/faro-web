@@ -14,6 +14,8 @@ type Nodo = DefaultTreeAdapterTypes.ChildNode | DefaultTreeAdapterTypes.Document
 
 const WEB = new URL('../../web/', import.meta.url);
 const HTML = readFileSync(new URL('creditos.html', WEB), 'utf8');
+/** El guion de las páginas de cada sección (scripts/creditos.js): escribe sus propios rótulos. */
+const GUION = readFileSync(new URL('scripts/creditos.js', WEB), 'utf8');
 const documento = parse(HTML);
 
 function* recorrer(nodo: Nodo): Generator<Elemento> {
@@ -50,7 +52,7 @@ const limpio = (e: Elemento, dic: Record<string, string> = es) => texto(e, dic).
 const categorias = todos(documento, (e) => e.tagName === 'section' && tieneClase(e, 'creditos-categoria'));
 const fichas = (raiz: Elemento) => todos(raiz, (e) => e.tagName === 'li' && tieneClase(e, 'credito'));
 /** Créditos de la página, incluida la atribución del modelo del que derivan los vectores. */
-const TOTAL_DE_CREDITOS = 78;
+const TOTAL_DE_CREDITOS = 80;
 /** Fragmentos de créditos que enlazan, como mínimo, el informe y las demás páginas. */
 const MINIMO_DE_FRAGMENTOS_ENLAZADOS = 12;
 /** Anclas públicas de fuentes citadas por la presentación anterior; sus enlaces conservan destino. */
@@ -66,8 +68,35 @@ const ANCLAS_DE_FUENTES = [
   'soc-cursos',
   'consorci-cursos',
 ];
-/** Las tres últimas entradas del índice: Reutilizar, Textos de las licencias y Cómo citar Faro. */
-const FINALES = ['#t-reutilizar', '#t-licencias', '#t-citar'];
+/**
+ * El orden fijado de los organismos de «Datos oficiales y estadísticas» (antes de «Otros países»): primero el ODEE y la
+ * Cambra, cuya tabla usa el informe; después, los demás tal como se publicaron.
+ */
+const ORDEN_DE_ESTADISTICAS = [
+  'ODEE · Cambra de Comerç de Barcelona',
+  'Comisión Europea',
+  'Eurostat',
+  'Generalitat de Catalunya',
+  'Idescat',
+  'INE',
+  'OIT',
+  'Cedefop',
+  'PwC · Lightcast',
+  'OSWorld',
+];
+/** El orden fijado de las obras del INE en esa categoría: la EPA y la EAES 2024, al final. */
+const OBRAS_DEL_INE = [
+  'Censo 2021, por edad y estudios',
+  'Censo de Población 2021',
+  'Encuesta de Estructura Salarial 2022',
+  'Encuesta sobre Equipamiento y Uso de Tecnologías de Información y Comunicación en los Hogares (TIC-H) 2025 y 2026',
+  'Encuesta de Población Activa (EPA)',
+  'Encuesta Anual de Estructura Salarial (EAES) 2024',
+];
+const alfabetico = (nombres: string[]) =>
+  [...nombres].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+/** La última entrada del índice, tras las categorías: los textos de las licencias. */
+const FINAL = '#c-licencias';
 const ids = new Set(todos(documento, (e) => Boolean(atributo(e, 'id'))).map((e) => atributo(e, 'id')));
 
 test('créditos: estructura básica, un h1, ids únicos y referencias accesibles válidas', () => {
@@ -75,69 +104,91 @@ test('créditos: estructura básica, un h1, ids únicos y referencias accesibles
 });
 
 test('créditos: cada clave de la página tiene texto en castellano y en catalán, con los mismos marcadores', () => {
-  const claves = new Set([...HTML.matchAll(/data-texto(?:-[a-z-]+)?="([^"]+)"/g)].map(([, clave]) => clave as string));
+  assert.match(HTML, /<script type="module" src="scripts\/creditos\.js"><\/script>/);
+  const delGuion = [...GUION.matchAll(/'(creditos\.[\w.-]+)'/g)].map(([, clave]) => clave as string);
+  assert.ok(delGuion.length > 0, 'el guion escribe los rótulos de las páginas');
+  const claves = new Set([
+    ...[...HTML.matchAll(/data-texto(?:-[a-z-]+)?="([^"]+)"/g)].map(([, clave]) => clave as string),
+    ...delGuion,
+  ]);
   const marcas = (t: string) => [...t.matchAll(/\{\w+\}/g)].map(([m]) => m).sort();
   for (const clave of claves) {
     assert.ok(es[clave]?.trim(), `ES ${clave}`);
     assert.ok(ca[clave]?.trim(), `CA ${clave}`);
     assert.deepEqual(marcas(es[clave] ?? ''), marcas(ca[clave] ?? ''), clave);
   }
-  // Ninguna clave de créditos queda en los diccionarios sin usarse en la página.
+  // Ninguna clave de créditos queda en los diccionarios sin usarse en la página o en su guion.
   const sobrantes = Object.keys(es).filter((k) => k.startsWith('creditos.') && !claves.has(k));
   assert.deepEqual(sobrantes, []);
 });
 
-test('créditos: categorías en su orden y el índice cuenta las fichas de cada una', () => {
+test('créditos: categorías en su orden y el índice lleva a cada una con su nombre, y al final a las licencias', () => {
   assert.deepEqual(
     categorias.map((c) => atributo(c, 'aria-labelledby')),
-    [
-      't-colaboradores',
-      't-estadisticas',
-      't-otros-paises',
-      't-clasificaciones',
-      't-normativa',
-      't-formacion',
-      't-mapas',
-      't-imagenes',
-      't-tipografias',
-      't-software',
-    ],
+    ['t-estadisticas', 't-clasificaciones', 't-normativa', 't-formacion', 't-mapas', 't-imagenes', 't-software'],
   );
+  for (const categoria of categorias) {
+    assert.ok(fichas(categoria).length > 0, atributo(categoria, 'id') ?? '');
+  }
+  // «Otros países» sigue como parte de los datos oficiales, con su ancla de siempre.
+  const otros = todos(documento, (e) => atributo(e, 'id') === 't-otros-paises')[0] as Elemento;
+  assert.ok(otros && tieneClase(otros, 'creditos-parte'));
+  assert.ok(todos(categorias[0] as Elemento, (e) => e === otros).length === 1, 't-otros-paises, en t-estadisticas');
   const indice = todos(documento, (e) => e.tagName === 'nav' && tieneClase(e, 'creditos-indice'))[0] as Elemento;
   const enlaces = todos(indice, (e) => e.tagName === 'a');
-  for (const categoria of categorias) {
-    const ancla = `#${atributo(categoria, 'aria-labelledby')}`;
-    const enlace = enlaces.find((a) => atributo(a, 'href') === ancla);
-    assert.ok(enlace, ancla);
-    const cuenta = todos(enlace, (e) => tieneClase(e, 'creditos-indice-cuenta'))[0] as Elemento;
-    assert.equal(Number.parseInt(limpio(cuenta), 10), fichas(categoria).length, ancla);
-  }
   assert.deepEqual(
-    enlaces.slice(-FINALES.length).map((a) => atributo(a, 'href')),
-    FINALES,
+    enlaces.map((a) => atributo(a, 'href')),
+    [...categorias.map((c) => `#${atributo(c, 'id')}`), FINAL],
   );
+  for (const [posicion, categoria] of categorias.entries()) {
+    const titulo = hijos(categoria).find((e) => e.tagName === 'h2') as Elemento;
+    const nombre = todos(enlaces[posicion] as Elemento, (e) => tieneClase(e, 'etapas-nombre'))[0] as Elemento;
+    assert.equal(atributo(nombre, 'data-texto'), atributo(titulo, 'data-texto'), atributo(categoria, 'id') ?? '');
+  }
 });
 
-test('créditos: dentro de cada categoría, cada organismo es un solo grupo y van en orden alfabético', () => {
-  for (const categoria of categorias.slice(1)) {
-    const grupos = hijos(categoria).filter((e) => tieneClase(e, 'credito-grupo'));
-    const nombres = grupos.map((g) => limpio(hijos(g).find((e) => e.tagName === 'h3') as Elemento));
-    assert.equal(
-      new Set(nombres).size,
-      nombres.length,
-      `${atributo(categoria, 'aria-labelledby')}: ${nombres.join(', ')}`,
-    );
-    const ordenados = [...nombres].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
-    assert.deepEqual(nombres, ordenados, atributo(categoria, 'aria-labelledby') ?? '');
-    // Las fichas de cada organismo, también en orden alfabético por obra.
-    for (const lista of todos(categoria, (e) => e.tagName === 'ul' && tieneClase(e, 'credito-lista'))) {
-      const obras = hijos(lista).map((li) => limpio(todos(li, (e) => tieneClase(e, 'credito-titulo'))[0] as Elemento));
-      assert.deepEqual(
-        obras,
-        [...obras].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })),
-        obras.join(' | '),
-      );
+/**
+ * Los organismos de una categoría, por partes: una parte nueva empieza en su cabecera («Otros países») o en un bloque
+ * con título de categoría («Tipografías», dentro de Imágenes), que no es un organismo.
+ */
+function organismosPorPartes(categoria: Elemento): string[][] {
+  const partes: string[][] = [[]];
+  for (const hijo of hijos(categoria)) {
+    const titulo = hijos(hijo).find((e) => e.tagName === 'h3');
+    if (hijo.tagName === 'h3' && tieneClase(hijo, 'creditos-parte')) {
+      partes.push([]);
+    } else if (tieneClase(hijo, 'credito-grupo') && titulo) {
+      if (atributo(titulo, 'data-texto')?.startsWith('creditos.categoria.')) {
+        partes.push([]);
+      } else {
+        partes.at(-1)?.push(limpio(titulo));
+      }
     }
+  }
+  return partes;
+}
+
+/** Las fichas de cada organismo, en orden alfabético por obra; las del INE en los datos oficiales, en su orden fijado. */
+function comprobarObras(categoria: Elemento, seccion: string): void {
+  for (const lista of todos(categoria, (e) => e.tagName === 'ul' && tieneClase(e, 'credito-lista'))) {
+    const obras = hijos(lista).map((li) => limpio(todos(li, (e) => tieneClase(e, 'credito-titulo'))[0] as Elemento));
+    const titulo = hijos(lista.parentNode as Elemento).find((e) => e.tagName === 'h3');
+    const delIne = seccion === 't-estadisticas' && titulo !== undefined && limpio(titulo) === 'INE';
+    assert.deepEqual(obras, delIne ? OBRAS_DEL_INE : alfabetico(obras), obras.join(' | '));
+  }
+}
+
+test('créditos: cada organismo es un solo grupo; en orden alfabético, salvo el orden fijado de los datos oficiales', () => {
+  for (const categoria of categorias) {
+    const seccion = atributo(categoria, 'aria-labelledby') ?? '';
+    const partes = organismosPorPartes(categoria);
+    const nombres = partes.flat();
+    assert.equal(new Set(nombres).size, nombres.length, `${seccion}: ${nombres.join(', ')}`);
+    for (const [posicion, parte] of partes.entries()) {
+      const fijado = seccion === 't-estadisticas' && posicion === 0;
+      assert.deepEqual(parte, fijado ? ORDEN_DE_ESTADISTICAS : alfabetico(parte), seccion);
+    }
+    comprobarObras(categoria, seccion);
   }
 });
 
@@ -204,31 +255,21 @@ test('créditos: existen todos los fragmentos a los que enlaza la web, también 
     't-fuentes',
     't-guia',
     't-datos-globales',
-    't-colaboradores',
     't-formacion',
     't-imagenes',
     't-software',
-    't-reutilizar',
   ]) {
     assert.ok(ids.has(fragmento), fragmento);
   }
 });
 
-test('créditos: colaboradores y marco del proyecto, sin fórmulas de patrocinio ni de premio', () => {
-  const colaboradores = categorias[0] as Elemento;
-  assert.deepEqual(
-    fichas(colaboradores).map((li) => atributo(li, 'id')),
-    ['f-odee', 'f-sintech-lab', 'f-i2tic-ia-lab'],
-  );
+test('créditos: sin fórmulas de patrocinio ni de premio, y la tabla del ODEE con su cita en los dos idiomas', () => {
   for (const dic of [es, ca]) {
     const pagina = limpio(documento.childNodes.find((n) => 'tagName' in n) as Elemento, dic);
     assert.doesNotMatch(pagina, /patrocin|ganador|guanyador|premiad/i);
-    assert.match(pagina, /Equip[o]? Faro/);
-    assert.match(limpio(colaboradores, dic), /Compra Pública Innovadora 2026/);
   }
-  assert.match(limpio(colaboradores, es), /Fuente de los datos: ODEE y Cambra de Comerç de Barcelona\./);
-  assert.match(limpio(colaboradores, ca), /Font de les dades: ODEE i Cambra de Comerç de Barcelona\./);
-  // La tabla del ODEE también los cita a los dos en la categoría de datos.
   const cambra = todos(documento, (e) => atributo(e, 'id') === 'f-cambra')[0] as Elemento;
-  assert.match(limpio(cambra), /Fuente de los datos: ODEE y Cambra de Comerç de Barcelona\./);
+  assert.ok(cambra, 'la ficha de la tabla del ODEE y la Cambra');
+  assert.match(limpio(cambra, es), /Fuente de los datos: ODEE y Cambra de Comerç de Barcelona\./);
+  assert.match(limpio(cambra, ca), /Font de les dades: ODEE i Cambra de Comerç de Barcelona\./);
 });

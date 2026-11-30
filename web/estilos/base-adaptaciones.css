@@ -27,8 +27,8 @@
   }
 
   .menu {
-    /* Arriba, la cabecera móvil (unos 90 px) más el hueco de la muesca, y nunca menos de 100 px. */
-    padding: max(100px, env(safe-area-inset-top) + 90px) 24px max(24px, env(safe-area-inset-bottom));
+    /* Arriba, lo que mide la cabecera móvil (72 px: 10 + 51 + 10 y su filete, o la muesca más 62). */
+    padding: max(72px, calc(env(safe-area-inset-top) + 62px)) 24px max(24px, env(safe-area-inset-bottom));
   }
 
   .menu-lista a,

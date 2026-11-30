@@ -40,8 +40,8 @@
 //   «Paso 3 de 5 · <nombre>». Pulsar el paso que ya se ve no hace nada. Un clic con modificador o con otro botón se
 //   deja al navegador.
 // - Los controles del pie (a #<id> de una etapa) llevan a quien lee, que está al final del texto, al principio del
-//   recorrido: añaden también #<id> a la historia, llevan la vista al principio del contenedor, sin animación, y el
-//   foco al título de la etapa nueva (la hoja le quita el contorno: es un foco del guion en un elemento que no se
+//   recorrido: añaden también #<id> a la historia, llevan la vista al principio del contenedor con un desplazamiento
+//   suave (de golpe si el sistema pide menos movimiento), y el foco al título de la etapa nueva (la hoja le quita el contorno: es un foco del guion en un elemento que no se
 //   pulsa). Un control a otra página no se toca.
 // - Atrás y adelante (popstate) muestran la etapa del fragmento sin mover la vista. Un fragmento escrito a mano, un
 //   enlace a algo dentro de una etapa oculta (#ref-2) o abrir con fragmento activan esa etapa y llevan hasta ello o al
@@ -302,7 +302,8 @@ function mostrarEnSitio(recorrido, posicion) {
  */
 function irAlPrincipio(recorrido, posicion) {
   mostrar(recorrido, posicion);
-  recorrido.contenedor.scrollIntoView({ block: 'start' });
+  const menosMovimiento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  recorrido.contenedor.scrollIntoView({ block: 'start', behavior: menosMovimiento ? 'instant' : 'smooth' });
   recorrido.etapas[posicion]?.titulo.focus({ preventScroll: true });
 }
 
@@ -378,7 +379,9 @@ function alVolverEnLaHistoria(recorrido) {
 }
 
 /**
- * Pulsar un paso de la barra: como unas pestañas, cambia el contenido y deja la vista y el foco donde están.
+ * Pulsar un paso de la barra: como unas pestañas, cambia el contenido y deja la vista y el foco donde están. Con el
+ * teclado (un clic sin puntero, `detail` 0), el foco vuelve al paso; con el ratón o el dedo no se fuerza, para que el
+ * navegador no dibuje el contorno de foco alrededor de la pestaña pulsada.
  * @param {Recorrido} recorrido @param {number} posicion @param {MouseEvent} evento
  */
 function alPulsarUnPaso(recorrido, posicion, evento) {
@@ -391,7 +394,9 @@ function alPulsarUnPaso(recorrido, posicion, evento) {
   }
   apuntarEnLaHistoria(recorrido, posicion);
   mostrarEnSitio(recorrido, posicion);
-  recorrido.etapas[posicion]?.enlace.focus({ preventScroll: true });
+  if (evento.detail === 0) {
+    recorrido.etapas[posicion]?.enlace.focus({ preventScroll: true });
+  }
 }
 
 /**
@@ -475,6 +480,33 @@ function escuchar(recorrido) {
 }
 
 /**
+ * Deja ver las etapas ya preparadas: marca el contenedor como activo y enseña la barra y los controles.
+ * @param {HTMLElement} contenedor @param {HTMLElement} barra
+ */
+function activarControles(contenedor, barra) {
+  contenedor.classList.add(CLASE_ACTIVAS);
+  barra.hidden = false;
+  for (const controles of contenedor.querySelectorAll('[data-etapas-controles]')) {
+    if (controles instanceof HTMLElement) {
+      controles.hidden = false;
+    }
+  }
+}
+
+/**
+ * Al abrir con fragmento, lleva la vista a lo que señala si está dentro de su etapa; si no, al principio de las etapas.
+ * Sin destino no se mueve.
+ * @param {Recorrido} recorrido @param {Lugar} inicial
+ */
+function llevarAlDestino(recorrido, inicial) {
+  if (esInterior(recorrido, inicial)) {
+    inicial.destino?.scrollIntoView({ block: 'start' });
+  } else if (inicial.destino) {
+    recorrido.contenedor.scrollIntoView({ block: 'start' });
+  }
+}
+
+/**
  * Pone en marcha las etapas de la página, si las tiene: las comprueba, muestra la del fragmento de la dirección (o la
  * inicial), deja ver la barra y los controles y sigue los cambios de fragmento. Al abrir con fragmento, el navegador
  * llevó la vista con todas las etapas a la vista; ocultas las demás, se vuelve a llevar: a lo que señala o al
@@ -514,18 +546,12 @@ function iniciarEtapas() {
   barra.append(recorrido.anuncio);
   const inicial = lugarDe(recorrido, location.hash) ?? { posicion: recorrido.inicial, destino: null };
   mostrar(recorrido, inicial.posicion);
-  contenedor.classList.add(CLASE_ACTIVAS);
-  barra.hidden = false;
-  for (const controles of contenedor.querySelectorAll('[data-etapas-controles]')) {
-    if (controles instanceof HTMLElement) {
-      controles.hidden = false;
-    }
-  }
+  activarControles(contenedor, barra);
   escuchar(recorrido);
-  if (esInterior(recorrido, inicial)) {
-    inicial.destino?.scrollIntoView({ block: 'start' });
-  } else if (inicial.destino) {
-    contenedor.scrollIntoView({ block: 'start' });
+  llevarAlDestino(recorrido, inicial);
+  if (contenedor.hasAttribute('data-etapas-paginas') && !segmentos) {
+    // El panel de páginas (scripts/etapas-paginas.js) se carga después, solo donde se pide: no pesa al abrir.
+    import('./etapas-paginas.js');
   }
 }
 

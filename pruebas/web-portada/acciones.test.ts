@@ -1,5 +1,5 @@
-// La apertura de Inicio dice qué se obtiene, tres hechos y lleva al recorrido: «Empezar» y el informe de ejemplo. Con
-// el recorrido cerrado desde el panel, los dos enlaces se ocultan como el del menú. El menú y las tarjetas ofrecen
+// La apertura de Inicio dice qué se obtiene y lleva al recorrido: «Empezar» y el enlace al informe de ejemplo. Con el
+// recorrido cerrado desde el panel, los dos enlaces se ocultan como el del menú. El menú y las tarjetas ofrecen
 // «Qué es Faro»; el pie ofrece «Instalar Faro» (pruebas/web-informacion/pie.test.ts).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -15,25 +15,13 @@ const INICIO = sinComentariosHtml(readFileSync(new URL('inicio.html', WEB), 'utf
 const HOJAS = readdirSync(ESTILOS, { recursive: true, encoding: 'utf8' }).filter((ruta) => ruta.endsWith('.css'));
 const css = (hoja: string) => readFileSync(new URL(hoja, ESTILOS), 'utf8');
 const APERTURA = /<section[^>]*class="apertura"[\s\S]*?<\/section>/.exec(INICIO)?.[0] ?? '';
-/** Las claves de los textos de la apertura. */
-const CLAVES_APERTURA = [
-  'inicio.portada.intro',
-  'inicio.portada.hecho.gratis',
-  'inicio.portada.hecho.registro',
-  'inicio.portada.hecho.dispositivo',
-  'inicio.portada.ejemplo',
-  'comun.seccion.empezar',
-];
+/** Las claves de los textos de la apertura: todas las que lleva su HTML, en el texto o en un atributo. */
+const CLAVES_APERTURA = [...APERTURA.matchAll(/\sdata-texto(?:-[a-z-]+)?="([^"]+)"/g)].map(([, clave = '']) => clave);
 
-test('la apertura lleva la marca, la entradilla, los tres hechos y, por este orden, «Empezar» y el ejemplo', () => {
+test('la apertura lleva la marca, la entradilla y, por este orden, «Empezar» y el enlace al ejemplo', () => {
   assert.ok(APERTURA, 'la portada');
   assert.match(APERTURA, /<h1 id="apertura-titulo" class="apertura-marca"/);
   assert.match(APERTURA, /<p class="apertura-entradilla" data-texto="inicio\.portada\.intro"/);
-  const lista = /<ul class="apertura-hechos" role="list">([\s\S]*?)<\/ul>/.exec(APERTURA)?.[1] ?? '';
-  assert.deepEqual(
-    [...lista.matchAll(/<li data-texto="([^"]+)"/g)].map(([, clave]) => clave),
-    ['inicio.portada.hecho.gratis', 'inicio.portada.hecho.registro', 'inicio.portada.hecho.dispositivo'],
-  );
   const enlaces = [...APERTURA.matchAll(/<a\s+class="([^"]+)"\s+href="([^"]+)"/g)].map(([, clase, href]) => [
     clase,
     href,
@@ -50,6 +38,9 @@ test('la apertura lleva la marca, la entradilla, los tres hechos y, por este ord
 });
 
 test('los textos de la apertura existen en los dos idiomas, distintos, sin duraciones ni promesas de resultado', () => {
+  for (const clave of ['inicio.portada.intro', 'comun.seccion.empezar']) {
+    assert.ok(CLAVES_APERTURA.includes(clave), clave);
+  }
   for (const clave of CLAVES_APERTURA) {
     const castellano = (es as Record<string, string>)[clave];
     const catalan = (ca as Record<string, string>)[clave];
@@ -72,15 +63,6 @@ test('«Empezar» y el ejemplo son de la sección del recorrido y secciones.js o
   assert.ok(!css('portada-apertura.css').includes(':has('));
 });
 
-test('los hechos son una lista anunciada como tal y se separan con un hueco, sin signos al principio de línea', () => {
-  assert.match(APERTURA, /<ul class="apertura-hechos" role="list">/);
-  const hechos = /\.apertura-hechos \{([^}]*)\}/.exec(css('portada-apertura.css'))?.[1] ?? '';
-  assert.match(hechos, /flex-wrap: wrap;/);
-  assert.match(hechos, /gap: 2px 1\.5em;/);
-  assert.doesNotMatch(hechos, /max-width/);
-  assert.doesNotMatch(css('portada-apertura.css'), /apertura-hechos li[^{]*::before/);
-});
-
 /** Un valor en px de una regla de una hoja: el primero de `propiedad` dentro del bloque de `selector`. */
 function pixeles(bloque: string, selector: string, propiedad: string): number {
   const reglas = new RegExp(`${selector.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`).exec(bloque)?.[1] ?? '';
@@ -98,30 +80,22 @@ const ALTO_ESTRECHO = 568;
 const ALTO_MEDIO = 584;
 const ALTO_SAFARI_COMUN = 548;
 const ALTO_COMUN = 667;
-/** Alturas fijas: cabecera móvil, marca (16 vw), líneas de la entradilla (0,91 rem × 1,75) y de los hechos, y botón. */
+/** Alturas fijas: cabecera móvil, marca (16 vw), líneas de la entradilla (0,91 rem × 1,75) y botón. */
 const CABECERA = 72;
 const MARCA_POR_ANCHO = 0.16;
 const LINEA_ENTRADILLA = 25.48;
-const LINEA_HECHOS = 20.8;
 const BOTON = 48;
-/** Líneas en el peor idioma: la entradilla ocupa 3; los hechos, 3 por debajo de 360 px y 2 a partir de ahí. */
+/** Líneas de la entradilla en el peor idioma. */
 const LINEAS_ENTRADILLA = 3;
-const LINEAS_HECHOS_ESTRECHO = 3;
-const LINEAS_HECHOS = 2;
 
 /** Lo que mide la apertura desde la parte de arriba de la marca hasta el borde inferior de «Empezar», con las reglas de
  * cada ancho. */
 function textoHastaElBoton(ancho: number, hojas: { movil: string; estrecho: string; apertura: string }): number {
   const estrecha = ancho <= ANCHO_MEDIO;
-  const margenHechos = estrecha
-    ? pixeles(hojas.estrecho, '.apertura-hechos', 'margin-top')
-    : Number(/\.apertura-hechos \{[^}]*margin: (\d+)px 0 0;/.exec(hojas.apertura)?.[1]);
   return (
     ancho * MARCA_POR_ANCHO +
     pixeles(estrecha ? hojas.estrecho : hojas.movil, '.apertura-entradilla', 'margin-top') +
     LINEAS_ENTRADILLA * LINEA_ENTRADILLA +
-    margenHechos +
-    (ancho < ANCHO_MEDIO ? LINEAS_HECHOS_ESTRECHO : LINEAS_HECHOS) * LINEA_HECHOS +
     pixeles(estrecha ? hojas.estrecho : hojas.apertura, '.apertura-acciones', 'margin-top') +
     BOTON
   );

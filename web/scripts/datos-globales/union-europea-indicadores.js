@@ -1,12 +1,3 @@
-// Los indicadores de la UE que nombran los capítulos UE·1 a UE·5 (union-europea-capitulos.js), escritos una sola vez,
-// y qué apartados de una ficha tienen todas sus cifras: lo que se escribe en una ficha sale de cifras que existen.
-
-import { ue } from './union-europea-piezas.js';
-
-/**
- * @import { DatosGlobales } from './datos.js'
- */
-
 /**
  * Los indicadores de la UE que nombran los capítulos UE·1 a UE·5, por su id en datos-globales.json: cada id se escribe
  * una sola vez, aquí, y una errata en un nombre no compila (npm run tipos). Que cada id exista en el archivo
@@ -54,29 +45,3 @@ export const INDICADORES_UE = Object.freeze({
   personasIaGenerativaTrabajo: 'personas-ia-generativa-trabajo',
   personasIaGenerativaUsuariosInternet: 'personas-ia-generativa-usuarios-internet',
 });
-
-/**
- * Los apartados de una ficha que tienen todas sus cifras, con sus valores escritos. Un apartado al que le falta alguna
- * no se pone: escribir 0 sería una cifra falsa (sin cifra oficial no se pone ninguna).
- * @param {DatosGlobales} datos Los datos del dossier.
- * @param {Readonly<Record<string, Readonly<Record<string, string>>>>} apartados Cada apartado con sus marcadores y el
- *   id del indicador de cada uno.
- * @param {(cifra: number) => string} escribir Cómo se escribe cada cifra.
- * @returns {{ conCifras: Set<string>, valores: Record<string, string> }} Los apartados completos y sus valores.
- */
-export function apartadosConCifras(datos, apartados, escribir) {
-  /** @type {Record<string, string>} */
-  const valores = {};
-  /** @type {Set<string>} */
-  const conCifras = new Set();
-  for (const [apartado, marcadores] of Object.entries(apartados)) {
-    const cifras = Object.entries(marcadores).map(([marcador, id]) => /** @type {const} */ ([marcador, ue(datos, id)]));
-    if (cifras.every(([, cifra]) => cifra !== null)) {
-      conCifras.add(apartado);
-      for (const [marcador, cifra] of cifras) {
-        valores[marcador] = escribir(/** @type {number} */ (cifra));
-      }
-    }
-  }
-  return { conCifras, valores };
-}

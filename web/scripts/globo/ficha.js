@@ -1,19 +1,13 @@
-// La ficha del país elegido en «El mundo»: su nombre con la bandera, «La IA en {país}» con una tarjeta por cada dato
-// oficial de la IA (datos.js, `bloquesDeIa`: las medidas y, al final, la exposición calculada) y, después, «Cómo se
-// reparte el empleo», a la vista. Cada tarjeta dice su cifra en una frase llana («De cada 100…») y la dibuja con el
-// mismo sistema que «Cataluña» y «Unión Europea» (datos-globales/dibujo.js): figura con título, año, gráfico, alternativa
-// en texto y fuente con su tabla; el color, el de siempre (Cataluña en azul, la UE en naranja, un país en gris). Los
-// enlaces a las publicaciones y sus licencias están en la página de créditos. La ficha se pinta en dos sitios (panel.js):
-// el arranque (cabecera y primera tarjeta) junto al globo y el resto debajo, en una rejilla de tarjetas. Nada se
-// estima. Una región (Cataluña) lleva solo las cifras medidas con la misma definición que las de los países y una
-// tarjeta «Sin dato para…» con lo que falta: nunca la cifra de su país en su lugar. Todo se crea con `crear` y se escribe con `escribir`; los textos cambian con el idioma.
-
+// Ficha del territorio elegido en «El mundo». El mapa y el selector preceden a dos grupos de tarjetas:
+// uso de IA y empleo. Cada gráfico conserva su población, su periodo y su fuente.
 import { CODIGO_DE_LA_UE, CODIGO_PROPIO, ESCALAS, esComparable, escalaPara } from '../datos-globales/capitulos.js';
-import { distanciaEscrita, numeroEscrito } from '../datos-globales/cifras.js';
-import { barras, grafico, lineas, pesas } from '../datos-globales/dibujo.js';
+import { distanciaEscrita, numeroEscrito, porcentajeEscrito } from '../datos-globales/cifras.js';
+import { barrasConEscala, filaDeComparacion } from '../datos-globales/clasificacion.js';
+import { grafico, lineas } from '../datos-globales/dibujo.js';
 import { conTexto } from '../datos-globales/ficha.js';
 import { bandera } from '../datos-globales/graficos.js';
-import { figura } from '../datos-globales/seccion.js';
+import { parrafo } from '../datos-globales/seccion.js';
+import { anilloConCifra } from '../datos-globales/tarjetas-informe.js';
 import { crear } from '../dom.js';
 import { escribir } from '../idioma.js';
 import { conVersiones, traducible } from '../textos.js';
@@ -21,9 +15,9 @@ import { bloquesDeIa } from './datos.js';
 import { contenidoDeLaExposicion } from './exposicion.js';
 
 /**
- * @import { DatosGlobales, Indicador, Territorio, Valor } from '../datos-globales/datos.js'
+ * @import { DatosGlobales, Territorio, Valor } from '../datos-globales/datos.js'
  * @import { Bloque } from './datos.js'
- * @import { Parte } from '../textos.js'
+ * @import { Parte, Traducible } from '../textos.js'
  */
 
 /** Las etiquetas de título, por nivel: la ficha usa tres seguidos (país, apartado y bloque). */
@@ -36,9 +30,6 @@ const NUMERO_DE_GRUPOS = 9;
 const GRUPOS = Object.freeze(Array.from({ length: NUMERO_DE_GRUPOS }, (_, indice) => indice + 1));
 /** Los bloques que un país puede tener y una región sin ellos dice que le faltan, en el orden de la ficha. */
 const BLOQUES_QUE_PUEDEN_FALTAR = Object.freeze(/** @type {const} */ (['personas', 'genero', 'trabajo', 'exposicion']));
-/** Lo que se lee de un nombre de indicador del empleo: lo que sigue a «gran grupo N:». */
-const NOMBRE_DEL_GRUPO = /:\s*(.+)$/u;
-
 /** «De cada 100», sin decimales. @param {number} valor */
 function deCada100(valor) {
   return numeroEscrito(valor, 0);
@@ -72,75 +63,57 @@ function fuenteDe({ fuente, tabla }) {
 }
 
 /**
- * Una figura de la ficha con el mismo sistema que las otras dos páginas (dibujo.js): título, año, el gráfico, su
- * alternativa en texto y la fuente con su tabla.
- * @param {{ titulo: Parte, anio: Parte, nodo: HTMLElement, alternativa: Parte[], fuente: string, notas?: Parte[] }} partes
+ * El periodo acompaña a la población medida. La lectura y la fuente van después del gráfico.
+ * @param {{ titulo: Parte, anio: Parte, nodo: HTMLElement, alternativa?: Parte[], frase: Parte, fuente: string, notas?: Parte[] }} partes
  */
-function figuraDeLaFicha({ titulo, anio, nodo, alternativa, fuente, notas = [] }) {
-  return figura({
-    titulo,
-    sub: [anio],
-    control: null,
-    marca: null,
-    paneles: [{ titulo: null, nodo }],
-    alternativa,
-    fuente,
-    notas,
-  });
-}
-
-/**
- * Unas barras de la ficha: cada fila, del propio territorio y en su color, con su cifra en una frase para los lectores
- * de pantalla. @param {{ filas: { nombre: Parte, valor: number }[], papel: import('../datos-globales/dibujo.js').Papel,
- *   base: { maximo: number, paso: number } }} opciones
- */
-function barrasDeLaFicha({ filas, papel, base }) {
-  const escala = escalaPara(
-    base,
-    filas.map(({ valor }) => valor),
-  );
-  const conPapel = filas.map(({ nombre, valor }) => ({ papel, nombre, detalle: null, valor }));
-  return {
-    nodo: dibujo(barras({ filas: conPapel, escala, referencia: null, opinion: false, decimales: 1 })).nodo,
-    alternativa: filas.map(({ nombre, valor }) =>
-      traducible('datos-globales.alternativa.cifra', { territorio: nombre, cifra: numeroEscrito(valor) }),
+function figuraDeLaFicha({ titulo, anio, nodo, alternativa = [], frase, fuente, notas = [] }) {
+  return crear(
+    'figure',
+    { className: 'dg-figura globo-figura' },
+    crear(
+      'div',
+      { className: 'dg-figura-cabeza' },
+      conTexto('p', { className: 'dg-figura-titulo' }, titulo),
+      conTexto('p', { className: 'dg-figura-sub' }, anio),
     ),
-  };
-}
-
-/**
- * Un bloque: su título, la cifra grande con su frase (como las tarjetas de «Lo esencial») y los gráficos, cada uno con
- * su fuente.
- * @param {{ etiqueta: string, titulo: Parte, cifra: number, frase: Parte, graficos: HTMLElement[] }} bloque
- */
-function dato({ etiqueta, titulo, cifra, frase, graficos }) {
-  return tarjeta(etiqueta, titulo, [clave(cifra, frase), ...graficos]);
-}
-
-/** La cifra grande junto a su frase, como las tarjetas de «Lo esencial». @param {number} cifra @param {Parte} frase */
-function clave(cifra, frase) {
-  // La cifra grande es adorno: la frase ya la dice.
-  const grande = crear('p', { className: 'dg-clave-cifra', textContent: deCada100(cifra) });
-  grande.setAttribute('aria-hidden', 'true');
-  return crear(
-    'div',
-    { className: 'dg-clave dg-clave--propia' },
-    grande,
-    conTexto('p', { className: 'dg-clave-texto' }, frase),
+    nodo,
+    ...(alternativa.length ? [parrafo('solo-lectores', alternativa)] : []),
+    crear(
+      'figcaption',
+      { className: 'dg-figura-pie' },
+      conTexto('p', { className: 'dg-clave-texto' }, frase),
+      conTexto('p', { className: 'globo-fuente' }, traducible('datos-globales.fuente', { fuente })),
+      ...notas.map((nota) => conTexto('p', { className: 'globo-dato-nota' }, nota)),
+    ),
   );
 }
 
-/**
- * Una tarjeta de la ficha: su título y lo que lleva dentro.
- * @param {string} etiqueta @param {Parte} titulo @param {HTMLElement[]} contenido
+/** Barras del informe con valores legibles y una misma escala para todas las filas de la figura.
+ * @param {{nombre: Parte, valor: number | null}[]} filas @param {{maximo: number, paso: number}} base
  */
+function barrasDeLaFicha(filas, base) {
+  const { maximo } = escalaPara(
+    base,
+    filas.flatMap(({ valor }) => (valor === null ? [] : [valor])),
+  );
+  const lista = crear(
+    'ul',
+    { className: 'dg-comparacion-barras' },
+    ...filas.map(({ nombre, valor }) => filaDeComparacion(nombre, valor, porcentajeEscrito, maximo)),
+  );
+  return barrasConEscala(lista, maximo, 'porcentaje');
+}
+
+/** @param {string} etiqueta @param {Traducible} titulo @param {HTMLElement[]} contenido */
 function tarjeta(etiqueta, titulo, contenido) {
-  return crear(
-    'div',
+  const ficha = crear(
+    'article',
     { className: 'globo-dato' },
     conTexto(/** @type {'h4'} */ (etiqueta), { className: 'globo-dato-titulo' }, titulo),
     ...contenido,
   );
+  ficha.dataset.tema = titulo.clave.replace(/^globo\.ficha\./u, '').replace(/\.titulo$/u, '');
+  return ficha;
 }
 
 /** Un texto de un bloque, con el nombre del bloque y la clave tras «globo.ficha.». @param {Bloque} bloque @param {string} clave
@@ -153,9 +126,9 @@ function textoDe(bloque, clave, valores = {}) {
  * La línea de evolución de un territorio, protagonista (con su cifra en cada año), en su figura.
  * @param {{ titulo: Parte, papel: import('../datos-globales/dibujo.js').Papel, nombre: Parte,
  *   puntos: { anio: number, valor: number }[], ocultos: number[], base: { maximo: number, paso: number }, fuente: string,
- *   notas: Parte[] }} linea
+ *   notas: Parte[], frase: Parte }} linea
  */
-function figuraDeLinea({ titulo, papel, nombre, puntos, ocultos, base, fuente, notas }) {
+function figuraDeLinea({ titulo, papel, nombre, puntos, ocultos, base, fuente, notas, frase }) {
   const primero = /** @type {{ anio: number }} */ (puntos[0]);
   const ultimo = /** @type {{ anio: number }} */ (puntos.at(-1));
   const escala = escalaPara(
@@ -166,7 +139,7 @@ function figuraDeLinea({ titulo, papel, nombre, puntos, ocultos, base, fuente, n
   return figuraDeLaFicha({
     titulo,
     anio: traducible('globo.ficha.anios-grafico', { desde: String(primero.anio), hasta: String(ultimo.anio) }),
-    nodo: dibujo(lineas({ series, desde: primero.anio, hasta: ultimo.anio, escala })).nodo,
+    nodo: dibujo(lineas({ series, desde: primero.anio, hasta: ultimo.anio, escala, compacta: true })).nodo,
     alternativa: [
       traducible('datos-globales.alternativa.cifra', {
         territorio: nombre,
@@ -175,6 +148,7 @@ function figuraDeLinea({ titulo, papel, nombre, puntos, ocultos, base, fuente, n
     ],
     fuente,
     notas,
+    frase,
   });
 }
 
@@ -197,107 +171,106 @@ function deSerie(bloque, territorio, etiqueta) {
   const notas = ocultos.length ? [traducible('globo.ficha.no-comparable', { anios: ocultos.join(', ') })] : [];
   const fuente = fuenteDe(indicador);
   const nombre = conVersiones(territorio.nombre);
-  const enLinea = primero && puntos.length > 1;
-  const figuraDeLaSerie = enLinea
-    ? figuraDeLinea({ titulo, papel, nombre, puntos, ocultos, base, fuente, notas })
-    : figuraDeLaFicha({
-        titulo,
-        anio: traducible('globo.ficha.anio-grafico', { anio: String(ultima.anio) }),
-        ...barrasDeLaFicha({ filas: [{ nombre, valor: ultima.valor }], papel, base }),
-        fuente,
-        notas,
-      });
   const frase = textoDe(bloque, 'frase', { n: deCada100(ultima.valor), anio: String(ultima.anio) });
-  return dato({ etiqueta, titulo: textoDe(bloque, 'titulo'), cifra: ultima.valor, frase, graficos: [figuraDeLaSerie] });
+  const grafica =
+    primero && puntos.length > 1
+      ? figuraDeLinea({ titulo, papel, nombre, puntos, ocultos, base, fuente, notas, frase })
+      : figuraDeLaFicha({
+          titulo,
+          fuente,
+          notas,
+          frase,
+          anio: traducible('globo.ficha.anio-grafico', { anio: String(ultima.anio) }),
+          nodo: barrasDeLaFicha([{ nombre, valor: ultima.valor }], base),
+        });
+  return tarjeta(etiqueta, textoDe(bloque, 'titulo'), [grafica]);
 }
 
 /** Personas que usan IA generativa: para cualquier uso y, si está, para trabajar, a la misma escala.
- * @param {import('./datos.js').BloquePersonas} bloque @param {Territorio} territorio @param {string} etiqueta */
-function dePersonas(bloque, territorio, etiqueta) {
+ * @param {import('./datos.js').BloquePersonas} bloque @param {string} etiqueta */
+function dePersonas(bloque, etiqueta) {
   const { total, trabajo } = bloque;
   const valores = { n: deCada100(total.valor), anio: String(total.anio) };
   const frase = trabajo
     ? textoDe(bloque, 'frase-trabajo', { ...valores, trabajo: deCada100(trabajo.valor) })
     : textoDe(bloque, 'frase', valores);
-  const filas = [
-    { nombre: traducible('globo.ficha.cualquier-uso'), valor: total.valor },
-    ...(trabajo ? [{ nombre: traducible('globo.ficha.para-trabajar'), valor: trabajo.valor }] : []),
-  ];
+  const proporcion = (/** @type {string} */ uso, /** @type {number} */ valor) =>
+    crear('li', {}, anilloConCifra(valor, '%'), conTexto('span', {}, traducible(`globo.ficha.${uso}`)));
+  const usos = crear(
+    'ul',
+    { className: 'globo-proporciones' },
+    proporcion('cualquier-uso', total.valor),
+    ...(trabajo ? [proporcion('para-trabajar', trabajo.valor)] : []),
+  );
   const graficos = [
     figuraDeLaFicha({
       titulo: textoDe(bloque, 'grafico'),
       anio: traducible('globo.ficha.anio-grafico', { anio: String(total.anio) }),
-      ...barrasDeLaFicha({ filas, papel: papelDe(territorio), base: ESCALAS.personas }),
+      nodo: usos,
+      frase,
       fuente: fuenteDe(bloque.indicador),
     }),
   ];
-  return dato({ etiqueta, titulo: textoDe(bloque, 'titulo'), cifra: total.valor, frase, graficos });
+  return tarjeta(etiqueta, textoDe(bloque, 'titulo'), graficos);
 }
 
 /**
- * Las pesas de mujeres y hombres de un territorio, en su figura: un círculo y un cuadrado por uso, a la escala de las
- * personas, con la diferencia en puntos. @param {import('./datos.js').BloqueGenero} bloque
- * @param {import('../datos-globales/dibujo.js').Papel} papel
+ * Dos barras con sus etiquetas para cada uso. El porcentaje y la diferencia con signo siguen legibles
+ * cuando las dos cifras casi coinciden. @param {import('./datos.js').Par} par @param {number} maximo
  */
-function figuraDeGenero(bloque, papel) {
-  const filas = bloque.pares.map((par) => {
-    const corta = distanciaEscrita(par.hombres.valor, par.mujeres.valor);
-    return {
-      papel,
-      nombre: traducible(`globo.ficha.${par.uso}`),
-      detalle: null,
-      a: par.mujeres.valor,
-      b: par.hombres.valor,
-      diferencia: { larga: traducible('datos-globales.puntos', { puntos: corta }), corta },
-    };
-  });
-  const escala = escalaPara(
-    ESCALAS.personas,
-    filas.flatMap(({ a, b }) => [a, b]),
+function parejaPorSexo(par, maximo) {
+  const filas = crear(
+    'ul',
+    { className: 'dg-comparacion-barras' },
+    filaDeComparacion(traducible('datos-globales.genero.mujeres'), par.mujeres.valor, porcentajeEscrito, maximo),
+    filaDeComparacion(traducible('datos-globales.genero.hombres'), par.hombres.valor, porcentajeEscrito, maximo),
   );
-  const nombres = /** @type {[Parte, Parte]} */ ([
-    traducible('datos-globales.genero.mujeres'),
-    traducible('datos-globales.genero.hombres'),
-  ]);
-  const cabecera = /** @type {[Parte, Parte]} */ ([
-    traducible('datos-globales.genero.cabecera'),
-    traducible('datos-globales.cabecera.corta'),
-  ]);
-  return figuraDeLaFicha({
-    titulo: textoDe(bloque, 'grafico'),
-    anio: traducible('globo.ficha.anio-grafico', { anio: String(bloque.pares[0]?.mujeres.anio ?? '') }),
-    nodo: dibujo(pesas({ filas, nombres, cabecera, escala })).nodo,
-    alternativa: filas.map(({ nombre, a, b, diferencia }) =>
-      traducible('datos-globales.genero.alternativa', {
-        territorio: nombre,
-        a: numeroEscrito(a),
-        b: numeroEscrito(b),
-        puntos: diferencia.corta,
-      }),
+  return crear(
+    'li',
+    { className: 'globo-par' },
+    crear(
+      'div',
+      { className: 'globo-par-cabecera' },
+      conTexto('strong', {}, traducible(`globo.ficha.${par.uso}`)),
+      conTexto(
+        'span',
+        {},
+        traducible('globo.ficha.genero.diferencia', { puntos: distanciaEscrita(par.hombres.valor, par.mujeres.valor) }),
+      ),
     ),
-    fuente: fuenteDe(bloque.indicador),
-    notas: [traducible('globo.ficha.genero.nota')],
-  });
+    filas,
+  );
 }
 
-/** Mujeres y hombres: pesas (círculo, mujeres; cuadrado, hombres) con la diferencia en puntos, como en «Cataluña».
- * @param {import('./datos.js').BloqueGenero} bloque @param {Territorio} territorio @param {string} etiqueta */
-function deGenero(bloque, territorio, etiqueta) {
+/** @param {import('./datos.js').BloqueGenero} bloque @param {string} etiqueta */
+function deGenero(bloque, etiqueta) {
   const { pares } = bloque;
   const [primero] = /** @type {[import('./datos.js').Par]} */ (pares);
   const { mujeres, hombres } = primero;
-  const frase = textoDe(bloque, 'frase', {
+  const { maximo } = escalaPara(
+    ESCALAS.personas,
+    pares.flatMap((par) => [par.mujeres.valor, par.hombres.valor]),
+  );
+  const lista = crear('ul', { className: 'globo-pares' }, ...pares.map((par) => parejaPorSexo(par, maximo)));
+  const frase = textoDe(bloque, primero.uso === 'para-trabajar' ? 'frase-solo-trabajo' : 'frase', {
     a: deCada100(mujeres.valor),
     b: deCada100(hombres.valor),
     anio: String(mujeres.anio),
   });
-  const grafica = figuraDeGenero(bloque, papelDe(territorio));
-  return dato({ etiqueta, titulo: textoDe(bloque, 'titulo'), cifra: mujeres.valor, frase, graficos: [grafica] });
+  const grafica = figuraDeLaFicha({
+    titulo: textoDe(bloque, 'grafico'),
+    anio: traducible('globo.ficha.anio-grafico', { anio: String(mujeres.anio) }),
+    nodo: barrasConEscala(lista, maximo, 'porcentaje'),
+    frase,
+    fuente: fuenteDe(bloque.indicador),
+    notas: [traducible('globo.ficha.genero.nota')],
+  });
+  return tarjeta(etiqueta, textoDe(bloque, 'titulo'), [grafica]);
 }
 
 /** Según el tipo de trabajo: no manual, manual y, si está, profesionales de las TIC, a la escala de las personas.
- * @param {import('./datos.js').BloqueTrabajo} bloque @param {Territorio} territorio @param {string} etiqueta */
-function deTrabajo(bloque, territorio, etiqueta) {
+ * @param {import('./datos.js').BloqueTrabajo} bloque @param {string} etiqueta */
+function deTrabajo(bloque, etiqueta) {
   const { noManual, manual, tic } = bloque;
   const frase = textoDe(bloque, 'frase', {
     a: deCada100(noManual.valor),
@@ -313,26 +286,27 @@ function deTrabajo(bloque, territorio, etiqueta) {
     figuraDeLaFicha({
       titulo: textoDe(bloque, 'grafico'),
       anio: traducible('globo.ficha.anio-grafico', { anio: String(noManual.anio) }),
-      ...barrasDeLaFicha({ filas, papel: papelDe(territorio), base: ESCALAS.personas }),
+      nodo: barrasDeLaFicha(filas, ESCALAS.personas),
+      frase,
       fuente: fuenteDe(bloque.indicador),
     }),
   ];
-  return dato({ etiqueta, titulo: textoDe(bloque, 'titulo'), cifra: noManual.valor, frase, graficos });
+  return tarjeta(etiqueta, textoDe(bloque, 'titulo'), graficos);
 }
 
 /** Un bloque de «La IA en {país}», ya pintado. @param {Bloque} bloque @param {Territorio} territorio @param {string} etiqueta */
 function pintarBloque(bloque, territorio, etiqueta) {
   if (bloque.clave === 'personas') {
-    return dePersonas(bloque, territorio, etiqueta);
+    return dePersonas(bloque, etiqueta);
   }
   if (bloque.clave === 'genero') {
-    return deGenero(bloque, territorio, etiqueta);
+    return deGenero(bloque, etiqueta);
   }
   if (bloque.clave === 'trabajo') {
-    return deTrabajo(bloque, territorio, etiqueta);
+    return deTrabajo(bloque, etiqueta);
   }
   if (bloque.clave === 'exposicion') {
-    return tarjeta(etiqueta, textoDe(bloque, 'titulo'), contenidoDeLaExposicion(bloque));
+    return tarjeta(etiqueta, textoDe(bloque, 'titulo'), [figuraDeLaFicha(contenidoDeLaExposicion(bloque))]);
   }
   return deSerie(bloque, territorio, etiqueta);
 }
@@ -354,17 +328,9 @@ function anioDe(bloque) {
   return bloque.serie.at(-1)?.anio ?? 0;
 }
 
-/** El nombre oficial de un gran grupo: lo que sigue a «gran grupo N:» en el nombre de su indicador. @param {Indicador} i */
-function nombreDelGrupo({ nombre }) {
-  return conVersiones({
-    es: NOMBRE_DEL_GRUPO.exec(nombre.es)?.[1] ?? nombre.es,
-    ca: NOMBRE_DEL_GRUPO.exec(nombre.ca)?.[1] ?? nombre.ca,
-  });
-}
-
 /**
  * Los grandes grupos con cifra de empleo en un país, de mayor a menor, con su porcentaje de mujeres si lo hay: cada
- * uno con su nombre oficial y su nombre corto de los gráficos (en los diccionarios, `globo.ficha.empleo.grupo.N`).
+ * uno con el mismo nombre en ambas tarjetas (en los diccionarios, `globo.ficha.empleo.grupo.N`).
  * @param {DatosGlobales} datos @param {Territorio} territorio
  */
 function gruposDelEmpleo(datos, territorio) {
@@ -373,7 +339,7 @@ function gruposDelEmpleo(datos, territorio) {
     const deEmpleo = datos.indicadores.find((uno) => uno.id === `empleo-isco-${grupo}`);
     const [empleo, mujeres] = [ultimo(`empleo-isco-${grupo}`), ultimo(`mujeres-isco-${grupo}`)];
     const corto = traducible(`globo.ficha.empleo.grupo.${grupo}`);
-    return empleo && deEmpleo ? [{ nombre: nombreDelGrupo(deEmpleo), corto, empleo, mujeres, deEmpleo }] : [];
+    return empleo && deEmpleo ? [{ corto, empleo, mujeres, deEmpleo }] : [];
   }).sort((a, b) => b.empleo.valor - a.empleo.valor);
 }
 
@@ -392,39 +358,40 @@ function tarjetasDelEmpleo(datos, territorio, etiqueta) {
   const anio = mayor.empleo.anio;
   const fuente = fuenteDe(mayor.deEmpleo);
   const resumen = traducible('globo.ficha.empleo.resumen', {
-    grupo: mayor.nombre,
+    grupo: mayor.corto,
     n: deCada100(mayor.empleo.valor),
     anio: String(anio),
   });
-  const papel = papelDe(territorio);
   const delAnio = traducible('globo.ficha.anio-grafico', { anio: String(anio) });
   const grupos = tarjeta(etiqueta, traducible('globo.ficha.empleo.grupos'), [
-    clave(mayor.empleo.valor, resumen),
     figuraDeLaFicha({
       titulo: traducible('globo.ficha.empleo.grafico'),
       anio: delAnio,
-      ...barrasDeLaFicha({
-        filas: filas.map(({ corto, empleo }) => ({ nombre: corto, valor: empleo.valor })),
-        papel,
-        base: ESCALA_DEL_EMPLEO,
-      }),
       fuente,
+      frase: resumen,
+      nodo: barrasDeLaFicha(
+        filas.map(({ corto, empleo }) => ({ nombre: corto, valor: empleo.valor })),
+        ESCALA_DEL_EMPLEO,
+      ),
     }),
   ]);
-  const conMujeres = filas.filter(({ mujeres }) => mujeres !== null);
-  if (!conMujeres.length) {
+  const primera = filas.find(({ mujeres }) => mujeres !== null);
+  if (!primera?.mujeres) {
     return [grupos];
   }
   const mujeres = tarjeta(etiqueta, traducible('globo.ficha.empleo.mujeres.titulo'), [
     figuraDeLaFicha({
       titulo: traducible('globo.ficha.empleo.mujeres'),
       anio: delAnio,
-      ...barrasDeLaFicha({
-        filas: conMujeres.map(({ corto, mujeres: valor }) => ({ nombre: corto, valor: valor?.valor ?? 0 })),
-        papel,
-        base: ESCALAS.opinion,
-      }),
       fuente,
+      nodo: barrasDeLaFicha(
+        filas.map(({ corto, mujeres: valor }) => ({ nombre: corto, valor: valor?.valor ?? null })),
+        ESCALAS.opinion,
+      ),
+      frase: traducible('globo.ficha.empleo.mujeres.resumen', {
+        grupo: primera.corto,
+        cifra: porcentajeEscrito(primera.mujeres.valor),
+      }),
     }),
   ]);
   return [grupos, mujeres];
@@ -508,10 +475,8 @@ function sinDato(territorio, bloques, conEmpleo, etiqueta) {
  * @typedef {{ arranque: HTMLElement, resto: HTMLElement }} Sitios
  */
 
-/**
- * Pinta la ficha del país elegido y devuelve su título (al que va el foco al elegir en el globo). El arranque lleva la
- * cabecera, «La IA en {país}» y la primera tarjeta; el resto, las demás y, después, «Cómo se reparte el empleo», a la
- * vista y con sus tarjetas en la misma rejilla. La señal opcional de sitios limita la vida de sus gráficos.
+/** Pinta la cabecera junto al selector y todas las tarjetas debajo del mapa.
+ * La señal limita la vida de los gráficos al país elegido.
  * @param {Sitios & { signal?: AbortSignal }} sitios @param {DatosGlobales} datos @param {Territorio} territorio @param {2 | 3 | 4} nivel
  * @returns {HTMLElement}
  */
@@ -522,9 +487,9 @@ export function pintarFicha({ arranque, resto, signal }, datos, territorio, nive
   const { cabecera, titulo } = cabeceraDe(territorio, bloques, deTitulo ?? 'h2');
   const apartado = (/** @type {Parte} */ texto) =>
     conTexto(/** @type {'h3'} */ (deApartado), { className: 'globo-ficha-apartado' }, texto);
-  const [primera, ...demas] = bloques.map((bloque) => pintarBloque(bloque, territorio, deBloque));
+  const tarjetas = bloques.map((bloque) => pintarBloque(bloque, territorio, deBloque));
   const ia = apartado(traducible('globo.panel.ia', { territorio: conVersiones(territorio.nombre) }));
-  arranque.replaceChildren(cabecera, ...(primera ? [ia, primera] : []));
+  arranque.replaceChildren(cabecera);
   const empleo = tarjetasDelEmpleo(datos, territorio, deBloque);
   const delEmpleo = crear(
     'section',
@@ -533,6 +498,12 @@ export function pintarFicha({ arranque, resto, signal }, datos, territorio, nive
     crear('div', { className: 'globo-tarjetas' }, ...empleo),
   );
   const faltan = sinDato(territorio, bloques, empleo.length > 0, deBloque);
-  resto.replaceChildren(...demas, ...faltan, ...(empleo.length ? [delEmpleo] : []));
+  const deIa = crear(
+    'section',
+    { className: 'globo-ia' },
+    ia,
+    crear('div', { className: 'globo-tarjetas' }, ...tarjetas, ...faltan),
+  );
+  resto.replaceChildren(...(tarjetas.length || faltan.length ? [deIa] : []), ...(empleo.length ? [delEmpleo] : []));
   return titulo;
 }

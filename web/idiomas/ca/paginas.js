@@ -23,6 +23,7 @@ export const TEXTOS_PAGINAS = {
   'comun.etapas.rotulo': 'Recorregut · Pas {numero} de {total}',
   'comun.etapas.segmento': 'Apartat {numero} de {total} · {nombre}',
   'comun.etapas.siguiente': 'Següent · {0} de {1}',
+  'comun.paginas.gesto': 'Llisca per canviar de part',
   'comun.etapas.vista': ', ja vista',
   'comun.idioma.aviso-nombre': 'Avís sobre l’idioma',
   'comun.idioma.boton': 'Idioma: Català',
@@ -39,10 +40,10 @@ export const TEXTOS_PAGINAS = {
   'comun.menu.pasar': 'Passar a un altre dispositiu',
 
   'comun.pie.creditos': 'Crèdits',
-  'comun.pie.derechos': '© 2026 Equip Faro',
+  'comun.pie.derechos': '© 2026 Faro. Tots els drets reservats.',
   'comun.pie.doctor': 'Comprovar Faro',
   'comun.pie.instalar': 'Instal·lar Faro',
-  'comun.pie.datos': 'Les teves dades',
+  'comun.pie.datos': 'Privadesa',
   'comun.pie.nombre': 'Informació i ajuda',
   'comun.referencia': 'Referència ',
   'comun.referencias': 'Referències',
@@ -80,18 +81,15 @@ export const TEXTOS_PAGINAS = {
   'inicio.buscar.vacio': 'Faro no troba aquesta secció. Prova amb «IA», «feina» o «formació».',
   'inicio.descripcion':
     'Entén com pot canviar la teva feina amb la intel·ligència artificial, tasca a tasca, i consulta la formació oficial relacionada amb la teva ocupació.',
-  'inicio.explorar.titulo': 'Tria per on començar.',
+  'inicio.explorar.titulo': 'Tria el teu punt de partida.',
   'inicio.historia.faro.numero': '02 / Conèixer',
   'inicio.historia.faro.texto': 'Una eina per explorar canvis en la teva feina i opcions de formació.',
   'inicio.historia.ia.numero': '01 / Entendre',
   'inicio.historia.ia.texto': 'Què és, com aprèn i quines precaucions cal prendre, amb un desafiament al final.',
   'inicio.historia.proceso.numero': '03 / Preparar-te',
   'inicio.historia.proceso.texto': 'Guies, informes i notes de fonts oficials, del més senzill al més avançat.',
-  'inicio.portada.ejemplo': 'Veure un informe d’exemple',
+  'inicio.portada.video': 'Veure el vídeo de presentació',
   'inicio.portada.foto': 'Far de Trwyn Du a Penmon, Gal·les, envoltat pel mar en calma sota un cel blau i rosat.',
-  'inicio.portada.hecho.dispositivo': 'El que escrius es queda al teu dispositiu',
-  'inicio.portada.hecho.gratis': 'Gratuït',
-  'inicio.portada.hecho.registro': 'Sense registre',
   'inicio.portada.intro': 'Descobreix com la IA pot canviar la feina i decideix en què et vols formar.',
   'inicio.portada.titulo-1': 'IA i el teu futur',
   'inicio.portada.titulo-2': 'professional.',
@@ -113,14 +111,20 @@ export const TEXTOS_PAGINAS = {
 
   'informacion-y-creditos.datos.5':
     'Faro no desa el teu informe ni el comparteix amb empreses ni amb serveis públics: el veus tu i, si vols, el deses en PDF.',
+  'origen-datos.titulo-principal': 'Origen de les dades',
+  'origen-datos.titulo': 'Origen de les dades · Faro',
+  'origen-datos.descripcion':
+    'D’on surt cada dada de l’informe laboral de Faro: la font, la taula, el període i el que s’ha tingut en compte.',
+  'origen-datos.sin-informe':
+    'Aquest informe s’obre des del teu informe laboral, amb el botó «Origen de les dades». Torna a aquella pestanya i prem-lo.',
+  'origen-datos.imprimir': 'Imprimir o desar en PDF',
   'informacion-y-creditos.descripcion': 'Què passa amb el que escrius a Faro i com esborrar-ho.',
   'informacion-y-creditos.datos.local':
-    'Faro processa el que escrius en aquest dispositiu. El filtre treu les dades personals que reconeix. Pot no reconèixer-les totes: no escriguis el teu nom, el de la teva empresa, dades de salut ni dades d’altres persones.',
-  'informacion-y-creditos.intro':
-    'Què passa amb el que escrius a Faro i com esborrar-ho. D’on surten les dades i amb quina llicència, a {0}.',
-  'informacion-y-creditos.rotulo': 'Privadesa',
-  'informacion-y-creditos.titulo': 'Les teves dades · Faro',
-  'informacion-y-creditos.titulo-principal': 'Les teves dades',
+    'Faro processa el que escrius en aquest dispositiu i retira les dades personals que reconeix, tot i que pot no reconèixer-les totes. Per explicar a què et dediques no calen el DNI, el NIE o el passaport, el telèfon o el correu, les dades bancàries ni les de salut.',
+  'informacion-y-creditos.intro': 'Què passa amb el que escrius a Faro i com esborrar-ho.',
+  'informacion-y-creditos.rotulo': 'Faro · Protecció de dades',
+  'informacion-y-creditos.titulo': 'Privadesa · Faro',
+  'informacion-y-creditos.titulo-principal': 'Privadesa',
   'informacion-y-creditos.datos.titulo': 'Què passa amb el que escrius',
   'datos-globales.descripcion':
     'Dades globals: la IA a la feina a Catalunya, Espanya i Europa, amb estadístiques oficials de territoris, cada xifra amb la seva font i el seu any.',
@@ -341,7 +345,6 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.ue.opinion.tema': 'Opinió',
   'datos-globales.ue.opinion.titular.hallazgo': 'A la UE, la majoria veu bé la IA a la feina',
   'datos-globales.ue.opinion.titular.neutro': 'Què opina la gent de la UE de la IA a la feina',
-  'datos-globales.ue.opinion.titular.reglas': 'A la UE, la majoria veu bé la IA a la feina i demana regles',
   'datos-globales.ue.opinion.trabajo': 'Qui treballa per a una empresa o un cap',
   'datos-globales.ue.opinion.cuidado': 'Cal gestionar-los amb cura',
   'datos-globales.ue.opinion.destruira': 'Trauran més llocs de treball dels que crearan',
@@ -393,7 +396,7 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.pestanas.nombre': 'Pàgines de Dades globals',
   'datos-globales.pestanas.paises': 'Catalunya',
   'datos-globales.pestanas.ue': 'Unió Europea',
-  'datos-globales.pestanas.mundo': 'El món',
+  'datos-globales.pestanas.mundo': 'Món',
   'datos-globales.ue.titulo-pagina': 'Unió Europea · Dades globals · Faro',
   'datos-globales.ue.descripcion':
     'Dades globals: la IA a la feina a la Unió Europea, els 27 països junts, amb estadístiques oficials, cada xifra amb la seva font i el seu any.',
@@ -405,8 +408,6 @@ export const TEXTOS_PAGINAS = {
   'datos-globales.mundo.titulo': 'El treball al món',
   'datos-globales.mundo.entradilla':
     'La IA a cada país: quant es fa servir, on una estadística oficial ho mesura. Gira el globus o cerca el teu país.',
-  'datos-globales.mundo.creditos': 'Fonts i llicències d’aquestes xifres:',
-  'datos-globales.mundo.creditos.enlace': 'Crèdits · Dades globals',
   'globo.panel.ia': 'La IA a {territorio}',
   'globo.instrucciones':
     'Cada marca és un país o una regió amb dades: prem-la per veure’n la fitxa. La del país triat és groga i més gran. Arrossega el globus per girar-lo; amb el teclat: fletxes, + i −.',
@@ -431,23 +432,21 @@ export const TEXTOS_PAGINAS = {
   'globo.ficha.para-trabajar': 'Per treballar',
   'globo.ficha.empresas.titulo': 'Empreses que fan servir IA',
   'globo.ficha.empresas.frase': 'De cada 100 empreses amb 10 o més treballadors, {n} fan servir IA ({anio}).',
-  'globo.ficha.empresas.grafico': 'Empreses amb 10 o més treballadors que fan servir IA, de cada 100',
+  'globo.ficha.empresas.grafico': 'Ús de la IA en empreses de 10 o més persones ocupades',
   'globo.ficha.personas.titulo': 'Persones que fan servir IA generativa',
   'globo.ficha.personas.frase':
     'De cada 100 persones de 16 a 74 anys, {n} van fer servir IA generativa en els últims tres mesos ({anio}).',
   'globo.ficha.personas.frase-trabajo':
     'De cada 100 persones de 16 a 74 anys, {n} van fer servir IA generativa en els últims tres mesos i {trabajo} la van fer servir per treballar ({anio}).',
-  'globo.ficha.personas.grafico': 'Persones de 16 a 74 anys que van fer servir IA generativa, de cada 100',
+  'globo.ficha.personas.grafico': 'Població de 16 a 74 anys que va fer servir IA generativa en els últims tres mesos',
   'globo.ficha.genero.titulo': 'Dones i homes',
   'globo.ficha.genero.frase':
     'De cada 100 dones de 16 a 74 anys, {a} van fer servir IA generativa; de cada 100 homes, {b} ({anio}).',
-  'globo.ficha.genero.grafico':
-    'Dones i homes de 16 a 74 anys que van fer servir IA generativa, de cada 100 de cada sexe',
+  'globo.ficha.genero.grafico': 'Ús de la IA generativa entre les persones de 16 a 74 anys, per sexe',
   'globo.ficha.trabajo.titulo': 'Segons el tipus de feina',
   'globo.ficha.trabajo.frase':
     'De cada 100 persones amb feines no manuals, {a} van fer servir IA generativa per treballar; amb feines manuals, {b} ({anio}).',
-  'globo.ficha.trabajo.grafico':
-    'Persones ocupades que van fer servir IA generativa per treballar, de cada 100 de cada grup',
+  'globo.ficha.trabajo.grafico': 'Ús de la IA generativa per treballar, per grup d’ocupació',
   'globo.ficha.trabajo.no-manual': 'Feines no manuals',
   'globo.ficha.trabajo.manual': 'Feines manuals',
   'globo.ficha.trabajo.tic': 'Professionals de les TIC',
@@ -472,13 +471,12 @@ export const TEXTOS_PAGINAS = {
     'El {parte} % de l’ocupació no es pot assignar amb exactitud a una ocupació de l’índex: per això es dona entre quines xifres és.',
   'globo.ficha.exposicion.nota':
     'És l’exposició de les ocupacions per les seves tasques, calculada: no és l’ús de la IA ni una predicció de llocs de treball perduts o creats.',
-  'globo.ficha.empleo.resumen':
-    'El grup d’ocupacions més nombrós és «{grupo}»: {n} de cada 100 persones que treballen ({anio}).',
+  'globo.ficha.empleo.resumen': 'El {anio}, el grup «{grupo}» concentrava {n} de cada 100 persones ocupades.',
   'globo.ficha.empleo.titulo': 'Com es reparteix l’ocupació',
   'globo.ficha.empleo.grupos': 'Persones que treballen, per grup d’ocupació',
   'globo.ficha.empleo.mujeres.titulo': 'Dones a cada grup d’ocupació',
-  'globo.ficha.empleo.grafico': 'De cada 100 persones que treballen, quantes n’hi ha a cada gran grup d’ocupació',
-  'globo.ficha.empleo.mujeres': 'De cada 100 persones de cada gran grup, quantes són dones',
+  'globo.ficha.empleo.grafico': 'Percentatge de l’ocupació total per grup d’ocupació',
+  'globo.ficha.empleo.mujeres': 'Percentatge de dones dins de cada grup d’ocupació',
   'globo.ficha.empleo.grupo.1': 'Directors i gerents',
   'globo.ficha.empleo.grupo.2': 'Científics i intel·lectuals',
   'globo.ficha.empleo.grupo.3': 'Tècnics de nivell mitjà',

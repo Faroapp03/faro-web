@@ -96,6 +96,9 @@ function pintar(enlaces, estado, reintentar, modo) {
     }
   }
   reintentar.hidden = modo !== null;
+  // El menú solo habla del recorrido cuando hay algo que decir: si no se puede comprobar (con «Reintentar») o si hay
+  // una variante de prueba instalada. El recorrido real y la comprobación en curso no se anuncian.
+  estado.hidden = modo === 'real' || modo === 'consultando';
   escribir(estado, rotuloDelModo(modo));
 }
 /** @param {HTMLAnchorElement[]} enlaces @param {HTMLElement} estado @param {HTMLButtonElement} reintentar */

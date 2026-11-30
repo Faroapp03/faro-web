@@ -9,11 +9,12 @@
 // para los lectores de pantalla (aria-hidden): cada figura lleva su alternativa en texto (seccion.js).
 
 import { crear } from '../dom.js';
-import { alCambiarIdioma } from '../idioma.js';
 import { resolver } from '../textos.js';
-import { numeroEscrito } from './cifras.js';
+import { numeroEscrito, porcentajeEscrito } from './cifras.js';
 import { conTexto } from './ficha.js';
 import { DECIMAS_DE_PORCENTAJE, ladoDeLasCifras, ORDEN_DE_DIBUJO, seUnen } from './graficos.js';
+
+export { ANCHO_SIN_MEDIDA, grafico } from './grafico-adaptable.js';
 
 /**
  * @import { Parte } from '../textos.js'
@@ -28,7 +29,7 @@ import { DECIMAS_DE_PORCENTAJE, ladoDeLasCifras, ORDEN_DE_DIBUJO, seUnen } from 
  * @typedef {{ papel: Papel, nombre: Parte, puntos: Punto[], ocultos: number[], protagonista: boolean }} Serie
  *   `ocultos`, los años con un dato no comparable, que no se dibujan ni se unen por encima; `protagonista`, la serie
  *   de la UE en su página (línea continua y cifra en cada año)
- * @typedef {{ series: Serie[], desde: number, hasta: number, escala: Escala }} Lineas
+ * @typedef {{ series: Serie[], desde: number, hasta: number, escala: Escala, compacta?: boolean }} Lineas
  * @typedef {{ papel: Papel, nombre: Parte, detalle: Parte | null, a: number, b: number,
  *   diferencia: { larga: Parte, corta: string } }} FilaDePesas `a`, el círculo; `b`, el cuadrado
  * @typedef {{ filas: FilaDePesas[], nombres: [Parte, Parte], cabecera: [Parte, Parte], escala: Escala }} Pesas
@@ -40,8 +41,6 @@ import { DECIMAS_DE_PORCENTAJE, ladoDeLasCifras, ORDEN_DE_DIBUJO, seUnen } from 
  */
 
 const SVG = 'http://www.w3.org/2000/svg';
-/** El ancho con que se dibuja un gráfico que todavía no está en la página (o en un DOM sin disposición). */
-export const ANCHO_SIN_MEDIDA = 640;
 /** Lo que mide, de media, un carácter de Space Grotesk respecto de su cuerpo: para no pisar rótulos sin medirlos. */
 const ANCHO_DE_LETRA = 0.56;
 /** Los cuerpos de letra de los gráficos, en px: el del texto y el de los ejes y las notas (el mínimo de Faro). */
@@ -67,7 +66,7 @@ const MEDIDAS = Object.freeze({
     cifra: 58,
     fila: 36,
     filaDoble: 48,
-    barra: 18,
+    barra: 10,
     arriba: 8,
     arribaConReferencia: 30,
     abajo: 26,
@@ -87,6 +86,8 @@ const MEDIDAS = Object.freeze({
     abajo: 30,
     alto: 360,
     altoEstrecho: 300,
+    altoFicha: 200,
+    derechaFicha: 68,
     separacion: 16,
     radio: 4.5,
     radioOtro: 3.5,
@@ -117,7 +118,7 @@ const MEDIDAS = Object.freeze({
     rejillaSobre: 6,
     holgura: 8,
   }),
-  mini: Object.freeze({ fila: 30, texto: 13, barra: 6, cifra: 18 }),
+  mini: Object.freeze({ fila: 30, texto: 13, barra: 10, cifra: 18 }),
   meta: Object.freeze({
     alto: 100,
     barra: 30,
@@ -137,7 +138,7 @@ const MEDIDAS = Object.freeze({
  * @param {string} etiqueta @param {Record<string, string | number>} atributos @param {string} [texto]
  * @returns {SVGElement}
  */
-function s(etiqueta, atributos, texto) {
+export function s(etiqueta, atributos, texto) {
   const elemento = /** @type {SVGElement} */ (document.createElementNS(SVG, etiqueta));
   for (const [nombre, valor] of Object.entries(atributos)) {
     elemento.setAttribute(nombre, String(valor));
@@ -193,45 +194,6 @@ function claseDeTexto(papel) {
     return 't-cat';
   }
   return papel === 'ue' ? 't-ue' : 't-dato';
-}
-
-/**
- * Un gráfico que se dibuja a su ancho real. Se vuelve a dibujar, sin animación, cuando cambia ese ancho (los avisos
- * del ResizeObserver se agrupan en un solo cuadro) o el idioma (sus rótulos son texto del SVG). Sin medida (todavía
- * fuera de la página, o en un DOM sin disposición), se dibuja a ANCHO_SIN_MEDIDA.
- * Con `signal`, deja de redibujarse (de ancho y de idioma) cuando se aborta: lo usa quien sustituye sus gráficos (la
- * ficha de «El mundo», al elegir otro país).
- * @param {(ancho: number) => SVGElement} dibujar @param {{ signal?: AbortSignal }} [opciones]
- * @returns {{ nodo: HTMLElement, redibujar: () => void }}
- */
-export function grafico(dibujar, { signal } = {}) {
-  const nodo = crear('div', { className: 'dg-g' });
-  let ultimo = 0;
-  let pendiente = false;
-  const pintar = (/** @type {boolean} */ siempre) => {
-    const medido = Math.floor(nodo.clientWidth || 0);
-    const ancho = medido > 0 ? medido : ANCHO_SIN_MEDIDA;
-    if (siempre || ancho !== ultimo) {
-      ultimo = ancho;
-      nodo.replaceChildren(dibujar(ancho));
-    }
-  };
-  pintar(true);
-  if (typeof ResizeObserver === 'function') {
-    const observador = new ResizeObserver(() => {
-      if (!pendiente) {
-        pendiente = true;
-        requestAnimationFrame(() => {
-          pendiente = false;
-          pintar(false);
-        });
-      }
-    });
-    observador.observe(nodo);
-    signal?.addEventListener('abort', () => observador.disconnect(), { once: true });
-  }
-  alCambiarIdioma(() => pintar(true), signal ? { signal } : {});
-  return { nodo, redibujar: () => pintar(true) };
 }
 
 // ---------- Ejes ----------
@@ -345,17 +307,18 @@ function disposicionDeBarras(filas, ancho) {
  * Una fila de las barras: su nombre, la barra desde 0 y la cifra al final; si la cifra caería sobre la raya de la UE,
  * va justo después de ella.
  * @param {SVGElement} svg
- * @param {{ papel: Papel, valor: number, y: number, x: (valor: number) => number, xReferencia: number,
+ * @param {{ papel: Papel, valor: number, y: number, x: (valor: number) => number, xReferencia: number, finDePista: number,
  *   lineas: string[], detalle: string, decimales: number, opinion: boolean }} fila `y`, el borde de arriba de la barra
  */
-function filaDeBarra(svg, { papel, valor, y, x, xReferencia, lineas, detalle, decimales, opinion }) {
+function filaDeBarra(svg, { papel, valor, y, x, xReferencia, finDePista, lineas, detalle, decimales, opinion }) {
   const m = MEDIDAS.barras;
   const texto = numeroEscrito(valor, decimales);
-  const xTexto = x(valor) + m.cifraAparte;
+  const xTexto = finDePista + m.cifraAparte;
   const pisa = xTexto - m.holgura <= xReferencia && xReferencia <= xTexto + anchoDe(texto) + 2;
   nombreDeFila(svg, { lineas, detalle, papel, y: y + m.barra / 2 });
+  svg.append(s('rect', { x: d(x(0)), y: d(y), width: d(finDePista - x(0)), height: m.barra, class: 'pista' }));
   const clase = opinion ? `barra c-${papel} b-opinion` : `barra c-${papel}`;
-  svg.append(s('rect', { x: d(x(0)), y: d(y), width: d(Math.max(1, x(valor) - x(0))), height: m.barra, class: clase }));
+  svg.append(s('rect', { x: d(x(0)), y: d(y), width: d(Math.max(0, x(valor) - x(0))), height: m.barra, class: clase }));
   svg.append(
     s(
       'text',
@@ -393,10 +356,22 @@ export function barras({ filas, escala, referencia, opinion, decimales }) {
       saltar: ancho < m.estrecho && marcasDe(escala).length > MEDIDAS.ejes.marcasSinSaltar,
     });
     const xReferencia = referencia ? x(referencia.valor) : Number.NaN;
+    const finDePista = x(escala.maximo);
     filas.forEach(({ papel, valor }, i) => {
       const y = arriba + i * fila + (fila - m.barra) / 2;
       const [lineasDeFila, detalle] = [lineas[i] ?? [], detalles[i] ?? ''];
-      filaDeBarra(svg, { papel, valor, y, x, xReferencia, lineas: lineasDeFila, detalle, decimales, opinion });
+      filaDeBarra(svg, {
+        papel,
+        valor,
+        y,
+        x,
+        xReferencia,
+        finDePista,
+        lineas: lineasDeFila,
+        detalle,
+        decimales,
+        opinion,
+      });
     });
     if (referencia) {
       rayaDeReferencia(svg, { x: x(referencia.valor), arriba, abajo, rotulo: resolver(referencia.rotulo), ancho });
@@ -562,18 +537,28 @@ function etiquetasFinales(svg, finales, { arriba, abajo }) {
   }
 }
 
+/** La ficha de un país rotula una sola serie y necesita menos margen que la comparación de varios países.
+ * @param {boolean} compacta @param {boolean} estrecho
+ */
+function marcoDeLaEvolucion(compacta, estrecho) {
+  const m = MEDIDAS.lineas;
+  if (compacta) {
+    return { derecha: m.derechaFicha, alto: m.altoFicha };
+  }
+  return estrecho ? { derecha: m.derechaEstrecho, alto: m.altoEstrecho } : { derecha: m.derecha, alto: m.alto };
+}
+
 /**
  * Líneas de evolución con el eje de años proporcional (un año sin encuesta deja su hueco). Cataluña, gruesa y con su
  * cifra en cada año; la UE, discontinua y con la suya; España, gris medio; el resto, gris fino. Cada línea lleva al
  * final su nombre y su última cifra, sin leyenda.
  * @param {Lineas} lineas @returns {(ancho: number) => SVGElement}
  */
-export function lineas({ series, desde, hasta, escala }) {
+export function lineas({ series, desde, hasta, escala, compacta = false }) {
   return (ancho) => {
     const m = MEDIDAS.lineas;
     const estrecho = ancho < m.estrecho;
-    const derecha = estrecho ? m.derechaEstrecho : m.derecha;
-    const alto = estrecho ? m.altoEstrecho : m.alto;
+    const { derecha, alto } = marcoDeLaEvolucion(compacta, estrecho);
     const tramo = Math.max(1, hasta - desde);
     const x = (/** @type {number} */ anio) =>
       m.izquierda + m.margenDelEje + ((anio - desde) / tramo) * (ancho - m.izquierda - m.margenDelEje - derecha);
@@ -593,7 +578,9 @@ export function lineas({ series, desde, hasta, escala }) {
           papel: serie.papel,
           y: y(ultimo.valor),
           x: x(ultimo.anio),
-          texto: `${resolver(serie.nombre)} ${numeroEscrito(ultimo.valor)}`,
+          texto: compacta
+            ? porcentajeEscrito(ultimo.valor)
+            : `${resolver(serie.nombre)} ${numeroEscrito(ultimo.valor)}`,
         });
       }
     }
@@ -724,7 +711,7 @@ export function mini({ filas, maximo }) {
       svg.append(s('text', { x: 0, y: y + m.texto, class: clase }, resolver(nombre)));
       svg.append(s('text', { x: ancho, y: y + m.texto, 'text-anchor': 'end', class: clase }, texto));
       svg.append(s('rect', { x: 0, y: y + m.cifra, width: ancho, height: m.barra, class: 'pista' }));
-      const largo = Math.max(1, (Math.min(valor, maximo) / maximo) * ancho);
+      const largo = Math.max(0, (Math.min(valor, maximo) / maximo) * ancho);
       svg.append(s('rect', { x: 0, y: y + m.cifra, width: d(largo), height: m.barra, class: `barra c-${papel}` }));
     });
     return svg;
@@ -809,7 +796,7 @@ export function haciaMeta({ valor, meta, escala, anteriores, rotuloValor, rotulo
     const svg = lienzo(ancho, m.alto, 'dg-meta-svg');
     ejeDeMeta(svg, { x, escala, ancho, eje });
     svg.append(s('rect', { x: 0, y: m.barra, width: d(x(escala.maximo)), height: m.grueso, class: 'pista' }));
-    svg.append(s('rect', { x: 0, y: m.barra, width: d(Math.max(1, x(valor))), height: m.grueso, class: 'barra c-ue' }));
+    svg.append(s('rect', { x: 0, y: m.barra, width: d(Math.max(0, x(valor))), height: m.grueso, class: 'barra c-ue' }));
     marcasAnteriores(svg, anteriores, x);
     const xm = x(meta);
     svg.append(
@@ -832,7 +819,7 @@ export function haciaMeta({ valor, meta, escala, anteriores, rotuloValor, rotulo
 // ---------- 6. Tabla gráfica año a año ----------
 
 /** La barra pequeña de una celda. @param {Papel} papel @param {number} valor @param {number} maximo */
-function barraDeCelda(papel, valor, maximo) {
+export function barraDeCelda(papel, valor, maximo) {
   const svg = s('svg', {
     class: 'dg-svg dg-ta-barra',
     width: '100%',

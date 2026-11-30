@@ -6,6 +6,9 @@ import { gzipSync } from 'node:zlib';
 import { proyectarListado } from '../../src/catalogo-cursos/proyeccion-listado.ts';
 import type { prepararDiagnosticoClasificacion } from './diagnostico-clasificacion.ts';
 
+import { resumirCursos } from './resumen-cursos-region.ts';
+
+const MARCA_RESUMEN = '<template data-resumen-cursos></template>';
 const MARCA = '<template data-listado-cursos></template>';
 export function prepararListadoCursos(web: string, datos: ReturnType<typeof prepararDiagnosticoClasificacion>) {
   const modulo = join(web, 'scripts/catalogo-cursos/carga-pagina.js');
@@ -22,6 +25,22 @@ export function prepararListadoCursos(web: string, datos: ReturnType<typeof prep
     throw new Error('Falta el contenedor del listado de Cursos');
   }
   const listado = proyectarListado(datos.catalogo, datos.evaluador);
+  const resumen = JSON.stringify(resumirCursos(listado))
+    .replaceAll('<', '\\u003c')
+    .replaceAll('>', '\\u003e')
+    .replaceAll('&', '\\u0026');
+  // Los dos dossieres (Cataluña y la UE) enlazan a la formación con el número de ofertas.
+  for (const nombre of ['datos-globales.html', 'datos-globales-ue.html']) {
+    const dossier = join(web, nombre);
+    const paginaDelDossier = readFileSync(dossier, 'utf8');
+    if (!paginaDelDossier.includes(MARCA_RESUMEN)) {
+      throw new Error(`Falta el contenedor del resumen de cursos del dossier en ${nombre}`);
+    }
+    writeFileSync(
+      dossier,
+      paginaDelDossier.replace(MARCA_RESUMEN, () => `<template data-resumen-cursos>${resumen}</template>`),
+    );
+  }
   const bytes = gzipSync(JSON.stringify(listado), { level: 9 });
   const base64 = bytes.toString('base64url');
   const sha256 = createHash('sha256').update(bytes).digest('hex');

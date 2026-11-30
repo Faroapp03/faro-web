@@ -168,7 +168,7 @@ export interface ConfirmacionOcupacion {
   palabra: string | null;
   /** El segundo grupo, si hace las dos cosas. */
   secundario: { isco08: string; tituloIsco: string } | null;
-  /** Solo si el grupo lo propuso la IA de Faro y la persona lo confirmó. */
+  /** Solo si el grupo lo propuso Faro IA y la persona lo confirmó. */
   propuestoPorIa?: true;
 }
 
@@ -287,7 +287,7 @@ export interface Informe {
   };
   tareas: TareaInforme[];
   /**
-   * Solo si el informe se ha hecho sin la IA de Faro: el apartado de tareas lo dice, y el método no habla de lo que la
+   * Solo si el informe se ha hecho sin Faro IA: el apartado de tareas lo dice, y el método no habla de lo que la
    * IA no ha hecho. `tareasPropias`: las que escribió la persona, que quedan sin datos.
    */
   sinIa?: { tareasPropias: number };

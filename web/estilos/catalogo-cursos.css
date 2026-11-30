@@ -188,32 +188,9 @@
   border-radius: 2px;
 }
 
-/* Condiciones: «Gratuito», el certificado y, si la hay, la marca del producto que enseña. */
-.cursos-etiquetas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: -2px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cursos-etiqueta {
-  padding: 3px 9px;
-  color: var(--color-tinta);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  border: 1px solid var(--color-linea);
-  border-radius: 4px;
-}
-
-/* Verde oscuro sobre un fondo suave del mismo color: legible de un vistazo (contraste de 6,3:1 o más en los dos modos),
-   sin ser chillón. */
-.cursos-etiqueta--gratis {
-  color: light-dark(#1e5e3a, #9be3b8);
-  font-weight: 500;
-  background: light-dark(#e4f1e8, #173022);
-  border-color: light-dark(#7fb795, #3f7a57);
+/* El título usa todo el ancho de la ficha (sin el reparto equilibrado de la Biblioteca). */
+.cursos-ficha .lecturas-ficha-titulo {
+  text-wrap: pretty;
 }
 
 /* Franja de datos: seis, en dos filas de tres separadas por filetes. */
@@ -253,10 +230,38 @@
   margin: 0 0 8px;
 }
 
-.cursos-mas {
-  max-width: 900px;
-  padding: 24px 0 8px;
+/* El panel de páginas (scripts/catalogo-cursos/paginacion.js), con las clases de la Biblioteca; «…» entre números. */
+.cursos-paginas {
+  padding: 0 0 8px;
+}
+
+.cursos-paginas-hueco {
+  min-width: 20px;
+  color: var(--color-tenue);
   text-align: center;
+}
+
+/* En el móvil, los nueve botones como mucho se reparten el ancho por igual, sin saltar de línea. */
+@media (max-width: 560px) {
+  .cursos-paginas .lecturas-paginas-lista {
+    flex-wrap: nowrap;
+  }
+
+  .cursos-paginas .lecturas-paginas-lista > li {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .cursos-paginas .lecturas-paginas-lista > .cursos-paginas-hueco {
+    flex: 0 0 14px;
+    min-width: 0;
+  }
+
+  .cursos-paginas :is(.lecturas-pagina, .lecturas-paso) {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+  }
 }
 
 .cursos-boton {
@@ -360,7 +365,7 @@
   .cursos-herramientas,
   .cursos-resultados button,
   .cursos-orden,
-  .cursos-mas {
+  .cursos-paginas {
     display: none;
   }
 }

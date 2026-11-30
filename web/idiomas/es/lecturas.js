@@ -9,8 +9,6 @@
 export const TEXTOS_LECTURAS = {
   // ---------- Guías y Biblioteca: lo escribe herramientas/web/lecturas.ts ----------
   'biblioteca.antetitulo': 'Lecturas e informes',
-  'biblioteca.aviso':
-    'Selección del Equipo Faro, revisada el 7/10/2026. Ninguna de estas entidades ha revisado Faro ni lo respalda. Los resúmenes son nuestros: ante cualquier duda, vale el documento original.',
   'biblioteca.comprobado': 'Comprobado: {fecha}',
   'biblioteca.comprobado-con-incidencia':
     'Comprobado: {fecha}. En la última revisión, este enlace no respondió como se esperaba. Si no se abre, busca el documento por su título en la web de la fuente.',
@@ -34,8 +32,6 @@ export const TEXTOS_LECTURAS = {
   'biblioteca.tipos.nota': 'Notas',
   'biblioteca.titulo': 'Biblioteca · Faro',
   'biblioteca.todos': 'Todos',
-  'guias.aviso':
-    'Selección del Equipo Faro, revisada el 7/10/2026. Ninguna de las entidades citadas ha revisado Faro ni lo respalda. Las guías dan información general: no son asesoramiento jurídico.',
   'lecturas.abre.pagina-faro': 'Página de Faro',
   'lecturas.adopcion-ia-empresas-espanolas-banco-espana.interes':
     'Da la visión de las empresas, útil para contrastarla con la de las personas trabajadoras. Usa vocabulario económico.',

@@ -6,8 +6,9 @@
 import { crear } from '../dom.js';
 import { traducible } from '../textos.js';
 import { anioDe, CODIGO_DE_LA_UE, CODIGO_PROPIO, INDICADORES, numeroDelCapitulo } from './capitulos.js';
-import { numeroEscrito } from './cifras.js';
-import { CON_LA_UE, cifraDelAnio, nombreLargo } from './comparacion.js';
+import { porcentajeEscrito } from './cifras.js';
+import { CON_LA_UE, cifraDelAnio, nombreLargo, papelDe } from './comparacion.js';
+import { barraDeCelda } from './dibujo.js';
 import { conTexto } from './ficha.js';
 import { parrafo, recuadroSinCifra, seccion } from './seccion.js';
 
@@ -25,18 +26,24 @@ const COLUMNAS = Object.freeze(
   ]),
 );
 /** Lo que se escribe donde no hay cifra oficial comparable; la nota «¹» lo explica debajo de la tabla. */
+const ESCALA_POR_CIENTO = 100;
 const SIN_CIFRA = '—¹';
 /** El id de la leyenda del cuadro, que da nombre a su marco desplazable. */
 const LEYENDA = 'dg-cuadro-leyenda';
 
 /**
  * Una celda con una cifra o «—¹».
- * @param {number | null} cifra
+ * @param {number | null} cifra @param {string} codigo
  */
-function celda(cifra) {
+function celda(cifra, codigo) {
   return cifra === null
     ? crear('td', { className: 'dg-sin', textContent: SIN_CIFRA })
-    : crear('td', { textContent: numeroEscrito(cifra) });
+    : crear(
+        'td',
+        {},
+        crear('span', { className: 'dg-ta-valor', textContent: porcentajeEscrito(cifra) }),
+        barraDeCelda(papelDe(codigo), cifra, ESCALA_POR_CIENTO),
+      );
 }
 
 /**
@@ -44,16 +51,16 @@ function celda(cifra) {
  * @param {string} clave @param {number | null} anio
  */
 function encabezado(clave, anio) {
-  return crear(
+  const columna = crear(
     'th',
     { scope: 'col' },
     conTexto('span', { className: 'dg-cuadro-indicador' }, traducible(`datos-globales.cuadro.${clave}`)),
-    conTexto(
-      'span',
-      { className: 'dg-cuadro-detalle' },
-      traducible(`datos-globales.cuadro.${clave}.detalle`, { anio: anio ?? '' }),
-    ),
+    conTexto('span', { className: 'dg-cuadro-detalle' }, traducible(`datos-globales.cuadro.${clave}.detalle`)),
   );
+  if (anio !== null) {
+    columna.append(crear('time', { dateTime: String(anio), textContent: String(anio) }));
+  }
+  return columna;
 }
 
 /**
@@ -78,7 +85,7 @@ function tabla(datos) {
       'tr',
       { className: clase },
       conTexto('th', { scope: 'row' }, nombreLargo(datos, codigo)),
-      ...cifrasDe(codigo).map(celda),
+      ...cifrasDe(codigo).map((valor) => celda(valor, codigo)),
     );
   });
   const cabecera = crear(

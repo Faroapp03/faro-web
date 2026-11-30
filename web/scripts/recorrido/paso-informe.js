@@ -539,7 +539,7 @@ async function informeDelAgente(alBorrar, porEstimar = pendientesDeEstimar) {
 }
 
 /**
- * Lo que dice Faro al encargar el informe, con su tarjeta debajo: que lo prepara un agente de IA de Faro. La frase y
+ * Lo que dice Faro al encargar el informe, con su tarjeta debajo: que lo prepara un agente de Faro IA. La frase y
  * la tarjeta cambian juntas (carpeta.js): si el informe ya está listo, las dos lo dicen.
  */
 function decirQueSePreparaElInforme() {

@@ -1,0 +1,37 @@
+{
+  "aviso": "Extracto provisional para la tarjeta del paro de la 04: no ha pasado por la validación del paquete de datos (datos/).",
+  "descargado": "2026-11-29",
+  "cataluna": {
+    "fuente": "INE, Encuesta de Población Activa, tabla 65334 (tasas de paro por grupo de edad, sexo y comunidad autónoma)",
+    "licencia": "INE: reutilización permitida citando la fuente",
+    "periodos": ["2025T4", "2026T1", "2026T2", "2026T3"],
+    "tasas": {
+      "total": [8.24, 10.12, 7.9, 8.3],
+      "jovenes": [16.96, 19.31, 16.05, 17.44],
+      "mayores": [7.42, 9.26, 7.12, 7.32]
+    }
+  },
+  "ue": {
+    "fuente": "Eurostat, une_rt_m (tasa de paro mensual desestacionalizada, % de la población activa, UE-27)",
+    "licencia": "Aviso de copyright de Eurostat: reutilización permitida citando la fuente",
+    "periodos": [
+      "2025-10",
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09"
+    ],
+    "tasas": {
+      "total": [6.0, 6.0, 6.0, 6.0, 6.1, 6.1, 6.1, 6.1, 6.2, 6.2, 6.2, 6.2],
+      "jovenes": [15.6, 15.4, 15.3, 15.4, 15.6, 15.8, 15.5, 15.6, 15.7, 15.3, 15.4, 15.5],
+      "mayores": [5.1, 5.1, 5.1, 5.1, 5.2, 5.2, 5.2, 5.2, 5.2, 5.3, 5.3, 5.3]
+    }
+  }
+}

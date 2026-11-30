@@ -350,6 +350,18 @@
     "plataforma_datos/orquestacion/generacion_operativa.py": {
       "techo": 515,
       "motivo": "orquestacion"
+    },
+    "web/idiomas/es/guia-ia.js": {
+      "techo": 401,
+      "motivo": "diccionario"
+    },
+    "web/idiomas/ca/guia-ia.js": {
+      "techo": 405,
+      "motivo": "diccionario"
+    },
+    "web/scripts/origen-datos-textos.js": {
+      "techo": 616,
+      "motivo": "diccionario"
     }
   }
 }

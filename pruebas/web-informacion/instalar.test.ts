@@ -1,32 +1,32 @@
-// La página «Instalar Faro» (instalar.html y scripts/instalar.js) sobre el HTML real en el doble de etapas: sus dos
-// pestañas (scripts/etapas.js, variante «segmentos»), la pestaña inicial según lo que sabe hacer el navegador y no
-// según su nombre, el fragmento de la dirección que manda sobre ella, el botón que abre la ventana de instalación del
-// navegador (prompt() de beforeinstallprompt) o, si no la ofrece (Brave), los pasos de ese navegador, «Faro ya está
-// instalado» como aplicación y la confirmación tras appinstalled. Cada prueba carga una instalacion.js y una
-// etapas.js propias: las
-// dos guardan estado y oyentes desde que se cargan. Estilos y la ventana real del navegador, en las capturas.
+// La página «Instalar Faro» (instalar.html y scripts/instalar.js) sobre el HTML real en el doble: una sola página, sin
+// pestañas, con una parte por navegador (#chromium, #safari y #firefox), el botón que abre la ventana de instalación
+// del navegador (prompt() de beforeinstallprompt) o, si no la ofrece (Brave), los pasos de ese navegador, «Faro ya está
+// instalado» como aplicación y la confirmación tras appinstalled. Cada prueba carga una instalacion.js propia: guarda
+// estado y oyentes desde que se carga. Estilos y la ventana real del navegador, en las capturas.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { after, type TestContext, test } from 'node:test';
+import { type DefaultTreeAdapterTypes, defaultTreeAdapter, parse } from 'parse5';
 import es from '../../web/idiomas/es.js';
 import { registrarDiccionario } from '../../web/scripts/textos.js';
 import { navegador } from '../web-controles/ayudas.js';
-import { abrirEtapas, Pieza } from './etapas-doble.ts';
+import { Texto } from '../web-informe-lectura/dom-doble.ts';
+import { Pieza, VISTA } from './etapas-doble.ts';
 
 const SITIO = new URL('../../web/scripts/sitio.js', import.meta.url).href;
 const INSTALAR = new URL('../../web/scripts/instalar.js', import.meta.url);
-const ETAPAS = new URL('../../web/scripts/etapas.js', import.meta.url);
 const PAGINA = readFileSync(new URL('../../web/instalar.html', import.meta.url), 'utf8');
 /** Los módulos con estado propio que cada carga de instalar.js recibe nuevos, con su misma marca. */
-const CON_ESTADO = new Set(['./instalacion.js', './etapas.js']);
-/** Las pestañas, en su orden: id y nombre en castellano. */
-const PESTANAS = [
-  ['chromium', 'Brave, Chrome y Edge'],
-  ['safari-firefox', 'Safari y Firefox'],
+const CON_ESTADO = new Set(['./instalacion.js']);
+/** Las partes de la página, en su orden: id y título en castellano. */
+const PARTES = [
+  ['chromium', 'Chrome, Edge y Brave'],
+  ['safari', 'Safari'],
+  ['firefox', 'Firefox'],
 ] as const;
-const CHROMIUM = 0;
-const SAFARI_FIREFOX = 1;
+/** Los pasos de los navegadores Chromium, en el orden de la página. */
+const TODOS_LOS_PASOS = ['chrome', 'edge', 'brave'];
 /** Vueltas para que terminen la ventana simulada del navegador y sus avisos. */
 const VUELTAS = 4;
 
@@ -55,6 +55,64 @@ let instancia = 0;
 /** Las piezas de instalar.html que se ven u ocultan según el navegador y el estado. */
 const PIEZAS = ['instalar-accion', 'instalar-nota', 'instalar-abierta', 'instalar-instalada', 'instalar-pasos'];
 
+/** El árbol de parse5 como piezas del doble: elementos y textos; comentarios fuera. */
+function convertir(nodo: DefaultTreeAdapterTypes.Element): Pieza {
+  const pieza = new Pieza(nodo.tagName);
+  for (const { name, value } of nodo.attrs) {
+    pieza.setAttribute(name, value);
+  }
+  for (const hijo of nodo.childNodes) {
+    if (defaultTreeAdapter.isElementNode(hijo)) {
+      pieza.append(convertir(hijo));
+    } else if (defaultTreeAdapter.isTextNode(hijo)) {
+      pieza.append(new Texto(hijo.value));
+    }
+  }
+  return pieza;
+}
+
+/**
+ * instalar.html en el doble, con el fragmento de partida, su ventana y una historia que apunta cualquier cambio de la
+ * dirección; instalar.js aún sin cargar.
+ */
+function abrirPagina(t: TestContext, fragmento = '') {
+  const raizHtml = parse(PAGINA).childNodes.find(defaultTreeAdapter.isElementNode);
+  assert.ok(raizHtml);
+  const raiz = convertir(raizHtml);
+  const ventana = Object.assign(new EventTarget(), {
+    scrollY: VISTA,
+    scrollTo: ({ top }: { top: number }) => {
+      ventana.scrollY = top;
+    },
+  });
+  const ubicacion = { hash: fragmento };
+  const apuntadas: string[] = [];
+  const apuntar = (_estado: unknown, _titulo: string, url: string) => {
+    apuntadas.push(url);
+    ubicacion.hash = url;
+  };
+  const buscar = (id: string) => (raiz.querySelectorAll('*') as Pieza[]).find((pieza) => pieza.id === id) ?? null;
+  navegador(t, {
+    document: {
+      baseURI: 'https://ejemplo.invalid/instalar.html',
+      documentElement: raiz,
+      querySelectorAll: (selector: string) => raiz.querySelectorAll(selector),
+      querySelector: (selector: string) => raiz.querySelector(selector),
+      getElementById: buscar,
+      createElement: (etiqueta: string) => new Pieza(etiqueta),
+      createTextNode: (texto: string) => new Texto(texto),
+    },
+    window: ventana,
+    location: ubicacion,
+    history: { pushState: apuntar, replaceState: apuntar },
+    HTMLElement: Pieza,
+    Element: Pieza,
+  });
+  Pieza.enfocado = null;
+  Pieza.desplazadas = [];
+  return { raiz, porId: (id: string) => buscar(id) as Pieza, ventana, ubicacion, apuntadas };
+}
+
 interface Navegador {
   /** Si conoce beforeinstallprompt ('onbeforeinstallprompt' in window), como Chrome y Edge. */
   conEvento?: boolean;
@@ -75,7 +133,7 @@ const CHROME: Navegador = { marcas: ['Google Chrome', 'Chromium', 'Not=A?Brand']
 /** instalar.html en el doble, con un navegador de esas capacidades, y su módulo ya en marcha. */
 async function abrir(t: TestContext, opciones: Navegador = {}) {
   const { conEvento = false, marcas, brave = false, fragmento = '', comoAplicacion = false } = opciones;
-  const pagina = abrirEtapas(t, PAGINA, fragmento);
+  const pagina = abrirPagina(t, fragmento);
   if (conEvento) {
     Object.assign(pagina.ventana, { onbeforeinstallprompt: null });
   }
@@ -102,18 +160,6 @@ async function abrir(t: TestContext, opciones: Navegador = {}) {
 
 type Pagina = Awaited<ReturnType<typeof abrir>>;
 
-/** La pestaña que se ve, comprobando que es una sola y que su enlace es el único actual («true», segmentos). */
-function actual({ etapas, enlaces }: Pagina): number {
-  const visibles = etapas.flatMap((etapa, posicion) => (etapa.classList.contains('etapa--actual') ? [posicion] : []));
-  assert.equal(visibles.length, 1);
-  const [posicion = -1] = visibles;
-  assert.deepEqual(
-    enlaces.map((enlace) => enlace.getAttribute('aria-current')),
-    enlaces.map((_, otra) => (otra === posicion ? 'true' : null)),
-  );
-  return posicion;
-}
-
 /** Deja terminar las promesas de la ventana simulada y de sus avisos. */
 async function asentar() {
   for (let vuelta = 0; vuelta < VUELTAS; vuelta++) {
@@ -132,34 +178,39 @@ function ofrecerVentana(t: TestContext, { ventana }: Pagina, respuesta = 'accept
   return { prompt, peticion };
 }
 
-test('el HTML tiene dos pestañas de segmentos, sin controles al pie, y sin JavaScript se ven los pasos', (t) => {
-  const { contenedor, etapas, enlaces, porId } = abrirEtapas(t, PAGINA);
-  assert.equal(contenedor.dataset.etapas, 'segmentos');
-  assert.equal(contenedor.querySelector('[data-etapas-controles]'), null);
+test('el HTML tiene una parte por navegador, sin pestañas, y sin JavaScript se ven los pasos de todos', (t) => {
+  const { raiz, porId } = abrirPagina(t);
+  assert.equal(raiz.querySelector('[data-etapas]'), null, 'sin pestañas');
+  const partes = raiz.querySelectorAll('section.instalar-seccion') as Pieza[];
   assert.deepEqual(
-    etapas.map((etapa) => etapa.id),
-    PESTANAS.map(([id]) => id),
+    partes.map((parte) => [parte.id, parte.querySelector('h2')?.textContent]),
+    PARTES.map(([id, nombre]) => [id, nombre]),
   );
-  assert.deepEqual(
-    enlaces.map((enlace) => [enlace.getAttribute('href'), enlace.textContent]),
-    PESTANAS.map(([id, nombre]) => [`#${id}`, nombre]),
-  );
+  // Cada parte se nombra con su título: #chromium, #safari y #firefox llevan a una región con nombre.
+  for (const parte of partes) {
+    assert.equal(parte.getAttribute('aria-labelledby'), parte.querySelector('h2')?.id, parte.id);
+  }
   assert.deepEqual(
     PIEZAS.filter((id) => !porId(id).hidden),
     ['instalar-pasos'],
+  );
+  assert.deepEqual(
+    (porId('instalar-pasos').querySelectorAll('[data-navegador]') as Pieza[])
+      .filter((paso) => !paso.hidden)
+      .map((paso) => paso.dataset.navegador),
+    TODOS_LOS_PASOS,
   );
   assert.ok(porId('instalar-boton').closest('#instalar-accion'));
   assert.ok(porId('contenido').hasAttribute('data-instalar'), 'la marca que deja el menú sin su enlace');
 });
 
-test('Brave (userAgentData, sin beforeinstallprompt): su pestaña y el botón, sin tocar la dirección', async (t) => {
+test('Brave (userAgentData, sin beforeinstallprompt): el botón, sin tocar la dirección ni la vista', async (t) => {
   const pagina = await abrir(t, BRAVE);
-  assert.equal(pagina.contenedor.dataset.etapasInicial, 'chromium');
-  assert.equal(actual(pagina), CHROMIUM);
   assert.deepEqual(pagina.visibles(), ['instalar-accion']);
   assert.equal(pagina.boton.textContent, es['instalar.boton']);
   assert.deepEqual(pagina.apuntadas, []);
   assert.deepEqual(Pieza.desplazadas, [], 'abrir sin fragmento no mueve la vista');
+  assert.equal(pagina.ventana.scrollY, VISTA);
 });
 
 test('Brave sin ventana del navegador: el botón despliega sus pasos, con el foco en ellos y anunciados', async (t) => {
@@ -178,7 +229,7 @@ test('Brave sin ventana del navegador: el botón despliega sus pasos, con el foc
 
 test('Chrome con userAgentData pero sin beforeinstallprompt (ya instalado): botón y, al pulsar, sus pasos', async (t) => {
   const pagina = await abrir(t, { marcas: ['Google Chrome', 'Chromium'] });
-  assert.equal(actual(pagina), CHROMIUM);
+  assert.deepEqual(pagina.visibles(), ['instalar-accion']);
   pagina.boton.dispatchEvent(new Event('click'));
   await asentar();
   assert.deepEqual(pagina.pasosVisibles(), ['chrome']);
@@ -186,31 +237,29 @@ test('Chrome con userAgentData pero sin beforeinstallprompt (ya instalado): bot�
 
 test('un Chromium sin marca conocida enseña los pasos de los tres', async (t) => {
   const pagina = await abrir(t, { conEvento: true });
-  assert.equal(actual(pagina), CHROMIUM);
+  assert.deepEqual(pagina.visibles(), ['instalar-accion']);
   pagina.boton.dispatchEvent(new Event('click'));
   await asentar();
-  assert.deepEqual(pagina.pasosVisibles(), ['brave', 'chrome', 'edge']);
+  assert.deepEqual(pagina.pasosVisibles(), TODOS_LOS_PASOS);
 });
 
-test('Safari y Firefox (sin userAgentData ni beforeinstallprompt): su pestaña; la otra, con los pasos y sin botón', async (t) => {
+test('Safari y Firefox (sin userAgentData ni beforeinstallprompt): la parte de Chromium, con los pasos y sin botón', async (t) => {
   const pagina = await abrir(t);
-  assert.equal(pagina.contenedor.dataset.etapasInicial, 'safari-firefox');
-  assert.equal(actual(pagina), SAFARI_FIREFOX);
   assert.deepEqual(pagina.visibles(), ['instalar-pasos']);
-  assert.deepEqual(pagina.pasosVisibles(), ['brave', 'chrome', 'edge']);
+  assert.deepEqual(pagina.pasosVisibles(), TODOS_LOS_PASOS);
 });
 
-test('un fragmento explícito manda sobre la pestaña del navegador, en los dos sentidos', async (t) => {
-  assert.equal(actual(await abrir(t, { fragmento: '#chromium' })), CHROMIUM);
-  assert.equal(actual(await abrir(t, { ...BRAVE, fragmento: '#safari-firefox' })), SAFARI_FIREFOX);
-});
-
-test('volver a la dirección sin fragmento devuelve la pestaña del navegador, no la primera', async (t) => {
-  const pagina = await abrir(t);
-  pagina.enlaces[CHROMIUM]?.dispatchEvent(new Event('click', { cancelable: true }));
-  assert.equal(actual(pagina), CHROMIUM);
-  pagina.volver('');
-  assert.equal(actual(pagina), SAFARI_FIREFOX);
+test('con un fragmento (#chromium, #safari o #firefox), la página no lo cambia ni mueve la vista', async (t) => {
+  for (const [id] of PARTES) {
+    for (const opciones of [BRAVE, {}]) {
+      const pagina = await abrir(t, { ...opciones, fragmento: `#${id}` });
+      assert.ok(pagina.porId(id), id);
+      assert.equal(pagina.ubicacion.hash, `#${id}`);
+      assert.deepEqual(pagina.apuntadas, [], id);
+      assert.deepEqual(Pieza.desplazadas, [], id);
+      assert.equal(pagina.ventana.scrollY, VISTA, id);
+    }
+  }
 });
 
 test('con la ventana del navegador, el botón la abre (prompt) y, si se acepta, confirma la instalación', async (t) => {
@@ -252,11 +301,4 @@ test('abierto como aplicación (display-mode: standalone): «Faro ya está insta
   const pagina = await abrir(t, { ...BRAVE, comoAplicacion: true });
   assert.deepEqual(pagina.visibles(), ['instalar-abierta']);
   assert.equal(pagina.porId('instalar-abierta').textContent, es['instalar.abierta']);
-});
-
-test('etapas.js: un data-etapas-inicial que no es de ninguna etapa no cumple el contrato y deja la página entera', async (t) => {
-  const { contenedor } = abrirEtapas(t, PAGINA);
-  contenedor.dataset.etapasInicial = 'ninguna';
-  await assert.rejects(import(`${ETAPAS.href}?inicial=${++instancia}`), { name: 'PaginaIncompleta' });
-  assert.equal(contenedor.classList.contains('etapas--activas'), false);
 });

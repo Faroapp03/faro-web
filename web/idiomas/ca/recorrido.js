@@ -432,7 +432,7 @@ export const TEXTOS_RECORRIDO = {
   'recorrido.local.preparando.avance': 'Preparant Faro al teu dispositiu: {porcentaje} % ({detalle})',
   'recorrido.local.preparando.barra': 'Preparació de Faro al teu dispositiu',
   'recorrido.local.preparando.fase.datos': 'carregant les dades',
-  'recorrido.local.preparando.fase.ia': 'carregant la IA de Faro',
+  'recorrido.local.preparando.fase.ia': 'carregant Faro IA',
   'recorrido.local.preparando.fase.listo': 'a punt',
   'recorrido.local.preparando.fase.motor': 'preparant Faro per respondre',
   'recorrido.local.preparando.fase.reintento': 'tornant-ho a provar…',

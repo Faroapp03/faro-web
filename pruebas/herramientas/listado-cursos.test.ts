@@ -62,6 +62,10 @@ test('la página de Cursos contiene su proyección acreditada y el JS solo su hu
   const modulo = join(web, 'scripts/catalogo-cursos/carga-pagina.js');
   const plantilla = '<template data-listado-cursos></template>';
   writeFileSync(pagina, plantilla);
+  const dossieres = ['datos-globales.html', 'datos-globales-ue.html'].map((nombre) => join(web, nombre));
+  for (const dossier of dossieres) {
+    writeFileSync(dossier, '<template data-resumen-cursos></template>');
+  }
   const base = BASE.ofertas[0];
   assert.ok(base);
   const oferta = ofertaDelEnsayo();
@@ -80,6 +84,10 @@ test('la página de Cursos contiene su proyección acreditada y el JS solo su hu
   const lista = await leerListadoDePagina(contenido, contenido.length, huella);
   assert.deepEqual(lista, proyectarListado(catalogo));
   assert.equal(lista.ofertas[0]?.titulo_programa, titulo);
+  for (const dossier of dossieres) {
+    const resumen = /^<template data-resumen-cursos>([^<>&]+)<\/template>$/.exec(readFileSync(dossier, 'utf8'))?.[1];
+    assert.equal(JSON.parse(resumen ?? 'null')?.total, lista.ofertas.length);
+  }
   comprobarVigencia(lista, catalogo);
   await assert.rejects(leerListadoDePagina(contenido.slice(1), contenido.length, huella));
   const alterado = (contenido[0] === 'A' ? 'B' : 'A') + contenido.slice(1);

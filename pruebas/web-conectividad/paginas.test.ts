@@ -14,26 +14,27 @@ test('estado público con estructura común, sin luces de apagado ni URL supuest
   assert.deepEqual(comprobarPagina('conectividad.html', html), []);
   assert.equal((html.match(/class="conectividad-luz" aria-hidden="true" hidden/gu) ?? []).length, SERVICIOS);
   assert.doesNotMatch(html, /class="[^"]*conectividad-(?:activa|inactiva)/u);
-  assert.match(html, /que-es-faro\.html#conectividad/u);
+  assert.match(html, /faro-por-dentro\.html#conectividad/u);
   assert.match(html, /class="pie"/u);
   assert.match(html, /estilos\/tokens\.css/u);
 });
 
 test('solo la etapa enlaza al estado y permite ver la dirección con independencia del estado', () => {
-  const html = pagina('que-es-faro.html');
+  const html = pagina('faro-por-dentro.html');
+  assert.match(html, /href="conectividad\.html"/u);
   assert.match(html, /id="mcp-direccion-bloque"/u);
   assert.doesNotMatch(html, /id="mcp-direccion-bloque" hidden/u);
   const direccion = html.match(/<input\b[^>]*id="mcp-direccion"[^>]*>/u)?.[0];
   assert.ok(direccion);
   assert.doesNotMatch(direccion, /\bvalue=/u);
-  for (const nombre of readdirSync(WEB).filter((n) => n.endsWith('.html') && n !== 'que-es-faro.html')) {
+  for (const nombre of readdirSync(WEB).filter((n) => n.endsWith('.html') && n !== 'faro-por-dentro.html')) {
     const otro = pagina(nombre);
     assert.doesNotMatch(otro, /href="conectividad\.html"/u, nombre);
   }
 });
 
 test('los textos de la nueva página y etapa existen en ES/CA con los mismos marcadores', () => {
-  for (const html of [pagina('conectividad.html'), pagina('que-es-faro.html'), pagina('activar-acceso.html')]) {
+  for (const html of [pagina('conectividad.html'), pagina('faro-por-dentro.html'), pagina('activar-acceso.html')]) {
     for (const [, clave = ''] of html.matchAll(/data-texto(?:-[a-z-]+)?="([^"]+)"/gu)) {
       assert.ok(es[clave] && ca[clave], clave);
       const marcas = (texto: string) => texto.match(/\{\w+\}/gu)?.sort() ?? [];

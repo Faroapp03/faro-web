@@ -3,22 +3,33 @@
 // diccionario de es.js. Las cifras no van aquí: llegan como valores ({cifra}, {anio}) calculados con los datos.
 // Lo común a las tres páginas (pestañas, estado, «El mundo» y los gráficos del globo) sigue en es/paginas.js.
 
+import { TEXTOS_REGION_CATALUNA } from './datos-globales-cataluna.js';
+import { TEXTOS_GUION_CATALUNA } from './datos-globales-guion.js';
+
 /** @type {Record<string, string>} */
 export const TEXTOS_DATOS_GLOBALES = {
   // ---------- Portada de «Cataluña» ----------
+  'datos-globales.escala.porcentaje': 'Escala de 0 a {maximo} %',
+  'datos-globales.escala.puntos': 'Escala de 0 a {maximo} puntos porcentuales',
+  'datos-globales.escala.millones': 'Escala de 0 a {maximo} millones',
+  'datos-globales.mundo.pregunta.empresas': '¿Cuántas empresas usan IA?',
+  'datos-globales.mundo.pregunta.personas': '¿Cuánta gente usa IA generativa?',
+  'datos-globales.mundo.pregunta.genero': '¿Hay diferencias entre mujeres y hombres?',
+  'datos-globales.mundo.pregunta.trabajo': '¿Cambia el uso según el trabajo?',
+  'datos-globales.mundo.pregunta.exposicion': '¿Qué empleos están expuestos a la IA?',
+  'datos-globales.mundo.pregunta.nacional': '¿Cuántas empresas usan IA según la fuente nacional?',
+  'datos-globales.mundo.pregunta.nacional-personas': '¿Cuánta gente usa IA según la fuente nacional?',
+  'datos-globales.mundo.pregunta.sin-dato': '¿Qué datos faltan para esta región?',
+  'datos-globales.mundo.pregunta.empleo.grupos': '¿Cómo se reparte el empleo?',
+  'datos-globales.mundo.pregunta.empleo.mujeres': '¿Cuántas mujeres hay en cada grupo de empleo?',
   'datos-globales.antetitulo': 'Datos globales · La IA en el trabajo',
   'datos-globales.titulo-principal': 'Cataluña frente a Europa',
   'datos-globales.entradilla':
     'Cuántas empresas usan inteligencia artificial y cuánta gente usa IA generativa, según las estadísticas oficiales. Cataluña, comparada con España, Alemania, Francia e Italia, y con la media de la UE como referencia.',
-  'datos-globales.prudencia.titulo': 'Son datos de territorios, no de personas.',
-  'datos-globales.prudencia.texto':
-    'Describen poblaciones enteras y no dicen nada del empleo de quien lee. Usar la IA, o estar expuesto a ella, no equivale a perder el trabajo.',
   'datos-globales.clave-colores.nombre': 'Cómo se distinguen los territorios en los gráficos',
   'datos-globales.clave-colores.cataluna': 'Cataluña',
   'datos-globales.clave-colores.ue': 'Media de la UE-27, como referencia',
   'datos-globales.clave-colores.resto': 'España, Alemania, Francia e Italia',
-  'datos-globales.clave-colores.nota':
-    'Se puede comparar porque son encuestas europeas armonizadas: mismas preguntas, mismas edades y mismo año. Pero España incluye a Cataluña, y la media de la UE incluye a España: sirven de referencia, no son rivales.',
   'datos-globales.indice.titulo': 'Las preguntas de este dossier',
   'datos-globales.resumen.titulo': 'Lo esencial',
   'datos-globales.margen':
@@ -106,26 +117,8 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.ficha.cataluna': 'Cataluña',
 
   // ---------- Lo esencial ----------
-  'datos-globales.esencial.empresas.tema': 'Empresas · {anio}',
-  'datos-globales.esencial.empresas':
-    'Es decir, {cifra} de cada 100 empresas catalanas con 10 o más personas usan alguna tecnología de IA.',
-  'datos-globales.esencial.empresas.comparacion': 'De cada 100 empresas, cuántas la usan:',
-  'datos-globales.esencial.personas.tema': 'Personas · {anio}',
-  'datos-globales.esencial.personas':
-    'Es decir, {cifra} de cada 100 personas que usan internet en Cataluña usaron IA generativa en los últimos tres meses.',
-  'datos-globales.esencial.personas.comparacion': 'De cada 100 personas de 16 a 74 años que usan internet:',
-  'datos-globales.esencial.trabajo.tema': 'Para trabajar · {anio}',
-  'datos-globales.esencial.trabajo':
-    'Es decir, {cifra} de cada 100 personas que usan internet en Cataluña usaron IA generativa para su trabajo.',
-  'datos-globales.esencial.trabajo.comparacion': 'De cada 100 personas de 16 a 74 años que usan internet:',
-  'datos-globales.esencial.genero.tema': 'Mujeres y hombres · {anio}',
-  'datos-globales.esencial.genero':
-    'de diferencia en Cataluña: usan IA generativa {hombres} de cada 100 hombres y {mujeres} de cada 100 mujeres que usan internet.',
-  'datos-globales.esencial.genero.comparacion': 'La misma diferencia, en puntos:',
-  'datos-globales.esencial.genero.pie':
-    'Puntos: la resta entre las dos cifras de cada 100 ({hombres} − {mujeres} ≈ {puntos}).',
-  'datos-globales.esencial.fuente.eurostat': 'Fuente: Eurostat',
-  'datos-globales.esencial.fuente.idescat': 'Fuente: Idescat y Eurostat',
+  ...TEXTOS_REGION_CATALUNA,
+  ...TEXTOS_GUION_CATALUNA,
 
   // ---------- 01 · Empresas ----------
   'datos-globales.empresas.tema': 'Empresas · evolución',
@@ -147,9 +140,8 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.empresas.figura.sub':
     'Empresas con 10 o más personas (sin agricultura, minería ni sector financiero), igual en todos los territorios. {desde}–{hasta}.',
   'datos-globales.empresas.fuente': 'Eurostat (isoc_eb_ai; Cataluña: isoc_r_eb_ain2)',
-  'datos-globales.empresas.anual.leyenda': 'Empresas que usan IA, de cada 100, por año y por territorio',
-  'datos-globales.empresas.anual.sub':
-    'De cada 100 empresas con 10 o más personas, cuántas usan IA. La barra de cada celda va de 0 a {maximo}.',
+  'datos-globales.empresas.anual.titulo': 'Clasificación por año',
+  'datos-globales.empresas.anual.sub': 'Empresas con 10 o más personas que usan IA. Escala común de 0 a {maximo} %.',
   'datos-globales.empresas.lectura.doble-dos': 'Más del doble en dos años',
   'datos-globales.empresas.lectura.doble': 'Más del doble desde {desde}',
   'datos-globales.empresas.lectura.evolucion':
@@ -378,7 +370,7 @@ export const TEXTOS_DATOS_GLOBALES = {
 
   // ---------- 07 · Dentro de las empresas catalanas ----------
   'datos-globales.dentro.tema': 'Solo Cataluña',
-  'datos-globales.dentro.pregunta': '¿En qué puestos se usa la IA dentro de las empresas catalanas?',
+  'datos-globales.dentro.pregunta': '¿Quién usa IA en la empresa?',
   'datos-globales.dentro.titular.cualificado':
     'Se usa más entre el personal cualificado: en {cifra} de cada 100 establecimientos',
   'datos-globales.dentro.titular.poco': 'Se usa más entre el personal poco cualificado',
@@ -420,17 +412,17 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.cuadro.pregunta': 'Todas las cifras en una tabla',
   'datos-globales.cuadro.titular': 'Las cifras de este dossier, territorio a territorio',
   'datos-globales.cuadro.texto':
-    'De cada 100 de cada grupo, cuántos. España incluye a Cataluña, y la media de la UE incluye a España: van como referencia.',
-  'datos-globales.cuadro.leyenda': 'Indicadores principales: de cada 100, cuántos',
+    'Las cifras se expresan en porcentajes. España incluye a Cataluña y la media de la UE incluye a España.',
+  'datos-globales.cuadro.leyenda': 'Indicadores por territorio',
   'datos-globales.cuadro.territorio': 'Territorio',
-  'datos-globales.cuadro.empresas': 'Empresas que usan IA',
-  'datos-globales.cuadro.empresas.detalle': 'con 10 o más personas · {anio}',
-  'datos-globales.cuadro.personas': 'Personas que usan IA generativa',
-  'datos-globales.cuadro.personas.detalle': '16–74 años que usan internet · {anio}',
-  'datos-globales.cuadro.trabajo': '… para su trabajo',
-  'datos-globales.cuadro.trabajo.detalle': '16–74 años que usan internet · {anio}',
-  'datos-globales.cuadro.formacion': 'Adultos que se formaron',
-  'datos-globales.cuadro.formacion.detalle': '25–64 años · último mes · {anio}',
+  'datos-globales.cuadro.empresas': 'IA en empresas',
+  'datos-globales.cuadro.empresas.detalle': 'Plantilla de 10 o más personas',
+  'datos-globales.cuadro.personas': 'IA generativa',
+  'datos-globales.cuadro.personas.detalle': 'Internautas de 16 a 74 años',
+  'datos-globales.cuadro.trabajo': 'IA generativa para trabajar',
+  'datos-globales.cuadro.trabajo.detalle': 'Internautas de 16 a 74 años',
+  'datos-globales.cuadro.formacion': 'Formación de adultos',
+  'datos-globales.cuadro.formacion.detalle': 'De 25 a 64 años · último mes',
   'datos-globales.cuadro.sin-cifra': '¹ Sin cifra oficial comparable publicada: no la estimamos.',
   'datos-globales.cuadro.nota':
     'Fuentes: Eurostat (isoc_eb_ai, isoc_r_eb_ain2, isoc_ai_iaiu y trng_lfse_04) e Idescat (ticll25, para las personas de Cataluña). Fecha de consulta: {fecha}.',
@@ -448,7 +440,7 @@ export const TEXTOS_DATOS_GLOBALES = {
     'En cada gráfico, los territorios van de la cifra más alta a la más baja. En las tablas, siempre en el mismo orden: Cataluña, España (con Cataluña), Alemania, Francia e Italia, y la media de la UE al final.',
   'datos-globales.metodo.ue.titulo': 'La media de la UE, como referencia.',
   'datos-globales.metodo.ue.texto':
-    'Es la cifra de los 27 países juntos e incluye a España, Alemania, Francia e Italia. Por eso va en naranja y discontinua, nunca como un país más. Sus propios capítulos están en la página «Unión Europea».',
+    'Es la cifra de los 27 países juntos e incluye a España, Alemania, Francia e Italia. En los gráficos aparece en naranja. En las clasificaciones va bajo una línea, al pie de la lista. Sus propios capítulos están en la página «Unión Europea».',
   'datos-globales.metodo.base.titulo': 'Personas: cada página, su base.',
   'datos-globales.metodo.base.texto':
     'Aquí, las cifras de personas se cuentan sobre quienes usan internet; en la página «Unión Europea», sobre toda la población de 16 a 74 años. Cada gráfico lo dice en su subtítulo.',
@@ -467,12 +459,6 @@ export const TEXTOS_DATOS_GLOBALES = {
 
   // ---------- Página «Unión Europea» ----------
   'datos-globales.ue.antetitulo': 'Datos globales · Unión Europea',
-  'datos-globales.ue.titulo': 'La Unión Europea',
-  'datos-globales.ue.entradilla':
-    'Las mismas preguntas para el conjunto de la UE: cuántas empresas usan IA, cuánta gente usa IA generativa y cuánto falta para las metas digitales que la UE se fijó para 2030.',
-  'datos-globales.ue.prudencia.titulo': 'Es una media de 27 países.',
-  'datos-globales.ue.prudencia.texto':
-    'Incluye a España, Alemania, Francia e Italia, y por eso aquí no se compara con ellos. Son datos de territorios, no de personas: no dicen nada del empleo de quien lee.',
   'datos-globales.ue.clave-colores.nombre': 'Cómo se leen los gráficos de esta página',
   'datos-globales.ue.clave-colores.ue': 'La UE-27, protagonista de esta página',
   'datos-globales.ue.clave-colores.grupos': 'Grupos dentro de la UE: tamaño, edad, ocupación…',
@@ -482,26 +468,20 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.ue.margen':
     'La muestra de toda la UE es muy grande: el margen de error es pequeño, pero diferencias de unas décimas pueden no ser reales.',
   'datos-globales.ue.no-comparable': '{anio}',
+  'datos-globales.ue.esencial.fuente.metas': 'Fuente: Eurostat y Unión Europea',
   'datos-globales.ue.esencial.empresas':
     'Es decir, {cifra} de cada 100 empresas de la UE con 10 o más personas usan alguna tecnología de IA.',
-  'datos-globales.ue.esencial.empresas.comparacion': 'De cada 100 empresas, cuántas la usaban cada año:',
-  'datos-globales.ue.esencial.empresas.pie':
-    'Desde {desde}: antes se preguntaba por menos tecnologías. Fuente: Eurostat',
   'datos-globales.ue.esencial.personas':
     'Es decir, {cifra} de cada 100 personas de 16 a 74 años usaron IA generativa en los últimos tres meses.',
-  'datos-globales.ue.esencial.personas.comparacion': 'De cada 100 personas de cada edad:',
-  'datos-globales.ue.esencial.personas.pie': 'Sobre toda la población, use o no internet. Fuente: Eurostat',
-  'datos-globales.ue.esencial.capacidades.tema': 'Capacidades · {anio}',
+  'datos-globales.ue.esencial.capacidades.tema': 'Capacidades digitales',
   'datos-globales.ue.esencial.capacidades':
     'Es decir, {cifra} de cada 100 personas de 16 a 74 años saben al menos lo básico de lo digital. La meta para {anio} es {meta} de cada 100.',
-  'datos-globales.ue.esencial.capacidades.comparacion': 'De cada 100 personas, cada año:',
-  'datos-globales.ue.esencial.especialistas.tema': 'Especialistas TIC · {anio}',
+  'datos-globales.ue.esencial.especialistas.tema': 'Especialistas TIC',
+  'datos-globales.ue.esencial.cifra-millones': '{cifra} millones',
   'datos-globales.ue.esencial.millones': 'millones',
   'datos-globales.ue.esencial.especialistas':
-    'de especialistas en tecnologías de la información (TIC) trabajan en la UE. La meta para {anio} es de {meta} millones.',
-  'datos-globales.ue.esencial.especialistas.comparacion': 'Millones de especialistas, hoy y la meta:',
+    'En la UE trabajan {cifra} millones de especialistas en TIC. La meta para {anio} es de {meta} millones.',
   'datos-globales.ue.esencial.meta': 'Meta {anio}',
-  'datos-globales.ue.esencial.especialistas.pie': 'Estimación de Eurostat. De cada 100, {mujeres} son mujeres.',
   'datos-globales.numero.0': 'cero',
   'datos-globales.numero.1': 'un',
   'datos-globales.numero.2': 'dos',
@@ -741,15 +721,19 @@ export const TEXTOS_DATOS_GLOBALES = {
     '{cifra} de cada 100 empresas formaron a su personal en informática en {anio}.',
 
   // 10 · Opinión (UE)
+  'datos-globales.ue.reglas.tema': 'Reglas para la IA',
+  'datos-globales.ue.reglas.pregunta': '¿Qué reglas valora la gente para usar IA en el trabajo?',
+  'datos-globales.ue.reglas.titular': 'Las reglas que la población de la UE considera importantes',
+  'datos-globales.ue.reglas.entradilla':
+    'En {anio}, el Eurobarómetro preguntó a personas de 15 años o más qué importancia daban a distintas reglas sobre el uso de IA en el trabajo.',
+  'datos-globales.ue.reglas.figura': 'Personas que consideran importante cada regla, de cada 100 encuestadas',
+  'datos-globales.ue.reglas.lectura': '{cifra} de cada 100 personas consideran importante esta medida.',
   'datos-globales.ue.opinion.pregunta': '¿Qué opina la gente de la IA en el trabajo?',
   'datos-globales.ue.opinion.entradilla':
     'Lo que opina la gente de los 27 países, según una encuesta de la Comisión Europea de {anio}. Es opinión, no una medida: dice lo que la gente cree, no lo que pasa en su empleo.',
-  'datos-globales.ue.opinion.figura':
-    'De cada 100 personas de 15 años o más de la UE, cuántas están de acuerdo con cada frase o ven importante cada regla',
+  'datos-globales.ue.opinion.figura': 'Personas de 15 años o más de la UE que comparten cada opinión',
   'datos-globales.ue.opinion.figura.sub':
     'Eurobarómetro especial 554, abril y mayo de {anio}. Cifras enteras, como las publica.',
-  'datos-globales.ue.opinion.panel.frases': 'Los robots y la IA en el trabajo',
-  'datos-globales.ue.opinion.panel.reglas': 'Reglas para la IA en el trabajo',
   'datos-globales.ue.opinion.fuente': 'Comisión Europea, Eurobarómetro especial 554 ({preguntas})',
   'datos-globales.ue.opinion.lectura.positiva':
     'Ven bien el uso de robots e IA en el trabajo {cifra} de cada 100 personas de la UE.',
@@ -758,15 +742,21 @@ export const TEXTOS_DATOS_GLOBALES = {
   'datos-globales.ue.opinion.lectura.herramientas':
     'De cada 100 personas que trabajan para una empresa o un jefe, {cifra} dicen que les dan las herramientas o la formación para trabajar con la IA.',
   'datos-globales.ue.opinion.lectura.trabajo': '{pregunta}: {cifra} de cada 100.',
-  'datos-globales.ue.opinion.lectura.reglas.titulo': 'Y piden reglas',
-  'datos-globales.ue.opinion.lectura.reglas':
-    'Ven importante cada regla entre {minimo} y {maximo} de cada 100 personas.',
   'datos-globales.ue.opinion.ficha.margen': 'Más de 26.000 entrevistas en toda la UE: el margen de error es pequeño.',
   // ---------- Fichas de «El mundo» (scripts/globo/ficha.js): las figuras del mismo sistema ----------
-  'globo.ficha.anio-grafico': '{anio}.',
-  'globo.ficha.anios-grafico': 'De {desde} a {hasta}, con los años en su sitio proporcional.',
+  'globo.ficha.exposicion.nombre.alta': 'Exposición alta',
+  'globo.ficha.exposicion.nombre.alguna': 'Cualquier grado de exposición',
+  'globo.ficha.exposicion.cotas-rotulo': 'Cotas de la estimación',
+  'globo.ficha.exposicion.ic-rotulo': 'Intervalo de confianza del 95 % · {desde}–{hasta}',
+  'globo.ficha.exposicion.grafico': 'Población ocupada según la exposición de sus tareas a la IA generativa',
+  'globo.ficha.anio-grafico': '{anio}',
+  'globo.ficha.anios-grafico': '{desde}–{hasta}',
   'globo.ficha.no-comparable':
     'Sin dato comparable en {anios}: la fuente lo marca como no comparable (otra definición o una ruptura de serie). No se muestra.',
   'globo.ficha.genero.nota':
-    'Círculo: mujeres. Cuadrado: hombres. A la derecha, la diferencia en puntos: la cifra de los hombres menos la de las mujeres.',
+    'La diferencia en puntos porcentuales se calcula restando el porcentaje de mujeres al de hombres, antes de redondear.',
+  'globo.ficha.genero.diferencia': 'Diferencia en puntos porcentuales · {puntos}',
+  'globo.ficha.genero.frase-solo-trabajo':
+    'De cada 100 mujeres de 16 a 74 años, {a} usaron IA generativa para trabajar. Entre los hombres, fueron {b} de cada 100 ({anio}).',
+  'globo.ficha.empleo.mujeres.resumen': 'En el grupo «{grupo}», las mujeres representan el {cifra} del empleo.',
 };

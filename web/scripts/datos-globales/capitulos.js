@@ -39,25 +39,27 @@ export const ORDEN_DE_LOS_TERRITORIOS = Object.freeze([
 ]);
 
 /**
- * Los capítulos de la página «Cataluña», en su orden: de su posición sale su número («01», «02»…), el mismo del índice
- * de preguntas y de la paginación. Método y Fuentes no son capítulos: van escritos en datos-globales.html, debajo de la
- * paginación, como desplegables sin número.
+ * Los capítulos de la página «Cataluña», en el orden en que se leen: ocho preguntas, del 01 al 04 sobre el trabajo en
+ * Cataluña y del 05 al 08 sobre la IA en el trabajo (diapositivas.js). De su posición sale su número («01», «02»…), el
+ * mismo del índice de preguntas y de la paginación.
  */
 export const CAPITULOS = Object.freeze([
+  'empleo',
+  'contratacion',
+  'salarios',
+  'evolucion',
   'empresas',
-  'personas',
-  'genero',
-  'ocupacion',
-  'formacion',
-  'opinion',
-  'dentro',
-  'cuadro',
+  'uso',
+  'exposicion',
+  'brecha',
 ]);
+/** Los capítulos del trabajo en Cataluña; el resto son los de la IA en el trabajo. */
+export const CAPITULOS_DEL_TRABAJO = Object.freeze(['empleo', 'contratacion', 'salarios', 'evolucion']);
 
 /**
  * El número de un capítulo, con dos cifras, por su posición en CAPITULOS.
  * @param {string} id El id del capítulo.
- * @returns {string} Su número («01», «02»…).
+ * @returns {string} Su número («00», «01»…).
  * @throws {RangeError} Si el id no es un capítulo del dossier.
  */
 export function numeroDelCapitulo(id) {
@@ -83,8 +85,15 @@ export const INDICADORES = Object.freeze({
   hombresTrabajo: 'hombres-ia-generativa-trabajo-usuarios-internet',
   manual: 'ia-generativa-trabajo-manual-usuarios-internet',
   noManual: 'ia-generativa-trabajo-no-manual-usuarios-internet',
+  ticCataluna: 'ia-generativa-trabajo-trabajador-tic',
   tic: 'ia-generativa-trabajo-tic-usuarios-internet',
   noSabe: 'ia-generativa-no-sabe-usarla',
+  noSabeManual: 'ia-generativa-no-sabe-usarla-trabajador-manual',
+  noSabeNoManual: 'ia-generativa-no-sabe-usarla-trabajador-no-manual',
+  formacionMujeres: 'formacion-adultos-mujeres',
+  formacionHombres: 'formacion-adultos-hombres',
+  establecimientos: 'establecimientos-ia',
+  establecimientosGenerativa: 'establecimientos-ia-generativa',
   formacion: 'formacion-adultos',
   cualificado: 'establecimientos-ia-personal-cualificado',
   directivos: 'establecimientos-ia-directivos',

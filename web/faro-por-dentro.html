@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Cómo funciona Faro por dentro: las piezas de inteligencia artificial, cómo leer el informe, de dónde salen los datos, la conectividad y las palabras clave."
+      data-texto-content="faro-por-dentro.descripcion"
+    />
+    <meta name="theme-color" content="#f4f3f0" />
+    <meta name="apple-mobile-web-app-title" content="Faro" />
+    <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Faro (el
+         sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title data-texto="faro-por-dentro.titulo">Faro por dentro · Faro</title>
+    <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
+    <script src="scripts/tema-inicial.js"></script>
+    <script src="scripts/idioma-inicial.js"></script>
+    <link rel="stylesheet" href="estilos/tipografias.css" />
+    <link rel="stylesheet" href="estilos/tokens.css" />
+    <link rel="stylesheet" href="estilos/base.css" />
+    <link rel="stylesheet" href="estilos/contenidos.css" />
+    <link rel="stylesheet" href="estilos/etapas.css" />
+    <link rel="stylesheet" href="estilos/que-es-faro.css" />
+    <link rel="stylesheet" href="estilos/conectividad.css" />
+    <script type="module" src="scripts/sitio.js"></script>
+    <!-- Los textos se escriben en cuanto se ejecuta sitio.js: sus diccionarios se piden a la vez que él. -->
+    <link rel="modulepreload" href="idiomas/cargar.js" />
+    <link rel="modulepreload" href="scripts/idioma.js" />
+    <link rel="modulepreload" href="scripts/textos.js" />
+    <link rel="modulepreload" href="scripts/version.js" />
+    <script type="module" src="scripts/etapas.js"></script>
+    <script type="module" src="scripts/desplegables-de-pagina.js"></script>
+    <script type="module" src="scripts/conectividad-etapa.js"></script>
+  </head>
+  <body>
+    <a class="salto" href="#contenido" data-texto="comun.saltar">Saltar al contenido</a>
+    <header class="cabecera">
+      <button
+        class="menu-boton"
+        type="button"
+        aria-label="Abrir menú"
+        data-texto-aria-label="comun.menu.abrir"
+        aria-expanded="false"
+        aria-controls="menu"
+      >
+        <span></span><span></span><span></span>
+      </button>
+      <a class="marca" href="inicio.html">
+        <span class="solo-lectores" data-texto="comun.marca.inicio">Faro, inicio</span>
+        <span class="marca-nombre" aria-hidden="true"
+          ><span class="marca-inicial"
+            >F<svg class="marca-luz" viewBox="0 0 18 8" focusable="false" aria-hidden="true"
+              ><path d="M1 4h16" /></svg
+            ></span
+          >ARO</span
+        >
+      </a>
+      <div class="cabecera-herramientas">
+        <div class="idioma" data-selector-idioma>
+          <button
+            class="idioma-boton"
+            type="button"
+            id="idioma-boton"
+            aria-label="Idioma: Castellano"
+            data-texto-aria-label="comun.idioma.boton"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="idioma-opciones"
+          >
+            <img
+              class="idioma-bandera idioma-bandera-es"
+              src="imagenes/identidad/bandera-espana.svg"
+              alt=""
+              width="24"
+              height="16"
+            />
+            <img
+              class="idioma-bandera idioma-bandera-ca"
+              src="imagenes/identidad/bandera-catalunya.svg"
+              alt=""
+              width="24"
+              height="16"
+            />
+          </button>
+          <div class="idioma-opciones" id="idioma-opciones" role="menu" aria-labelledby="idioma-boton" hidden>
+            <button type="button" role="menuitemradio" aria-checked="true" data-cambiar-idioma="es" lang="es"
+              ><img class="idioma-bandera" src="imagenes/identidad/bandera-espana.svg" alt="" width="24" height="16" />
+              <span>Castellano</span></button
+            >
+            <button type="button" role="menuitemradio" aria-checked="false" data-cambiar-idioma="ca" lang="ca"
+              ><img
+                class="idioma-bandera"
+                src="imagenes/identidad/bandera-catalunya.svg"
+                alt=""
+                width="24"
+                height="16"
+              /><span>Català</span></button
+            >
+          </div>
+        </div>
+        <button
+          class="tema-boton"
+          type="button"
+          aria-label="Cambiar a modo día"
+          title="Modo día / noche"
+          data-texto-title="comun.tema.titulo"
+        >
+          <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+            ><circle cx="12" cy="12" r="4.5" />
+            <path
+              d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"
+            /></svg
+          >
+          <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+            ><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg
+          >
+        </button>
+      </div>
+    </header>
+    <div class="menu-velo" id="menu-velo" hidden></div>
+    <nav id="menu" class="menu" hidden aria-label="Menú principal" data-texto-aria-label="comun.menu.nombre">
+      <ul class="menu-lista">
+        <li
+          ><a href="inicio.html"><span class="menu-destino" data-texto="comun.seccion.inicio">Inicio</span></a></li
+        >
+        <li
+          ><a href="entender-ia.html"
+            ><span class="menu-destino" data-texto="comun.seccion.ia">Qué es la IA</span></a
+          ></li
+        >
+        <li
+          ><a href="que-es-faro.html" aria-current="page"
+            ><span class="menu-destino" data-texto="comun.titulo.faro">Qué es Faro</span></a
+          ></li
+        >
+        <li
+          ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
+        >
+        <li
+          ><a href="biblioteca.html"
+            ><span class="menu-destino" data-texto="comun.seccion.biblioteca">Biblioteca</span></a
+          ></li
+        >
+        <li
+          ><a href="cursos.html"><span class="menu-destino" data-texto="comun.seccion.cursos">Cursos</span></a></li
+        >
+        <li
+          ><a href="datos-globales.html"
+            ><span class="menu-destino" data-texto="comun.seccion.datos-globales">Datos globales</span></a
+          ></li
+        >
+        <li data-pasar-entrada hidden
+          ><button type="button" class="menu-pasar" data-pasar-dispositivo
+            ><span class="menu-destino" data-texto="comun.menu.pasar">Pasar a otro dispositivo</span></button
+          ></li
+        >
+      </ul>
+    </nav>
+    <main id="contenido" class="pagina que-es-faro">
+      <header class="seccion-cabecera"
+        ><div
+          ><p class="antetitulo" data-texto="que-es-faro.antetitulo"
+            >Faro · Orientación profesional y alfabetización en IA</p
+          ><h1 data-texto="faro-por-dentro.nombre">Faro por dentro</h1
+          ><p class="entradilla" data-texto="faro-por-dentro.intro"
+            >Las piezas de IA, cómo leer el informe, de dónde salen los datos, la conectividad y las palabras clave.</p
+          ></div
+        ><figure class="seccion-foto seccion-foto--faro"
+          ><img
+            src="imagenes/fotografias/faro-portland-800.webp"
+            srcset="imagenes/fotografias/faro-portland-800.webp 800w, imagenes/fotografias/faro-portland.webp 1607w"
+            sizes="(max-width: 700px) 100vw, 340px"
+            alt=""
+            width="1607"
+            height="2409"
+            decoding="async"
+          /></figure
+        ></header
+      >
+      <!-- La página por partes (scripts/etapas.js, con el panel común de páginas): sin JavaScript se leen todas seguidas.
+     Las anclas de la página anterior (#resultados, #estado, #alcance, #todo-faro…) siguen dentro de su parte. -->
+      <div
+        class="etapas etapas--archivador"
+        data-etapas
+        data-etapas-clave-paso="que-es-faro.etapas.paso"
+        data-etapas-clave-rotulo="faro-por-dentro.etapas.rotulo"
+        data-etapas-paginas
+      >
+        <nav
+          class="etapas-barra"
+          aria-label="Etapas de la página"
+          data-texto-aria-label="comun.etapas.nombre"
+          data-etapas-barra
+          hidden
+          ><p class="etapas-rotulo" aria-hidden="true" data-etapas-rotulo></p
+          ><ol
+            ><li
+              ><a href="#como-funciona"
+                ><span class="etapas-numero">1</span
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.4">Cómo funciona</span></a
+              ></li
+            ><li
+              ><a href="#conectividad"
+                ><span class="etapas-numero">2</span
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.7">Conectividad</span></a
+              ></li
+            ><li
+              ><a href="#fuentes"
+                ><span class="etapas-numero">3</span
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.8">Los datos</span></a
+              ></li
+            ><li
+              ><a href="#palabras-clave"
+                ><span class="etapas-numero">4</span
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.9">Palabras clave</span></a
+              ></li
+            ></ol
+          ><p class="etapas-estado" aria-hidden="true" data-etapas-estado></p></nav
+        >
+        <div class="etapa" id="como-funciona" data-etapa
+          ><section class="bloque" aria-labelledby="t-como-funciona"
+            ><h2 id="t-como-funciona" data-texto="que-es-faro.etapa.4">Cómo funciona</h2>
+            <p class="definicion" data-texto="que-es-faro.funciona.idea"
+              >Del relato a la ocupación confirmada: el camino de tu texto, pieza a pieza.</p
+            >
+            <div class="qf-parrafos qf-ancho"
+              ><p data-texto="que-es-faro.funciona.p1"
+                >El paso más difícil es el primero: reconocer tu ocupación a partir de lo que escribes. Las personas no
+                describimos el trabajo con los nombres de un catálogo, y el catálogo europeo de ocupaciones (ESCO) reúne
+                3.039.</p
+              ><p data-texto="que-es-faro.funciona.p2"
+                >Faro lo resuelve con cuatro piezas de IA pequeñas y especializadas, que funcionan dentro de tu
+                navegador en lugar de enviar tu texto a un gran modelo en internet. El diagrama muestra el camino
+                completo.</p
+              ></div
+            >
+            <div class="qf-flujo qf-ancho" id="diagrama" role="radiogroup" aria-labelledby="qf-figura-titulo"
+              ><input
+                class="qf-radio"
+                type="radio"
+                name="qf-paso"
+                value="1"
+                id="qf-r-1"
+                aria-labelledby="qf-n-1"
+                checked
+              /><input class="qf-radio" type="radio" name="qf-paso" value="2" id="qf-r-2" aria-labelledby="qf-n-2" />
+              <input class="qf-radio" type="radio" name="qf-paso" value="3a" id="qf-r-3a" aria-labelledby="qf-n-3a" />
+              <input class="qf-radio" type="radio" name="qf-paso" value="3b" id="qf-r-3b" aria-labelledby="qf-n-3b" />
+              <input class="qf-radio" type="radio" name="qf-paso" value="3c" id="qf-r-3c" aria-labelledby="qf-n-3c" />
+              <input class="qf-radio" type="radio" name="qf-paso" value="4" id="qf-r-4" aria-labelledby="qf-n-4" />
+              <input class="qf-radio" type="radio" name="qf-paso" value="5" id="qf-r-5" aria-labelledby="qf-n-5" />
+              <input class="qf-radio" type="radio" name="qf-paso" value="6" id="qf-r-6" aria-labelledby="qf-n-6" />
+              <div class="qf-tarjeta qf-figura"
+                ><div class="qf-figura-cabeza"
+                  ><h3 id="qf-figura-titulo" data-texto="que-es-faro.diagrama.titulo">El recorrido de tu texto</h3
+                  ><p data-texto="que-es-faro.diagrama.ayuda">Selecciona un paso para ver qué hace.</p></div
+                ><figure class="qf-dibujo" aria-describedby="qf-dibujo-descripcion"
+                  ><div class="qf-lienzo"
+                    ><p class="qf-rotulo qf-lienzo-rotulo" data-texto="que-es-faro.diagrama.marco"
+                      >Todo ocurre en tu navegador</p
+                    ><div class="qf-mapa"
+                      ><label class="qf-nodo qf-nodo--persona" for="qf-r-1" id="qf-n-1" data-paso="1"
+                        ><span class="qf-nodo-numero">1</span
+                        ><span data-texto="que-es-faro.paso.1.nombre">Relato de la persona</span></label
+                      ><span class="qf-linea qf-linea--a" aria-hidden="true"></span
+                      ><label class="qf-nodo qf-nodo--reglas" for="qf-r-2" id="qf-n-2" data-paso="2"
+                        ><span class="qf-nodo-numero">2</span
+                        ><span data-texto="que-es-faro.paso.2.nombre">Filtro de datos personales</span></label
+                      ><svg
+                        class="qf-abanico qf-abanico--sale qf-abanico--horizontal"
+                        viewBox="0 0 36 276"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        focusable="false"
+                        ><path d="M0 138C18 138 18 38 36 38" vector-effect="non-scaling-stroke" />
+                        <path d="M0 138H36" vector-effect="non-scaling-stroke" />
+                        <path d="M0 138C18 138 18 238 36 238" vector-effect="non-scaling-stroke" /></svg
+                      ><svg
+                        class="qf-abanico qf-abanico--sale qf-abanico--vertical"
+                        viewBox="0 0 300 44"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        focusable="false"
+                        ><path d="M150 0C150 26 48 16 48 44" vector-effect="non-scaling-stroke" />
+                        <path d="M150 0V44" vector-effect="non-scaling-stroke" />
+                        <path d="M150 0C150 26 252 16 252 44" vector-effect="non-scaling-stroke" /></svg
+                      ><label class="qf-nodo qf-nodo--reglas" for="qf-r-3a" id="qf-n-3a" data-paso="3a"
+                        ><span class="qf-nodo-numero">3a</span
+                        ><span data-texto="que-es-faro.paso.3a.nombre">Buscador de palabras</span></label
+                      ><label class="qf-nodo qf-nodo--ia" for="qf-r-3b" id="qf-n-3b" data-paso="3b"
+                        ><span class="qf-nodo-numero">3b</span
+                        ><span data-texto="que-es-faro.paso.3b.nombre">Vectores</span
+                        ><span class="qf-nodo-ia" data-texto="que-es-faro.diagrama.ia">IA</span></label
+                      ><label class="qf-nodo qf-nodo--ia" for="qf-r-3c" id="qf-n-3c" data-paso="3c"
+                        ><span class="qf-nodo-numero">3c</span
+                        ><span data-texto="que-es-faro.paso.3c.nombre">Clasificación</span
+                        ><span class="qf-nodo-ia" data-texto="que-es-faro.diagrama.ia">IA</span></label
+                      ><svg
+                        class="qf-abanico qf-abanico--entra qf-abanico--horizontal"
+                        viewBox="0 0 36 276"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        focusable="false"
+                        ><path d="M0 38C18 38 18 138 36 138" vector-effect="non-scaling-stroke" />
+                        <path d="M0 138H36" vector-effect="non-scaling-stroke" />
+                        <path d="M0 238C18 238 18 138 36 138" vector-effect="non-scaling-stroke" /></svg
+                      ><svg
+                        class="qf-abanico qf-abanico--entra qf-abanico--vertical"
+                        viewBox="0 0 300 72"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        focusable="false"
+                        ><path d="M48 0V28C48 56 150 46 150 72" vector-effect="non-scaling-stroke" />
+                        <path d="M150 0V72" vector-effect="non-scaling-stroke" />
+                        <path d="M252 0V28C252 56 150 46 150 72" vector-effect="non-scaling-stroke" /></svg
+                      ><p class="qf-rotulo qf-senales" data-texto="que-es-faro.diagrama.senales"
+                        >Tres señales en paralelo</p
+                      ><label class="qf-nodo qf-nodo--ia" for="qf-r-4" id="qf-n-4" data-paso="4"
+                        ><span class="qf-nodo-numero">4</span><span data-texto="que-es-faro.paso.4.nombre">Fusión</span
+                        ><span class="qf-nodo-ia" data-texto="que-es-faro.diagrama.ia">IA</span></label
+                      ><span class="qf-linea qf-linea--b" aria-hidden="true"></span
+                      ><label class="qf-nodo qf-nodo--ia" for="qf-r-5" id="qf-n-5" data-paso="5"
+                        ><span class="qf-nodo-numero">5</span
+                        ><span data-texto="que-es-faro.paso.5.nombre">Decisión: pregunta solo si hay duda</span
+                        ><span class="qf-nodo-ia" data-texto="que-es-faro.diagrama.ia">IA</span></label
+                      ><span class="qf-linea qf-linea--c" aria-hidden="true"></span
+                      ><label class="qf-nodo qf-nodo--persona" for="qf-r-6" id="qf-n-6" data-paso="6"
+                        ><span class="qf-nodo-numero">6</span
+                        ><span data-texto="que-es-faro.paso.6.nombre">La persona confirma o corrige</span></label
+                      ></div
+                    ></div
+                  ><p class="solo-lectores" id="qf-dibujo-descripcion" data-texto="que-es-faro.diagrama.descripcion"
+                    >Flujo en seis pasos. 1: relato de la persona. 2: filtro de datos personales. 3: tres señales
+                    analizan el texto en paralelo: buscador de palabras, vectores y clasificación. 4: la fusión combina
+                    las tres señales. 5: decisión, que pregunta solo si hay duda. 6: la persona confirma o corrige.</p
+                  ><ul class="qf-leyenda"
+                    ><li
+                      ><i class="qf-leyenda--persona"></i
+                      ><span data-texto="que-es-faro.leyenda.persona">La persona</span></li
+                    ><li><i class="qf-leyenda--ia"></i><span data-texto="que-es-faro.leyenda.ia">Pieza de IA</span></li
+                    ><li><i></i><span data-texto="que-es-faro.leyenda.reglas">Reglas y búsqueda, sin IA</span></li></ul
+                  ><figcaption data-texto="que-es-faro.diagrama.pie"
+                    >Del relato a la ocupación confirmada. Tres señales alimentan la fusión y la persona resuelve la
+                    propuesta final. Todo ocurre en su navegador.</figcaption
+                  ></figure
+                ><div class="qf-pasos" aria-hidden="true"
+                  ><span class="qf-ir" data-paso="1"
+                    ><span class="qf-ir-boton qf-ir-boton--anterior qf-ir-boton--apagado"
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+                      ><span data-texto="que-es-faro.diagrama.anterior">Paso anterior</span></span
+                    ><label class="qf-ir-boton qf-ir-boton--siguiente" for="qf-r-2"
+                      ><span data-texto="que-es-faro.diagrama.siguiente">Paso siguiente</span
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+                      ></label
+                    ></span
+                  ><span class="qf-ir" data-paso="2"
+                    ><label class="qf-ir-boton qf-ir-boton--anterior" for="qf-r-1"
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+                      ><span data-texto="que-es-faro.diagrama.anterior">Paso anterior</span></label
+                    ><label class="qf-ir-boton qf-ir-boton--siguiente" for="qf-r-3a"
+                      ><span data-texto="que-es-faro.diagrama.siguiente">Paso siguiente</span
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+                      ></label
+                    ></span
+                  ><span class="qf-ir" data-paso="3a"
+                    ><label class="qf-ir-boton qf-ir-boton--anterior" for="qf-r-2"
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+                      ><span data-texto="que-es-faro.diagrama.anterior">Paso anterior</span></label
+                    ><label class="qf-ir-boton qf-ir-boton--siguiente" for="qf-r-3b"
+                      ><span data-texto="que-es-faro.diagrama.siguiente">Paso siguiente</span
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+                      ></label
+                    ></span
+                  ><span class="qf-ir" data-paso="3b"
+                    ><label class="qf-ir-boton qf-ir-boton--anterior" for="qf-r-3a"
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+                      ><span data-texto="que-es-faro.diagrama.anterior">Paso anterior</span></label
+                    ><label class="qf-ir-boton qf-ir-boton--siguiente" for="qf-r-3c"
+                      ><span data-texto="que-es-faro.diagrama.siguiente">Paso siguiente</span
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+                      ></label
+                    ></span
+                  ><span class="qf-ir" data-paso="3c"
+                    ><label class="qf-ir-boton qf-ir-boton--anterior" for="qf-r-3b"
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+                      ><span data-texto="que-es-faro.diagrama.anterior">Paso anterior</span></label
+                    ><label class="qf-ir-boton qf-ir-boton--siguiente" for="qf-r-4"
+                      ><span data-texto="que-es-faro.diagrama.siguiente">Paso siguiente</span
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+                      ></label
+                    ></span
+                  ><span class="qf-ir" data-paso="4"
+                    ><label class="qf-ir-boton qf-ir-boton--anterior" for="qf-r-3c"
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+                      ><span data-texto="que-es-faro.diagrama.anterior">Paso anterior</span></label
+                    ><label class="qf-ir-boton qf-ir-boton--siguiente" for="qf-r-5"
+                      ><span data-texto="que-es-faro.diagrama.siguiente">Paso siguiente</span
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+                      ></label
+                    ></span
+                  ><span class="qf-ir" data-paso="5"
+                    ><label class="qf-ir-boton qf-ir-boton--anterior" for="qf-r-4"
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+                      ><span data-texto="que-es-faro.diagrama.anterior">Paso anterior</span></label
+                    ><label class="qf-ir-boton qf-ir-boton--siguiente" for="qf-r-6"
+                      ><span data-texto="que-es-faro.diagrama.siguiente">Paso siguiente</span
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+                      ></label
+                    ></span
+                  ><span class="qf-ir" data-paso="6"
+                    ><label class="qf-ir-boton qf-ir-boton--anterior" for="qf-r-5"
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+                      ><span data-texto="que-es-faro.diagrama.anterior">Paso anterior</span></label
+                    ><span class="qf-ir-boton qf-ir-boton--siguiente qf-ir-boton--apagado"
+                      ><span data-texto="que-es-faro.diagrama.siguiente">Paso siguiente</span
+                      ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                        ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+                      ></span
+                    ></span
+                  ><span class="qf-puntos"
+                    ><i data-paso="1"></i><i data-paso="2"></i><i data-paso="3a"></i><i data-paso="3b"></i
+                    ><i data-paso="3c"></i><i data-paso="4"></i><i data-paso="5"></i><i data-paso="6"></i></span
+                  ></div
+                ><div class="qf-panel"
+                  ><article class="qf-detalle" data-paso="1"
+                    ><header class="qf-detalle-cabeza"
+                      ><p class="qf-rotulo" data-texto="que-es-faro.diagrama.paso"
+                        >Paso <span>1</span> · <span data-texto="que-es-faro.leyenda.persona">La persona</span></p
+                      ><h4 data-texto="que-es-faro.paso.1.nombre">Relato de la persona</h4
+                      ><p class="qf-resumen" data-texto="que-es-faro.paso.1.resumen"
+                        >Es el punto de partida: lo que escribes para contar a qué te dedicas, con tus palabras.</p
+                      ></header
+                    ><div class="qf-detalle-cuerpo"
+                      ><p class="qf-texto" data-texto="que-es-faro.paso.1.como"
+                        >No hace falta el nombre oficial de tu puesto. Puedes escribir un oficio («soy recepcionista»),
+                        una tarea («atiendo las consultas de los clientes») o una mezcla de las dos cosas. Antes de
+                        empezar, Faro avisa de que es una IA y puede equivocarse, y recuerda que no hace falta escribir
+                        tu nombre ni el de tu empresa.</p
+                      ><dl class="qf-ficha"
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.recibe">Recibe</dt
+                          ><dd data-texto="que-es-faro.paso.1.recibe">Nada todavía: aquí empieza el recorrido.</dd></div
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.entrega">Entrega</dt
+                          ><dd data-texto="que-es-faro.paso.1.entrega">Tu texto, tal como lo has escrito.</dd></div
+                        ><div class="qf-idea"
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.idea">Idea clave</dt
+                          ><dd data-texto="que-es-faro.paso.1.idea"
+                            >Lo que se le da a un sistema de IA se llama entrada. De tu caso, Faro solo sabe lo que tú
+                            le cuentas.</dd
+                          ></div
+                        ></dl
+                      ></div
+                    ></article
+                  ><article class="qf-detalle" data-paso="2"
+                    ><header class="qf-detalle-cabeza"
+                      ><p class="qf-rotulo" data-texto="que-es-faro.diagrama.paso"
+                        >Paso <span>2</span> ·
+                        <span data-texto="que-es-faro.leyenda.reglas">Reglas y búsqueda, sin IA</span></p
+                      ><h4 data-texto="que-es-faro.paso.2.nombre">Filtro de datos personales</h4
+                      ><p class="qf-resumen" data-texto="que-es-faro.paso.2.resumen"
+                        >Retira del texto los datos personales que reconoce, antes de que ninguna otra pieza lo
+                        analice.</p
+                      ></header
+                    ><div class="qf-detalle-cuerpo"
+                      ><p class="qf-texto" data-texto="que-es-faro.paso.2.como"
+                        >Busca formas conocidas: correos, teléfonos, documentos de identidad, cuentas bancarias,
+                        direcciones, nombres de empresa y nombres de persona. Sustituye cada dato por una marca que dice
+                        qué era, y Faro te avisa de que lo ha hecho. Funciona con reglas y listas fijas, no con un
+                        modelo que aprende. Si el filtro no puede cargarse en tu dispositivo, el análisis se detiene: el
+                        texto no se procesa.</p
+                      ><dl class="qf-ficha"
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.recibe">Recibe</dt
+                          ><dd data-texto="que-es-faro.paso.2.recibe">Tu texto original.</dd></div
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.entrega">Entrega</dt
+                          ><dd data-texto="que-es-faro.paso.2.entrega"
+                            >El mismo texto, sin los datos personales reconocidos.</dd
+                          ></div
+                        ><div class="qf-idea"
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.idea">Idea clave</dt
+                          ><dd data-texto="que-es-faro.paso.2.idea"
+                            >Ningún filtro lo reconoce todo. La primera protección eres tú: no escribas tu nombre, el de
+                            tu empresa, datos de salud ni datos de otras personas.</dd
+                          ></div
+                        ></dl
+                      ></div
+                    ></article
+                  ><article class="qf-detalle" data-paso="3a"
+                    ><header class="qf-detalle-cabeza"
+                      ><p class="qf-rotulo" data-texto="que-es-faro.diagrama.paso"
+                        >Paso <span>3a</span> ·
+                        <span data-texto="que-es-faro.leyenda.reglas">Reglas y búsqueda, sin IA</span></p
+                      ><h4 data-texto="que-es-faro.paso.3a.nombre">Buscador de palabras</h4
+                      ><p class="qf-resumen" data-texto="que-es-faro.paso.3a.resumen"
+                        >Compara las palabras de tu texto con los nombres de las ocupaciones del catálogo. Es la primera
+                        de las tres señales.</p
+                      ></header
+                    ><div class="qf-detalle-cuerpo"
+                      ><p class="qf-texto" data-texto="que-es-faro.paso.3a.como"
+                        >Recorre los títulos, las variantes y las descripciones de las ocupaciones del catálogo ESCO, en
+                        castellano y en catalán, y puntúa las coincidencias. Da más peso a las palabras poco frecuentes,
+                        que distinguen mejor un oficio, y corrige faltas de ortografía. También separa el oficio del
+                        lugar de trabajo: en «enfermera en el hospital», la palabra «hospital» aporta poco por sí sola,
+                        porque aparece en muchos puestos sanitarios. A esta pieza se le llama también motor léxico.</p
+                      ><dl class="qf-ficha"
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.recibe">Recibe</dt
+                          ><dd data-texto="que-es-faro.diagrama.filtrado">El texto filtrado.</dd></div
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.entrega">Entrega</dt
+                          ><dd data-texto="que-es-faro.paso.3a.entrega"
+                            >Una lista de ocupaciones candidatas, con sus puntos de coincidencia.</dd
+                          ></div
+                        ><div class="qf-idea"
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.idea">Idea clave</dt
+                          ><dd data-texto="que-es-faro.paso.3a.idea"
+                            >Buscar palabras es rápido y fácil de explicar, pero solo acierta cuando usas las mismas
+                            palabras que el catálogo. Por eso Faro añade otras dos señales.</dd
+                          ></div
+                        ></dl
+                      ></div
+                    ></article
+                  ><article class="qf-detalle" data-paso="3b"
+                    ><header class="qf-detalle-cabeza"
+                      ><p class="qf-rotulo" data-texto="que-es-faro.diagrama.paso"
+                        >Paso <span>3b</span> · <span data-texto="que-es-faro.leyenda.ia">Pieza de IA</span></p
+                      ><h4 data-texto="que-es-faro.paso.3b.nombre">Vectores</h4
+                      ><p class="qf-resumen" data-texto="que-es-faro.paso.3b.resumen"
+                        >Encuentra tu ocupación por el significado, aunque no uses las palabras del catálogo. Es la
+                        segunda señal.</p
+                      ></header
+                    ><div class="qf-detalle-cuerpo"
+                      ><p class="qf-texto" data-texto="que-es-faro.paso.3b.como"
+                        >Convierte cada texto en una lista de números, llamada vector, de modo que dos textos de
+                        significado parecido quedan cerca. «Atiendo las consultas de los clientes» y «atención al
+                        cliente» comparten pocas palabras, pero sus vectores se parecen. Para construir esta pieza, Faro
+                        partió de un modelo abierto de Google DeepMind, lo ajustó con 13.831 ejemplos de lenguaje
+                        laboral y trasladó lo aprendido a una tabla de 22.078 palabras: el modelo ajustado ocupa 1.084
+                        MB y la tabla, 5,7 MB. Por eso cabe en un teléfono.</p
+                      ><dl class="qf-ficha"
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.recibe">Recibe</dt
+                          ><dd data-texto="que-es-faro.diagrama.filtrado">El texto filtrado.</dd></div
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.entrega">Entrega</dt
+                          ><dd data-texto="que-es-faro.paso.3b.entrega"
+                            >Las ocupaciones y los grupos de ocupaciones más parecidos por significado.</dd
+                          ></div
+                        ><div class="qf-idea"
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.idea">Idea clave</dt
+                          ><dd data-texto="que-es-faro.paso.3b.idea"
+                            >Un modelo es lo que una IA ha aprendido de sus ejemplos. Reducir un modelo grande a otro
+                            pequeño que conserva lo esencial se llama destilación.</dd
+                          ></div
+                        ></dl
+                      ></div
+                    ></article
+                  ><article class="qf-detalle" data-paso="3c"
+                    ><header class="qf-detalle-cabeza"
+                      ><p class="qf-rotulo" data-texto="que-es-faro.diagrama.paso"
+                        >Paso <span>3c</span> · <span data-texto="que-es-faro.leyenda.ia">Pieza de IA</span></p
+                      ><h4 data-texto="que-es-faro.paso.3c.nombre">Clasificación</h4
+                      ><p class="qf-resumen" data-texto="que-es-faro.paso.3c.resumen"
+                        >Reconoce las expresiones propias de cada grupo de ocupaciones. Es la tercera señal.</p
+                      ></header
+                    ><div class="qf-detalle-cuerpo"
+                      ><p class="qf-texto" data-texto="que-es-faro.paso.3c.como"
+                        >Calcula, para cada grupo de ocupaciones, la probabilidad de que tu texto pertenezca a él. Es un
+                        modelo estadístico clásico, una regresión logística, que Faro entrenó con 27.258 frases de
+                        ejemplo de 426 grupos. No mira solo palabras enteras: también analiza fragmentos de dos a cinco
+                        letras. Así, «enfermera», «enfermero» y «enfermería» comparten casi toda la señal, aunque cambie
+                        la terminación.</p
+                      ><dl class="qf-ficha"
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.recibe">Recibe</dt
+                          ><dd data-texto="que-es-faro.diagrama.filtrado">El texto filtrado.</dd></div
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.entrega">Entrega</dt
+                          ><dd data-texto="que-es-faro.paso.3c.entrega"
+                            >Los grupos de ocupaciones más probables, cada uno con su probabilidad.</dd
+                          ></div
+                        ><div class="qf-idea"
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.idea">Idea clave</dt
+                          ><dd data-texto="que-es-faro.paso.3c.idea"
+                            >Clasificar es una de las tareas más habituales de la IA. El filtro de spam del correo
+                            decide entre dos grupos; este clasificador, entre 426.</dd
+                          ></div
+                        ></dl
+                      ></div
+                    ></article
+                  ><article class="qf-detalle" data-paso="4"
+                    ><header class="qf-detalle-cabeza"
+                      ><p class="qf-rotulo" data-texto="que-es-faro.diagrama.paso"
+                        >Paso <span>4</span> · <span data-texto="que-es-faro.leyenda.ia">Pieza de IA</span></p
+                      ><h4 data-texto="que-es-faro.paso.4.nombre">Fusión</h4
+                      ><p class="qf-resumen" data-texto="que-es-faro.paso.4.resumen"
+                        >Combina las tres señales en una sola lista ordenada de candidatas, cada una con su
+                        probabilidad.</p
+                      ></header
+                    ><div class="qf-detalle-cuerpo"
+                      ><p class="qf-texto" data-texto="que-es-faro.paso.4.como"
+                        >Cada señal acierta en casos distintos: el buscador, cuando nombras tu puesto; los vectores,
+                        cuando lo describes; el clasificador, cuando usas expresiones características. La fusión es otro
+                        modelo estadístico, que da a cada señal el peso que le corresponde según cuánto acierta. Tiene
+                        en cuenta la longitud del texto y el idioma: no pesa igual un nombre de oficio exacto que un
+                        relato que solo dice «técnico». Si una señal todavía se está descargando, utiliza una versión
+                        preparada para trabajar sin ella.</p
+                      ><dl class="qf-ficha"
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.recibe">Recibe</dt
+                          ><dd data-texto="que-es-faro.paso.4.recibe"
+                            >Las tres señales: buscador de palabras, vectores y clasificación.</dd
+                          ></div
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.entrega">Entrega</dt
+                          ><dd data-texto="que-es-faro.paso.4.entrega"
+                            >Una lista ordenada de candidatas, con la probabilidad de cada una.</dd
+                          ></div
+                        ><div class="qf-idea"
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.idea">Idea clave</dt
+                          ><dd data-texto="que-es-faro.paso.4.idea"
+                            >Una probabilidad no es una certeza: expresa cuánta confianza merece cada opción. Faro la
+                            usa para saber cuándo debe preguntar.</dd
+                          ></div
+                        ></dl
+                      ></div
+                    ></article
+                  ><article class="qf-detalle" data-paso="5"
+                    ><header class="qf-detalle-cabeza"
+                      ><p class="qf-rotulo" data-texto="que-es-faro.diagrama.paso"
+                        >Paso <span>5</span> · <span data-texto="que-es-faro.leyenda.ia">Pieza de IA</span></p
+                      ><h4 data-texto="que-es-faro.paso.5.nombre">Decisión: pregunta solo si hay duda</h4
+                      ><p class="qf-resumen" data-texto="que-es-faro.paso.5.resumen"
+                        >Determina si la propuesta es clara o si hace falta preguntarte algo.</p
+                      ></header
+                    ><div class="qf-detalle-cuerpo"
+                      ><p class="qf-texto" data-texto="que-es-faro.paso.5.como"
+                        >Cuando dos o tres ocupaciones son igual de probables, proponer la primera sería adivinar. Esta
+                        pieza elige la pregunta que más dudas puede resolver y, con tu respuesta, vuelve a calcular las
+                        probabilidades. Es el razonamiento bayesiano: la forma matemática de revisar una estimación
+                        cuando llega información nueva. Admite que te equivoques al responder, y «No lo sé» deja las
+                        probabilidades como estaban. Se detiene cuando una opción supera el umbral de confianza, al
+                        llegar al máximo de preguntas o cuando no queda nada útil que preguntar.</p
+                      ><dl class="qf-ficha"
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.recibe">Recibe</dt
+                          ><dd data-texto="que-es-faro.paso.5.recibe"
+                            >La lista de candidatas con sus probabilidades y tus respuestas.</dd
+                          ></div
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.entrega">Entrega</dt
+                          ><dd data-texto="que-es-faro.paso.5.entrega"
+                            >Una propuesta de ocupación o una pregunta con respuestas cerradas.</dd
+                          ></div
+                        ><div class="qf-idea"
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.idea">Idea clave</dt
+                          ><dd data-texto="que-es-faro.paso.5.idea"
+                            >No toda la IA es una red neuronal. Esta pieza es un cálculo de probabilidades en el que
+                            cada pregunta y cada conclusión se pueden explicar.</dd
+                          ></div
+                        ></dl
+                      ></div
+                    ></article
+                  ><article class="qf-detalle" data-paso="6"
+                    ><header class="qf-detalle-cabeza"
+                      ><p class="qf-rotulo" data-texto="que-es-faro.diagrama.paso"
+                        >Paso <span>6</span> · <span data-texto="que-es-faro.leyenda.persona">La persona</span></p
+                      ><h4 data-texto="que-es-faro.paso.6.nombre">La persona confirma o corrige</h4
+                      ><p class="qf-resumen" data-texto="que-es-faro.paso.6.resumen"
+                        >La última palabra es tuya: confirmas la ocupación propuesta o la corriges.</p
+                      ></header
+                    ><div class="qf-detalle-cuerpo"
+                      ><p class="qf-texto" data-texto="que-es-faro.paso.6.como"
+                        >Faro nunca da por buena una ocupación sin tu confirmación. Si la propuesta no encaja, puedes
+                        rechazarla o buscar tu ocupación a mano. Con la ocupación confirmada, Faro te muestra sus tareas
+                        de referencia y continúa el recorrido: tus tareas, tu informe y tu hoja de ruta de formación.</p
+                      ><dl class="qf-ficha"
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.recibe">Recibe</dt
+                          ><dd data-texto="que-es-faro.paso.6.recibe">La propuesta de Faro.</dd></div
+                        ><div
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.entrega">Entrega</dt
+                          ><dd data-texto="que-es-faro.paso.6.entrega">La ocupación que tú has confirmado.</dd></div
+                        ><div class="qf-idea"
+                          ><dt class="qf-rotulo qf-rotulo--junto" data-texto="que-es-faro.diagrama.idea">Idea clave</dt
+                          ><dd data-texto="que-es-faro.paso.6.idea"
+                            >A esto se le llama supervisión humana: una persona revisa lo que propone la IA, puede
+                            corregirlo y decide.</dd
+                          ></div
+                        ></dl
+                      ></div
+                    ></article
+                  ></div
+                ></div
+              ></div
+            >
+            <p class="qf-nota qf-ancho" data-texto="que-es-faro.funciona.despues"
+              >Con la ocupación confirmada, el resto del recorrido se calcula también en tu dispositivo: Faro muestra
+              las tareas de referencia, compone el informe con las que marcas y selecciona la formación según tus
+              preferencias.</p
+            >
+            <div class="qf-ancho" id="resultados"
+              ><span id="estado"></span><span id="t-estado"></span
+              ><h3 data-texto="que-es-faro.enlace.informe">Cómo leer el informe</h3
+              ><p data-texto="que-es-faro.nuevo.resultados"
+                >Recibirás un informe sobre tus tareas y el contexto de tu ocupación, que puedes leer o guardar en PDF.
+                También puedes preparar una hoja de ruta con formación, según tus preferencias y la oferta
+                disponible.</p
+              >
+              <div class="qf-rejilla qf-rejilla--3"
+                ><article class="qf-tarjeta"
+                  ><h4 data-texto="que-es-faro.recorrido.2.titulo">Tus tareas</h4
+                  ><p class="qf-texto" data-texto="que-es-faro.informe.tareas"
+                    >Cada tarea lleva su exposición a la IA generativa: hasta qué punto la IA podría hacerla o cambiar
+                    la forma de hacerla. Que una tarea esté expuesta no significa que vaya a desaparecer.</p
+                  ></article
+                ><article class="qf-tarjeta"
+                  ><h4 data-texto="que-es-faro.informe.datos.titulo">Datos y estimaciones</h4
+                  ><p class="qf-texto" data-texto="que-es-faro.nuevo.fuentes"
+                    >Faro combina tus respuestas con clasificaciones y datos publicados por organismos como la OIT, la
+                    Comisión Europea y fuentes de empleo y formación. El informe distingue datos publicados y
+                    estimaciones e identifica sus fuentes.</p
+                  ></article
+                ><article class="qf-tarjeta"
+                  ><h4 data-texto="que-es-faro.informe.contexto.titulo">Tu contexto</h4
+                  ><p class="qf-texto" data-texto="que-es-faro.informe.contexto"
+                    >El informe sitúa tu ocupación en el mercado de trabajo de Cataluña, con la fuente y la fecha de
+                    cada dato. Las cifras de un grupo no describen por sí solas a una persona.</p
+                  ></article
+                ></div
+              ></div
+            ></section
+          ><nav
+            class="etapas-controles"
+            aria-label="Cambiar de etapa"
+            data-texto-aria-label="comun.etapas.controles"
+            data-etapas-controles
+            hidden
+            ><a class="etapas-siguiente" href="#conectividad"
+              ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
+                >Siguiente · <span>2</span> de <span>4</span></span
+              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.7">Conectividad</span
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+              ></a
+            ></nav
+          ></div
+        >
+        <div class="etapa" id="conectividad" data-etapa
+          ><section class="bloque" aria-labelledby="t-conectividad"
+            ><h2 id="t-conectividad" data-texto="que-es-faro.nuevo.conectividad">Conectividad</h2
+            ><p data-texto="que-es-faro.nuevo.conectar"
+              >Cuando el servicio esté activo y sea accesible para tu asistente, puedes conectar Faro para consultar
+              datos públicos sobre ocupaciones, formación y empleo. La disponibilidad depende de tu cuenta y de la
+              configuración del servicio.</p
+            >
+            <p id="mcp-estado" role="status" aria-live="polite" data-texto="conectividad.mcp.sin-comprobar"
+              >El estado aún no se ha comprobado.</p
+            >
+            <div id="mcp-direccion-bloque"
+              ><label for="mcp-direccion" data-texto="conectividad.asistente.direccion"
+                >Dirección de Faro para tu asistente</label
+              ><input
+                id="mcp-direccion"
+                class="conectividad-direccion"
+                type="text"
+                readonly
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="mcp-estado"
+              /><button
+                id="mcp-copiar"
+                class="boton boton-secundario"
+                type="button"
+                data-texto="conectividad.copiar"
+                disabled
+                >Copiar dirección</button
+              ></div
+            >
+            <p id="mcp-copia-estado" role="status" aria-live="polite"></p>
+            <button
+              id="mcp-repetir"
+              class="boton boton-secundario"
+              type="button"
+              data-texto="conectividad.repetir"
+              disabled
+              >Volver a comprobar</button
+            >
+            <h3>ChatGPT</h3
+            ><p data-texto="que-es-faro.nuevo.chatgpt"
+              >En ChatGPT en la web, abre Plugins, pulsa + y elige añadir un servidor MCP personalizado. Ponle un
+              nombre, pega la dirección y revisa la conexión.</p
+            ><h3>Claude</h3
+            ><p data-texto="que-es-faro.nuevo.claude"
+              >En Claude, abre Personalizar y Conectores. Añade un conector personalizado, ponle un nombre, pega la
+              dirección y revisa la conexión.</p
+            ><p data-texto="que-es-faro.nuevo.uso"
+              >En una conversación, selecciona el conector y pide la información que necesitas. Si el servicio está
+              apagado o no se puede comprobar, inténtalo más tarde.</p
+            >
+            <p data-texto="que-es-faro.nuevo.proveedor"
+              >Consulta los pasos oficiales de
+              <a
+                href="https://developers.openai.com/api/docs/guides/custom-mcp-server"
+                target="_blank"
+                rel="noopener noreferrer"
+                >ChatGPT</a
+              >
+              y
+              <a
+                href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Claude</a
+              >; las opciones pueden cambiar según la cuenta.</p
+            >
+            <p class="nota" data-texto="conectividad.privacidad"
+              >Faro devuelve datos públicos. No guarda el contenido ni los argumentos de las consultas. Registra la
+              herramienta utilizada y un recuento diario, junto al nombre que declare el asistente; ese nombre no es una
+              identidad verificada.</p
+            >
+            <p><a href="conectividad.html" data-texto="conectividad.ver-estado">Comprueba la conectividad</a></p
+            ><noscript
+              ><p data-texto="conectividad.sin-script"
+                >Activa JavaScript para comprobar el estado actual. Esta página no deduce si un servicio está
+                apagado.</p
+              ></noscript
+            ></section
+          ><nav
+            class="etapas-controles"
+            aria-label="Cambiar de etapa"
+            data-texto-aria-label="comun.etapas.controles"
+            data-etapas-controles
+            hidden
+            ><a class="etapas-siguiente" href="#fuentes"
+              ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
+                >Siguiente · <span>3</span> de <span>4</span></span
+              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.8">Los datos</span
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+              ></a
+            ><a class="etapas-anterior" href="#como-funciona"
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+              ><span class="solo-lectores" data-texto="comun.etapas.anterior">Anterior</span
+              ><span data-texto="que-es-faro.etapa.4">Cómo funciona</span></a
+            ></nav
+          ></div
+        >
+        <div class="etapa" id="fuentes" data-etapa
+          ><section class="bloque" aria-labelledby="t-fuentes"
+            ><h2 id="t-fuentes" data-texto="que-es-faro.datos.titulo">De dónde salen los datos</h2>
+            <p class="definicion" data-texto="que-es-faro.datos.idea"
+              >De clasificaciones y estadísticas publicadas. Cada dato conserva su fuente y su fecha.</p
+            >
+            <div class="qf-rejilla qf-rejilla--3 qf-ancho"
+              ><div class="qf-tarjeta qf-cifra"
+                ><strong>3.039</strong
+                ><p class="qf-cifra-nombre" data-texto="que-es-faro.datos.ocupaciones"
+                  >ocupaciones del catálogo europeo ESCO</p
+                ><p class="qf-pie" data-texto="que-es-faro.datos.fuente.ce">Fuente: Comisión Europea</p></div
+              ><div class="qf-tarjeta qf-cifra"
+                ><strong>3.264</strong
+                ><p class="qf-cifra-nombre" data-texto="que-es-faro.datos.tareas"
+                  >tareas con su exposición a la IA generativa</p
+                ><p class="qf-pie" data-texto="que-es-faro.datos.fuente.oit">Fuente: OIT</p></div
+              ><div class="qf-tarjeta qf-cifra"
+                ><strong>436</strong
+                ><p class="qf-cifra-nombre" data-texto="que-es-faro.datos.grupos"
+                  >grupos de ocupaciones con tareas de referencia</p
+                ><p class="qf-pie" data-texto="que-es-faro.datos.fuente.oit">Fuente: OIT</p></div
+              ></div
+            >
+            <div class="qf-tarjeta qf-ancho"
+              ><table class="qf-fuentes"
+                ><caption data-texto="que-es-faro.datos.tabla"
+                  >Las fuentes que más pesan en el informe y en la hoja de ruta</caption
+                ><thead
+                  ><tr
+                    ><th scope="col" data-texto="creditos.campo.fuente">Fuente</th
+                    ><th scope="col" data-texto="que-es-faro.datos.aporta">Qué aporta</th></tr
+                  ></thead
+                ><tbody
+                  ><tr
+                    ><th scope="row" data-texto="que-es-faro.datos.ce.fuente">Comisión Europea</th
+                    ><td data-texto="que-es-faro.datos.ce.aporta"
+                      >El catálogo ESCO: ocupaciones, denominaciones y competencias.</td
+                    ></tr
+                  ><tr
+                    ><th scope="row" data-texto="que-es-faro.datos.oit.fuente">OIT</th
+                    ><td data-texto="que-es-faro.datos.oit.aporta"
+                      >La clasificación internacional de ocupaciones y la exposición de las tareas a la IA
+                      generativa.</td
+                    ></tr
+                  ><tr
+                    ><th scope="row" data-texto="que-es-faro.datos.estadistica.fuente"
+                      >INE, Idescat y Observatori del Treball</th
+                    ><td data-texto="que-es-faro.datos.estadistica.aporta"
+                      >Personas ocupadas, salarios, contratación y uso de la IA generativa.</td
+                    ></tr
+                  ><tr
+                    ><th scope="row" data-texto="que-es-faro.datos.cambra.fuente">Cambra de Comerç de Barcelona</th
+                    ><td data-texto="que-es-faro.datos.cambra.aporta"
+                      >La exposición a la IA por ocupación en Cataluña.</td
+                    ></tr
+                  ><tr
+                    ><th scope="row" data-texto="que-es-faro.datos.formacion.fuente"
+                      >SEPE, SOC y Consorci per a la Formació Contínua de Catalunya</th
+                    ><td data-texto="que-es-faro.datos.formacion.aporta"
+                      >Formación oficial, especialidades formativas y certificados de profesionalidad.</td
+                    ></tr
+                  ></tbody
+                ></table
+              ></div
+            >
+            <p class="qf-nota qf-ancho" data-texto="que-es-faro.datos.nota"
+              >El informe distingue los datos publicados, las estimaciones de Faro y lo que aportas tú. Las traducciones
+              de las tareas de la OIT son elaboración de Faro y no son traducciones oficiales. Las referencias completas
+              y las licencias están en <a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a>.</p
+            ></section
+          ><section class="bloque referencias">
+            <details class="desplegable" id="referencias-desplegable">
+              <summary class="desplegable-resumen"
+                ><h2 id="t-referencias" data-texto="comun.referencias">Referencias</h2></summary
+              >
+              <div class="desplegable-cuerpo">
+                <ol>
+                  <li id="ref-1" data-texto="que-es-faro.referencia.1"
+                    >OIT, Clasificación Internacional Uniforme de Ocupaciones (CIUO-08), con sus títulos en castellano
+                    del INE.</li
+                  >
+                  <li id="ref-2" data-texto="que-es-faro.referencia.2"
+                    >Comisión Europea.
+                    <em lang="en">ESCO: European Skills, Competences, Qualifications and Occupations</em>.</li
+                  >
+                  <li id="ref-3" data-texto="que-es-faro.referencia.3"
+                    >OIT, índice de exposición a la IA generativa por tareas (2025). Referencias completas en
+                    <a href="creditos.html#f-oit" data-texto="comun.pie.creditos">Créditos</a>.</li
+                  >
+                  <li id="ref-4" data-texto="que-es-faro.referencia.4"
+                    >INE, Censo de Población 2021; Idescat; Observatori del Treball (Generalitat de Catalunya);
+                    Observatori Dona, Empresa i Economia y Cambra de Comerç de Barcelona (2026).</li
+                  >
+                  <li id="ref-5" data-texto="que-es-faro.referencia.5"
+                    >SEPE; Servei Públic d'Ocupació de Catalunya; Consorci per a la Formació Contínua; Agència
+                    FP.CAT.</li
+                  >
+                </ol>
+              </div>
+            </details>
+          </section><nav
+            class="etapas-controles"
+            aria-label="Cambiar de etapa"
+            data-texto-aria-label="comun.etapas.controles"
+            data-etapas-controles
+            hidden
+            ><a class="etapas-siguiente" href="#palabras-clave"
+              ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
+                >Siguiente · <span>4</span> de <span>4</span></span
+              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.9">Palabras clave</span
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+              ></a
+            ><a class="etapas-anterior" href="#conectividad"
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+              ><span class="solo-lectores" data-texto="comun.etapas.anterior">Anterior</span
+              ><span data-texto="que-es-faro.etapa.7">Conectividad</span></a
+            ></nav
+          ></div
+        >
+        <div class="etapa" id="palabras-clave" data-etapa
+          ><section class="bloque" aria-labelledby="t-palabras-clave"
+            ><h2 id="t-palabras-clave" data-texto="que-es-faro.etapa.9">Palabras clave</h2>
+            <p class="definicion" data-texto="que-es-faro.glosario.idea"
+              >Doce palabras de esta página, explicadas en una frase.</p
+            >
+            <dl class="qf-rejilla qf-rejilla--4 qf-glosario qf-ancho"
+              ><div class="qf-tarjeta" id="g-ocupacion"
+                ><dt data-texto="que-es-faro.glosario.ocupacion">Ocupación</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.ocupacion.definicion"
+                    >Un tipo de trabajo, con nombre y descripción, dentro de un catálogo oficial. Faro usa el catálogo
+                    europeo ESCO.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.ocupacion.ejemplo"
+                    >Ejemplo: «recepcionista» es una ocupación; tu puesto concreto en tu empresa, no.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde.paso"
+                    >Se explica en: <a href="#diagrama" data-texto="que-es-faro.etapa.4">Cómo funciona</a>, paso
+                    <span>6</span></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-tarea"
+                ><dt data-texto="que-es-faro.glosario.tarea">Tarea</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.tarea.definicion"
+                    >Cada una de las actividades concretas que componen un trabajo. La IA generativa actúa sobre tareas,
+                    más que sobre profesiones enteras.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.tarea.ejemplo"
+                    >Ejemplo: en recepción, dar citas y recibir a quien llega son tareas distintas.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde"
+                    >Se explica en:
+                    <a href="que-es-faro.html#que-es" data-texto="que-es-faro.etapa.1">Qué es Faro</a></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-exposicion"
+                ><dt data-texto="que-es-faro.glosario.exposicion">Exposición</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.exposicion.definicion"
+                    >Medida de hasta qué punto la IA generativa podría hacer una tarea o cambiar la forma de hacerla. No
+                    indica que la tarea vaya a desaparecer.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.exposicion.ejemplo"
+                    >Ejemplo: en el índice de la OIT, dar citas tiene más exposición que recibir a quien llega.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde"
+                    >Se explica en:
+                    <a href="que-es-faro.html#que-hace-la-ia" data-texto="que-es-faro.etapa.5">Qué hace la IA</a></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-modelo"
+                ><dt data-texto="entender-ia.glosario.modelo.termino">Modelo</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="entender-ia.glosario.modelo.definicion"
+                    >Lo que la IA ha aprendido en el entrenamiento y usa después para responder.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.modelo.ejemplo"
+                    >Ejemplo: la tabla de vectores y el clasificador de Faro son modelos.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde.paso"
+                    >Se explica en: <a href="#diagrama" data-texto="que-es-faro.etapa.4">Cómo funciona</a>, paso
+                    <span>3b</span></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-entrenamiento"
+                ><dt data-texto="entender-ia.glosario.entrenamiento.termino">Entrenamiento</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="entender-ia.glosario.entrenamiento.definicion"
+                    >La fase en la que la IA mira muchísimos ejemplos y aprende lo que se repite en ellos.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.entrenamiento.ejemplo"
+                    >Ejemplo: el clasificador de Faro se entrenó con 27.258 frases de ejemplo.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde.paso"
+                    >Se explica en: <a href="#diagrama" data-texto="que-es-faro.etapa.4">Cómo funciona</a>, paso
+                    <span>3c</span></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-vector"
+                ><dt data-texto="que-es-faro.glosario.vector">Vector</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.vector.definicion"
+                    >Lista de números que representa el significado de un texto. Dos textos de significado parecido
+                    tienen vectores cercanos.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.vector.ejemplo"
+                    >Ejemplo: «atención al cliente» y «atiendo las consultas de los clientes» quedan cerca.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde.paso"
+                    >Se explica en: <a href="#diagrama" data-texto="que-es-faro.etapa.4">Cómo funciona</a>, paso
+                    <span>3b</span></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-clasificador"
+                ><dt data-texto="que-es-faro.glosario.clasificador">Clasificador</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.clasificador.definicion"
+                    >Modelo que asigna un texto a un grupo entre varios posibles y calcula la probabilidad de cada
+                    uno.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.clasificador.ejemplo"
+                    >Ejemplo: el filtro de spam del correo es un clasificador con dos grupos.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde.paso"
+                    >Se explica en: <a href="#diagrama" data-texto="que-es-faro.etapa.4">Cómo funciona</a>, paso
+                    <span>3c</span></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-probabilidad"
+                ><dt data-texto="que-es-faro.glosario.probabilidad">Probabilidad</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.probabilidad.definicion"
+                    >Número que expresa cuánta confianza merece una opción, del 0 % al 100 %. No es una certeza.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.probabilidad.ejemplo"
+                    >Ejemplo: si dos ocupaciones tienen probabilidades parecidas, Faro pregunta antes de proponer.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde.paso"
+                    >Se explica en: <a href="#diagrama" data-texto="que-es-faro.etapa.4">Cómo funciona</a>, paso
+                    <span>4</span></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-fusion"
+                ><dt data-texto="que-es-faro.paso.4.nombre">Fusión</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.fusion.definicion"
+                    >Combinación de varias señales en un único resultado, dando a cada una el peso que le
+                    corresponde.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.fusion.ejemplo"
+                    >Ejemplo: Faro combina el buscador de palabras, los vectores y la clasificación.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde.paso"
+                    >Se explica en: <a href="#diagrama" data-texto="que-es-faro.etapa.4">Cómo funciona</a>, paso
+                    <span>4</span></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-bayesiano"
+                ><dt data-texto="que-es-faro.glosario.bayesiano">Razonamiento bayesiano</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.bayesiano.definicion"
+                    >Forma matemática de revisar una estimación cuando llega información nueva.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.bayesiano.ejemplo"
+                    >Ejemplo: cada respuesta tuya cambia las probabilidades de las ocupaciones candidatas.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde.paso"
+                    >Se explica en: <a href="#diagrama" data-texto="que-es-faro.etapa.4">Cómo funciona</a>, paso
+                    <span>5</span></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-determinista"
+                ><dt data-texto="que-es-faro.glosario.determinista">Determinista</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.determinista.definicion"
+                    >Que da siempre el mismo resultado ante la misma entrada. Un asistente que escribe, en cambio, puede
+                    dar respuestas distintas a la misma pregunta.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.determinista.ejemplo"
+                    >Ejemplo: con el mismo texto y los mismos datos, Faro llega a la misma propuesta.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde"
+                    >Se explica en:
+                    <a href="que-es-faro.html#que-hace-la-ia" data-texto="que-es-faro.etapa.5">Qué hace la IA</a></p
+                  ></dd
+                ></div
+              ><div class="qf-tarjeta" id="g-supervision"
+                ><dt data-texto="entender-ia.glosario.supervision.termino">Supervisión humana</dt
+                ><dd
+                  ><p class="qf-texto" data-texto="que-es-faro.glosario.supervision.definicion"
+                    >Que una persona vigile lo que hace la IA, pueda corregirlo y tenga la última palabra.</p
+                  ><p class="qf-ejemplo" data-texto="que-es-faro.glosario.supervision.ejemplo"
+                    >Ejemplo: en Faro, la ocupación solo queda confirmada cuando tú la aceptas.</p
+                  ><p class="qf-pie" data-texto="que-es-faro.glosario.donde.paso"
+                    >Se explica en: <a href="#diagrama" data-texto="que-es-faro.etapa.4">Cómo funciona</a>, paso
+                    <span>6</span></p
+                  ></dd
+                ></div
+              ></dl
+            ></section
+          ><nav
+            class="etapas-controles"
+            aria-label="Cambiar de etapa"
+            data-texto-aria-label="comun.etapas.controles"
+            data-etapas-controles
+            hidden
+            ><a class="etapas-anterior" href="#fuentes"
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+              ><span class="solo-lectores" data-texto="comun.etapas.anterior">Anterior</span
+              ><span data-texto="que-es-faro.etapa.8">Los datos</span></a
+            ></nav
+          ></div
+        >
+      </div>
+    </main>
+
+    <footer class="pie">
+      <div class="pie-fila"
+        ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
+          ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
+          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Privacidad</a
+          ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Faro. Todos los derechos reservados.</p></div
+      >
+    </footer>
+  </body>
+</html>

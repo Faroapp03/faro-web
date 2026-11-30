@@ -59,6 +59,20 @@
   fill: var(--dato-pista);
 }
 
+.dg-svg rect:is(.pista, .barra),
+.dg-muestra rect {
+  rx: 5px;
+  ry: 5px;
+}
+
+.dg-svg.dg-ta-barra {
+  height: 0.62rem;
+}
+
+.dg-ta-barra rect {
+  height: 100%;
+}
+
 /* Barras, puntos y cuadrados: el color del territorio */
 .dg-svg .barra.c-cat,
 .dg-svg .punto.c-cat {

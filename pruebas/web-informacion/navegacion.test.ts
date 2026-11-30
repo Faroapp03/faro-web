@@ -12,7 +12,7 @@ const leer = (archivo: string) => conRutasRelativas(archivo, readFileSync(new UR
 const PAGINAS = readdirSync(WEB).filter((archivo) => archivo.endsWith('.html'));
 const etiquetas = (html: string) => aperturas(etiquetasDe(sinComentariosHtml(html)));
 
-test('el menú empieza por «Inicio»: sin el título «Explorar Faro», con «Comprobar Faro» solo en el pie', () => {
+test('el menú empieza por «Inicio»: sin el título «Explorar Faro» ni «Comprobar Faro», que sigue en el recorrido', () => {
   for (const pagina of PAGINAS) {
     const html = leer(pagina);
     const menu = /<nav id="menu"[^>]*>[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
@@ -23,12 +23,9 @@ test('el menú empieza por «Inicio»: sin el título «Explorar Faro», con «C
     );
     assert.doesNotMatch(menu, /aria-labelledby|menu-titulo|comun\.menu\.titulo|doctor\.html|fix-doc/, pagina);
     assert.match(menu, /^<nav[^>]*>\s*<ul class="menu-lista">\s*<li\s*><a href="inicio\.html"/, pagina);
-    assert.match(
-      html,
-      /<a class="pie-doctor" href="doctor\.html"/,
-      `${pagina}: el pie sigue llevando a Comprobar Faro`,
-    );
   }
+  // Comprobar Faro ya no va en el pie: se llega desde los enlaces del recorrido.
+  assert.match(leer('recorrido.html'), /<a href="doctor\.html" data-texto="comun\.pie\.doctor">/);
   for (const diccionario of [es, ca]) {
     assert.ok(!Object.hasOwn(diccionario, 'comun.menu.titulo') && !Object.hasOwn(diccionario, 'comun.seccion.fix-doc'));
     assert.ok(diccionario['comun.menu.nombre']);
@@ -75,9 +72,10 @@ test('Inicio conserva sus accesos sin buscador y los informes enlazan a sus resu
   assert.match(inicio, /<a href="recorrido\.html"/);
   assert.match(leer('que-es-faro.html'), /id="como-funciona"/);
   assert.doesNotMatch(inicio, /buscador-(?:franja|boton|secciones)|id="buscador"/);
-  // El enlace al informe lleva a cómo leerlo (pestaña «Qué obtienes»).
+  // El enlace al informe lleva a cómo leerlo, en «Faro por dentro».
+  assert.match(leer('faro-por-dentro.html'), /\sid="resultados"/);
   for (const pagina of ['recorrido.html', 'informe-ejemplo.html']) {
-    assert.match(leer(pagina), /<a href="que-es-faro\.html#resultados" data-texto="que-es-faro\.enlace\.informe">/);
-    assert.doesNotMatch(leer(pagina), /que-es-faro\.html#estado|como-funciona\.estado/);
+    assert.match(leer(pagina), /<a href="faro-por-dentro\.html#resultados" data-texto="que-es-faro\.enlace\.informe">/);
+    assert.doesNotMatch(leer(pagina), /que-es-faro\.html#(?:estado|resultados)|como-funciona\.estado/);
   }
 });

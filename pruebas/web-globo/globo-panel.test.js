@@ -3,9 +3,10 @@
 // selector sigue el patrón combobox de WAI-ARIA 1.2 (la lista muestra siempre todos los países; al escribir se coloca en
 // la primera coincidencia y la señala; flechas, Intro y Escape; la opción activa por aria-activedescendant, sin mover
 // el foco, y el país elegido con aria-selected); la ficha
-// empieza por «La IA en {país}» con frases «De cada 100…», sin pie de fuente ni enlaces (están en créditos), la
-// estructura separa la primera tarjeta de las demás, con el empleo después, a la vista; con el archivo publicado, solo
-// salen los países con algún dato oficial de la IA (uso medido o exposición calculada, con su cifra o sus cotas);
+// empieza por «La IA en {país}» con frases «De cada 100…» y la fuente con su tabla, sin enlaces (están en
+// créditos); junto al globo va la cabecera y debajo, las tarjetas de la IA y después el empleo, a la vista; con el
+// archivo publicado, solo salen los países con algún dato oficial de la IA (uso medido o exposición calculada, con su
+// cifra o sus cotas);
 // Escape en la ficha devuelve el foco a lo que eligió el país; Ctrl o Cmd con + o − no se tocan (son el zoom del
 // navegador); sin WebGL o sin las fronteras, el selector y la ficha siguen y la página lo dice. Estas pruebas no
 // comprueban el dibujo en WebGL ni la maquetación. Las cifras esperadas («20,3 %») dependen de los datos de formato
@@ -437,21 +438,20 @@ test('la ficha empieza por «La IA en…», con frases «De cada 100…», su ci
     unico(primero, 'dg-clave-texto').textContent,
     'De cada 100 empresas con 10 o más trabajadores, 20 usan IA (2025).',
   );
-  assert.equal(unico(primero, 'dg-clave-cifra').getAttribute('aria-hidden'), 'true');
+  assert.equal(conClase(contenedor, 'dg-clave-cifra').length, 0, 'sin cifra suelta repetida: la dice la frase');
   for (const dato of datos) {
-    // Cada gráfico es una figura del sistema de las otras páginas: título, año, dibujo y pie con la fuente y su tabla.
+    // Cada gráfico es una figura del sistema de las otras páginas: título, año, dibujo y pie con la frase, la fuente
+    // y su tabla.
     const [figura] = conClase(dato, 'dg-figura');
     assert.ok(figura, 'una figura por tarjeta');
-    assert.match(unico(figura, 'dg-figura-pie').textContent, /^Fuente: Eurostat \(isoc_[a-z_]+\)/u);
+    const pie = unico(figura, 'dg-figura-pie');
+    assert.match(unico(pie, 'dg-clave-texto').textContent, /^De cada 100 /u, 'la frase, en el pie de su figura');
+    assert.match(unico(pie, 'globo-fuente').textContent, /^Fuente: Eurostat \(isoc_[a-z_]+\)/u);
     assert.equal(conClase(dato, 'dg-grafico-fuente').length, 0, 'sin barras de fuente en el gráfico');
     assert.equal(dato.querySelector('a'), null, 'los enlaces y licencias, en créditos');
     assert.doesNotMatch(dato.textContent, /Medido|publicación original|2021/u, 'sin el año no comparable');
   }
-  assert.match(
-    unico(primero, 'dg-figura-sub').textContent,
-    /^De 2023 a 2025/u,
-    'la serie, desde el primer año comparable',
-  );
+  assert.equal(unico(primero, 'dg-figura-sub').textContent, '2023–2025', 'la serie, desde el primer año comparable');
 });
 
 test('solo salen los países con datos oficiales de la IA; uno solo con empleo, como Afganistán, no', async (contexto) => {
@@ -512,13 +512,19 @@ test('la exposición calculada va en su tarjeta, con su intervalo o con sus cota
     unico(uruguay, 'dg-clave-texto').textContent,
     'De cada 100 personas ocupadas, 9 trabajan en ocupaciones con exposición alta a la IA generativa según el índice de la OIT (2023).',
   );
-  assert.match(uruguay.textContent, /con un 95 % de confianza, está entre 9,1 y 9,9\./);
+  const [alta] = conClase(uruguay, 'globo-intervalo');
+  assert.ok(alta);
+  assert.equal(alta.querySelector('strong')?.textContent, '9,5\u00a0%');
+  assert.equal(alta.querySelector('small')?.textContent, 'Intervalo de confianza del 95 % · 9,1–9,9\u00a0%');
   assert.match(uruguay.textContent, /no es el uso de la IA ni una predicción/);
   await escribirEn(contenedor, 'Chile');
   await pulsar(campo, 'Enter');
   const [chile] = conClase(contenedor, 'globo-dato');
   assert.ok(chile);
-  assert.equal(unico(chile, 'dg-clave-cifra').textContent, '2,5–3,3');
+  const [cotas] = conClase(chile, 'globo-intervalo');
+  assert.ok(cotas);
+  assert.equal(cotas.querySelector('strong')?.textContent, '2,5–3,3\u00a0%', 'sin cifra puntual: solo sus cotas');
+  assert.doesNotMatch(cotas.textContent, /confianza/u, 'unas cotas no son un intervalo de confianza');
   assert.match(unico(chile, 'dg-clave-texto').textContent, /^De cada 100 personas ocupadas, entre 2,5 y 3,3 trabajan/);
   assert.equal(
     chile.textContent.match(/El 11,0 % del empleo no se puede asignar con exactitud/g)?.length,
@@ -553,14 +559,18 @@ test('la medida nacional de las personas va en su tarjeta, aparte de las empresa
   assert.equal(unico(islandia, 'globo-dato-titulo').textContent, 'Empresas que usan IA, según la estadística del país');
 });
 
-test('la primera tarjeta va junto al globo, las demás debajo y después el empleo, a la vista', async (contexto) => {
+test('la cabecera va junto al globo; debajo, las tarjetas de la IA y después el empleo, a la vista', async (contexto) => {
   const { contenedor } = await abrir(contexto, { datos: PUBLICADOS });
   const [arranque, resto] = conClase(contenedor, 'globo-ficha');
   assert.ok(arranque);
   assert.ok(resto);
-  assert.equal(conClase(arranque, 'globo-dato').length, 1);
-  assert.equal(resto.clases.has('globo-tarjetas'), true);
-  assert.ok(conClase(resto, 'globo-dato').length > 1);
+  assert.equal(conClase(arranque, 'globo-dato').length, 0, 'junto al globo, solo la cabecera');
+  assert.equal(resto.clases.has('globo-grupos'), true);
+  const ia = unico(resto, 'globo-ia');
+  assert.equal(ia.tagName, 'SECTION');
+  assert.equal(resto.children[0], ia, 'primero, los datos de la IA');
+  assert.equal(unico(ia, 'globo-ficha-apartado').textContent, 'La IA en España');
+  assert.ok(conClase(unico(ia, 'globo-tarjetas'), 'globo-dato').length > 1);
   const empleo = unico(resto, 'globo-empleo');
   assert.equal(empleo.tagName, 'SECTION');
   assert.equal(resto.children.at(-1), empleo, 'el empleo, después de los datos de la IA');
@@ -839,7 +849,7 @@ test('sin WebGL se ve el mapa plano: dibuja, pulsar una chincheta elige, y el ma
   );
 });
 
-test('los gráficos de la ficha son los de «Cataluña»: sin el año no comparable, pesas para mujeres y hombres, el país en gris', async (contexto) => {
+test('los gráficos de la ficha son los de «Cataluña»: sin el año no comparable, mujeres y hombres con su nombre, el país en gris', async (contexto) => {
   const { contenedor, campo } = await abrir(contexto, { datos: PUBLICADOS });
   await escribirEn(contenedor, 'alemania');
   await pulsar(campo, 'Enter');
@@ -856,6 +866,16 @@ test('los gráficos de la ficha son los de «Cataluña»: sin el año no compara
     lineas.length > 0 && lineas.every((linea) => linea.getAttribute('class')?.includes('c-resto')),
     'el país, en gris',
   );
-  assert.equal(conClase(genero, 'punto').filter((punto) => punto.tagName === 'CIRCLE').length, 2, 'un círculo por uso');
-  assert.equal(conClase(genero, 'punto').filter((punto) => punto.tagName === 'RECT').length, 2, 'y un cuadrado');
+  // El color no va solo: en cada uso, mujeres y hombres son dos filas con su nombre escrito, su cifra y la diferencia.
+  const pares = conClase(genero, 'globo-par');
+  assert.equal(pares.length, 2, 'una pareja por uso');
+  for (const par of pares) {
+    const filas = conClase(par, 'dg-comparacion-fila');
+    assert.deepEqual(
+      filas.map((fila) => fila.children[0]?.textContent),
+      ['Mujeres', 'Hombres'],
+    );
+    assert.ok(filas.every((fila) => /^\d+,\d\u00a0%$/u.test(fila.querySelector('strong')?.textContent ?? '')));
+    assert.match(unico(par, 'globo-par-cabecera').textContent, /^.+Diferencia en puntos porcentuales · \d+,\d/u);
+  }
 });

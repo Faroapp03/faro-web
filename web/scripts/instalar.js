@@ -1,18 +1,16 @@
-// La página «Instalar Faro» (instalar.html): dos pestañas, una para Brave, Chrome y Edge y otra para Safari y Firefox
-// (scripts/etapas.js, variante «segmentos»). Al abrirla se ve la del navegador de quien la abre, según lo que el
-// navegador ofrece y no según su nombre en el user agent: la familia Chromium expone navigator.userAgentData (Brave
-// también, aunque no conozca beforeinstallprompt) o el evento beforeinstallprompt; Safari y Firefox, ninguno de los
-// dos. Un fragmento en la dirección (#chromium, #safari-firefox) manda sobre esa elección. Para que etapas.js abra la
-// pestaña elegida, la página la apunta en data-etapas-inicial antes de cargarlo.
+// La página «Instalar Faro» (instalar.html): una sola página con los pasos de cada navegador, sin pestañas. Que el
+// navegador sea de la familia Chromium se sabe por lo que ofrece y no por su nombre en el user agent: navigator.
+// userAgentData (Brave también, aunque no conozca beforeinstallprompt) o el evento beforeinstallprompt; Safari y
+// Firefox no tienen ninguno de los dos.
 //
-// En un navegador Chromium, la pestaña de Brave, Chrome y Edge lleva siempre el botón «Descargar e instalar Faro»,
+// En un navegador Chromium, la parte de Chrome, Edge y Brave lleva siempre el botón «Descargar e instalar Faro»,
 // salvo con Faro ya instalado («Faro ya está instalado» si se usa como aplicación, «Faro está instalado» cuando el
 // navegador lo acaba de instalar). Si el navegador ofrece su ventana de instalación (scripts/instalacion.js, la única
 // fuente del estado), el botón la abre; si no (Brave no la ofrece desde la página, ni ningún Chromium con Faro ya
-// instalado), el botón despliega en el sitio los pasos de ese navegador, con el foco en ellos. Cuál es (Brave, Chrome o
-// Edge) se sabe por navigator.brave, la interfaz propia de Brave, o por las marcas de userAgentData, y solo sirve para
-// enseñar sus pasos; si no se sabe, se enseñan los de los tres. En Safari o Firefox esa pestaña no lleva botón: enseña
-// los pasos directamente. Sin JavaScript se leen las dos pestañas seguidas, con los pasos y sin el botón. Empieza
+// instalado), el botón despliega en el sitio los pasos de ese navegador, con el foco en ellos. Cuál es (Chrome, Edge o
+// Brave) se sabe por navigator.brave, la interfaz propia de Brave, o por las marcas de userAgentData, y solo sirve para
+// enseñar sus pasos; si no se sabe, se enseñan los de los tres. En Safari o Firefox esa parte no lleva botón: enseña
+// los pasos directamente. Sin JavaScript se leen todos los pasos, sin el botón. Empieza
 // importando sitio.js: espera a que termine el intento de cargar su diccionario antes de escribir textos.
 
 import './sitio.js';
@@ -21,10 +19,6 @@ import { alCambiarLaInstalacion, estadoDeLaInstalacion, instalar } from './insta
 
 /** @import { EstadoDeLaInstalacion } from './instalacion.js' */
 
-/** La pestaña de los navegadores Chromium (Brave, Chrome, Edge). */
-const PESTANA_CHROMIUM = 'chromium';
-/** La pestaña de los navegadores que se instalan a mano o no se instalan. */
-const PESTANA_SAFARI_FIREFOX = 'safari-firefox';
 /** Las marcas de userAgentData de cada navegador con pasos propios (data-navegador de instalar.html). */
 const MARCAS = /** @type {const} */ ([
   ['Brave', 'brave'],
@@ -32,7 +26,6 @@ const MARCAS = /** @type {const} */ ([
   ['Google Chrome', 'chrome'],
 ]);
 
-const pestanas = porId('instalar-navegadores');
 const zonaDelEstado = porId('instalar-estado');
 const accion = porId('instalar-accion');
 const nota = porId('instalar-nota');
@@ -127,5 +120,3 @@ mostrarEstado(estadoDeLaInstalacion());
 alCambiarLaInstalacion(mostrarEstado);
 // Después de pintar el estado de partida: lo que cambie a partir de ahora (los pasos, «instalado») se anuncia.
 zonaDelEstado.setAttribute('aria-live', 'polite');
-pestanas.dataset.etapasInicial = conBoton ? PESTANA_CHROMIUM : PESTANA_SAFARI_FIREFOX;
-await import('./etapas.js');

@@ -39,6 +39,16 @@
   scroll-margin-top: 32px;
 }
 
+/* Páginas de solo texto (Privacidad, Accesibilidad): una columna centrada del ancho de lectura. El título, las líneas
+   de las secciones y el texto empiezan y acaban en los mismos bordes, sin un margen vacío a la derecha. */
+.pagina--lectura {
+  max-width: calc(var(--ancho-lectura) + 80px);
+}
+
+.pagina--lectura .entradilla {
+  max-width: none;
+}
+
 /* Cabecera de sección con fotografía */
 .seccion-cabecera {
   display: grid;
@@ -132,6 +142,17 @@
   color: var(--color-tenue);
 }
 
+/* Las referencias, plegadas entre dos filetes: «Referencias» con su «+» al final de la línea y, al abrirlas, la lista
+   al ancho de lectura. */
+.bloque.referencias {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-linea);
+}
+
+.bloque.referencias > * {
+  max-width: none;
+}
+
 .bloque.referencias h2 {
   font-size: 1.06rem;
 }
@@ -211,6 +232,7 @@
 }
 
 .referencias .desplegable-cuerpo {
+  max-width: var(--ancho-lectura);
   padding-bottom: 8px;
 }
 
@@ -393,14 +415,15 @@
 }
 
 .ejemplo-lista .barra {
-  height: 8px;
+  height: 0.62rem;
   overflow: hidden;
-  background: var(--dato-pista);
-  border-radius: var(--radio);
+  background: var(--tarjeta-informe-pista);
+  border-radius: 999px;
 }
 
 /* La palabra más probable ocupa la barra entera; las demás, en proporción a ella. */
 .ejemplo-lista .barra i {
+  border-radius: inherit;
   display: block;
   width: var(--ancho, 0%);
   height: 100%;
@@ -462,35 +485,6 @@
   color: var(--color-tenue);
   font-size: var(--texto-minimo);
   line-height: 1.6;
-}
-
-/* Continuar a la sección siguiente */
-.seccion-siguiente {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  margin: 42px 0 0;
-  padding-top: 30px;
-  border-top: 1px solid var(--color-linea);
-}
-
-.seccion-siguiente p {
-  margin: 0 0 7px;
-  color: var(--color-tenue);
-  font-size: 0.78rem;
-}
-
-.seccion-siguiente strong {
-  font-size: 1.15rem;
-  font-weight: 500;
-}
-
-.seccion-siguiente a:not(.boton-empezar) {
-  padding: 12px 0;
-  color: var(--color-tinta);
-  font-size: 0.85rem;
-  text-underline-offset: 6px;
 }
 
 /* Qué es la IA: tabla de dos columnas de texto y glosario */
@@ -612,12 +606,6 @@
     grid-template-columns: 12ch minmax(0, 1fr) 8ch;
     gap: 10px;
     font-size: 0.85rem;
-  }
-
-  .seccion-siguiente {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 15px;
   }
 }
 

@@ -10,6 +10,12 @@
   /* Tema: superficies, texto y líneas */
   --color-fondo: light-dark(#f4f3f0, #111317);
   --color-panel: light-dark(#fff, #1a1d23);
+  --tarjeta-informe-fondo: light-dark(#efebe4, #21262c);
+  --papel-informe: light-dark(#fdfcf8, #171b20);
+  --tinta-informe: light-dark(#292722, #f2f1ef);
+  --tenue-informe: light-dark(#625c53, #bdc3ca);
+  --tarjeta-informe-borde: light-dark(#d4cabb, #49535c);
+  --tarjeta-informe-pista: light-dark(#dcd5c8, #414c57);
   --color-tinta: light-dark(#17212a, #f2f1ef);
   --color-tenue: light-dark(#4f5b66, #aeb2b9);
   --color-linea: light-dark(#c8ccce, #34373d);
@@ -25,6 +31,8 @@
      --dato-gris-claro (la unión de las pesas) y --dato-pista (el fondo de las barras finas) son adorno: la cifra va
      escrita al lado. --dato-cataluna-fondo resalta la fila de Cataluña en las tablas: su azul sobre él, día 6,0 y
      noche 7,8. */
+  --mundo-verde: light-dark(#176b65, #82d6c8);
+  --mundo-violeta: light-dark(#745589, #d3b4e5);
   --dato-cataluna: light-dark(#1f5a94, #8ec2ff);
   --dato-cataluna-fondo: light-dark(#e3edf7, #1d2a3a);
   --dato-ue: light-dark(#a8550a, #f0a65c);
@@ -235,10 +243,18 @@
   :root {
     --color-fondo: #f4f3f0;
     --color-panel: #fff;
+    --tarjeta-informe-fondo: #efebe4;
+    --papel-informe: #fdfcf8;
+    --tinta-informe: #292722;
+    --tenue-informe: #625c53;
+    --tarjeta-informe-borde: #d4cabb;
+    --tarjeta-informe-pista: #dcd5c8;
     --color-tinta: #17212a;
     --color-tenue: #4f5b66;
     --color-linea: #c8ccce;
     --color-acento: #215c96;
+    --mundo-verde: #176b65;
+    --mundo-violeta: #745589;
     --dato-cataluna: #1f5a94;
     --dato-cataluna-fondo: #e3edf7;
     --dato-ue: #a8550a;
@@ -286,10 +302,18 @@
   :root[data-tema="oscuro"] {
     --color-fondo: #111317;
     --color-panel: #1a1d23;
+    --tarjeta-informe-fondo: #21262c;
+    --papel-informe: #171b20;
+    --tinta-informe: #f2f1ef;
+    --tenue-informe: #bdc3ca;
+    --tarjeta-informe-borde: #49535c;
+    --tarjeta-informe-pista: #414c57;
     --color-tinta: #f2f1ef;
     --color-tenue: #aeb2b9;
     --color-linea: #34373d;
     --color-acento: #b9d7ff;
+    --mundo-verde: #82d6c8;
+    --mundo-violeta: #d3b4e5;
     --dato-cataluna: #8ec2ff;
     --dato-cataluna-fondo: #1d2a3a;
     --dato-ue: #f0a65c;
@@ -338,10 +362,18 @@
     :root:not([data-tema]) {
       --color-fondo: #111317;
       --color-panel: #1a1d23;
+      --tarjeta-informe-fondo: #21262c;
+      --papel-informe: #171b20;
+      --tinta-informe: #f2f1ef;
+      --tenue-informe: #bdc3ca;
+      --tarjeta-informe-borde: #49535c;
+      --tarjeta-informe-pista: #414c57;
       --color-tinta: #f2f1ef;
       --color-tenue: #aeb2b9;
       --color-linea: #34373d;
       --color-acento: #b9d7ff;
+      --mundo-verde: #82d6c8;
+      --mundo-violeta: #d3b4e5;
       --dato-cataluna: #8ec2ff;
       --dato-cataluna-fondo: #1d2a3a;
       --dato-ue: #f0a65c;

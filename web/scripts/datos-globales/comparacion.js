@@ -26,7 +26,6 @@ export { anioDeLaComparacion, cifraDelAnio } from './capitulos.js';
  * @import { DatosGlobales } from './datos.js'
  * @import { Parte } from '../textos.js'
  * @import { Papel, FilaDeBarra, Serie, FilaAnual } from './dibujo.js'
- * @import { Apartado } from './ficha.js'
  */
 
 /** Todos los territorios de las comparaciones: los cinco del dossier y la media de la UE. */
@@ -250,28 +249,6 @@ export function juntas(...partes) {
 export function conPuntoYComa(partes) {
   const [primera = '', ...resto] = partes;
   return resto.reduce((todas, parte) => traducible('datos-globales.punto-y-coma', { a: todas, b: parte }), primera);
-}
-
-/**
- * Los apartados de la ficha que comparten los capítulos: los datos que no se muestran (o «ninguno») y el margen de
- * error. @param {Parte[] | null} fuera lo que no se muestra, agrupado por año (null en un capítulo sin serie, que no
- *   oculta nada) @param {string} margen la clave del margen
- * @returns {[Apartado, Parte][]}
- */
-export function apartadosDeMetodo(fuera, margen = 'datos-globales.margen') {
-  /** @type {[Apartado, Parte][]} */
-  const noSeMuestran =
-    fuera === null
-      ? []
-      : [
-          [
-            'no-se-muestran',
-            fuera.length
-              ? traducible('datos-globales.no-comparable.ficha', { lista: conPuntoYComa(fuera) })
-              : traducible('datos-globales.no-comparable.ninguno'),
-          ],
-        ];
-  return [...noSeMuestran, ['margen', traducible(margen)]];
 }
 
 /**

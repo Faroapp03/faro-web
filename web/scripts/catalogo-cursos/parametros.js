@@ -5,7 +5,7 @@ export const VALORES_FILTRO = {
   nivel: ['inicial', 'intermedio', 'avanzado', 'no-indicado'],
   modalidad: ['en-linea', 'presencial'],
   tema: TEMAS_CURSOS,
-  orden: ['proximos', 'nombre'],
+  orden: ['proximos', 'tarde', 'nivel', 'nombre'],
 };
 // «idioma» lo consume la cabecera para elegir la lengua de la interfaz. El idioma del curso tiene su propia clave.
 const PARAMETRO_IDIOMA_CURSO = 'idioma-curso';

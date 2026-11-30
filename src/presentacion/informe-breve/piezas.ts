@@ -9,7 +9,7 @@ import { type ClaveBreve, texto as traducir } from './idioma.ts';
 import { CONFIANZA, ESTADO } from './textos.ts';
 
 /** De dónde sale un dato: la persona, un organismo oficial, un estudio, una norma, un cálculo de Faro o la IA. */
-export type TipoDeSello = 'tu' | 'oficial' | 'estudio' | 'norma' | 'faro' | 'ia';
+export type TipoDeSello = 'tu' | 'oficial' | 'estudio' | 'norma' | 'faro' | 'ia' | 'ia-faro';
 
 /** El nombre de cada sello. */
 const NOMBRE_DEL_SELLO: Readonly<Record<TipoDeSello, ClaveBreve>> = Object.freeze({
@@ -19,6 +19,7 @@ const NOMBRE_DEL_SELLO: Readonly<Record<TipoDeSello, ClaveBreve>> = Object.freez
   norma: 'Norma',
   faro: 'Cálculo de Faro',
   ia: 'IA',
+  'ia-faro': 'Faro IA',
 });
 
 /** Puntos llenos de cada nivel de confianza. */

@@ -1,32 +1,305 @@
-/* La página «Instalar Faro» (instalar.html): los pasos de cada navegador, en sus pestañas (estilos/etapas.css), y el
-   botón que abre la ventana de instalación del navegador (scripts/instalar.js). Sin movimiento. */
+/* La página «Instalar Faro» (instalar.html): una sola página, sin pestañas, con el lenguaje de «Qué es Faro»: un panel
+   blanco y, dentro, los pasos de cada navegador en tarjetas beis con su número en un círculo oscuro. El botón abre la
+   ventana de instalación del navegador (scripts/instalar.js). Sin movimiento. */
 
-.instalar .etapa h3 {
-  margin: 30px 0 12px;
-  font-size: 1.08rem;
+.instalar-sprite {
+  display: none;
+}
+
+/* La entradilla, al ancho de lectura de la web (como Biblioteca y Cursos) y sin palabras sueltas al final. */
+.instalar .entradilla {
+  max-width: var(--ancho-lectura);
+  text-wrap: pretty;
+}
+
+.instalar-panel {
+  margin-top: 40px;
+  padding: 36px 40px 32px;
+  background: var(--color-panel);
+  border: 1px solid var(--tarjeta-informe-borde);
+  border-radius: 12px;
+}
+
+.instalar-seccion {
+  scroll-margin-top: 28px;
+}
+
+.instalar-seccion + .instalar-seccion {
+  margin-top: 40px;
+  padding-top: 34px;
+  border-top: 1px solid var(--color-linea);
+}
+
+.instalar-seccion h2 {
+  margin: 0 0 6px;
+  font-size: 1.4rem;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.35;
   letter-spacing: -0.015em;
+}
+
+.instalar-seccion h3 {
+  margin: 30px 0 14px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.instalar-intro {
+  margin: 0 0 18px;
+  color: var(--color-tenue);
+  line-height: 1.6;
+}
+
+.instalar-ico {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Los pasos: una tarjeta por paso, uno debajo de otro, con su número (o su icono) a la izquierda. */
+.instalar-lista {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.instalar-paso {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  margin: 0;
+  padding: 18px 22px;
+  background: var(--tarjeta-informe-fondo);
+  border: 1px solid var(--tarjeta-informe-borde);
+  border-radius: 14px;
+}
+
+.instalar-paso[hidden] {
+  display: none;
+}
+
+.instalar-circulo {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  color: var(--color-sobre-marca);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--color-tinta);
+  border-radius: 50%;
+}
+
+.instalar-paso strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.instalar-paso-texto {
+  display: block;
+  color: var(--color-tenue);
+  line-height: 1.55;
+}
+
+/* Los pasos de Brave, Chrome y Edge (si el botón no abre la ventana): texto con el nombre en negrita, sin número. */
+.instalar-manual > p {
+  margin: 0 0 14px;
+  line-height: 1.6;
+}
+
+.instalar-paso--texto {
+  display: block;
+  color: var(--color-tenue);
+  line-height: 1.6;
+}
+
+.instalar-paso--texto strong {
+  display: inline;
+  color: var(--color-tinta);
+  font-size: inherit;
+}
+
+.instalar-manual > .instalar-intro,
+.instalar-pareja + .instalar-intro {
+  margin: 14px 0 0;
 }
 
 /* El botón de la página es un <button>: toma la letra de la página, como los enlaces .boton. */
 .instalar-boton {
   gap: 10px;
-  margin: 4px 0 14px;
+  margin: 14px 0 0;
   font-family: inherit;
   cursor: pointer;
 }
 
-/* La flecha que baja a la bandeja: el trazo de los iconos de la cabecera. */
-.instalar-boton svg {
+.instalar-boton .instalar-ico {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+}
+
+.instalar-accion .nota {
+  margin: 10px 0 0;
+}
+
+.instalar-accion {
+  align-items: start;
+}
+
+/* Safari y Firefox: una tarjeta por dispositivo, de dos en dos y de la misma altura, con su icono y su nombre arriba y
+   sus pasos dentro, numerados en un círculo con borde. Un filete fino separa el encabezado del primer paso y cada paso
+   del siguiente, con el mismo aire (20 px) a cada lado de cada filete. Las dos tarjetas de una pareja tienen los mismos
+   pasos y comparten filas (subgrid): encabezados, pasos y filetes quedan a la misma altura en las dos. */
+.instalar-pareja {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  margin-top: 18px;
+}
+
+.instalar-grupo {
+  display: grid;
+  grid-template-rows: subgrid;
+  gap: 0;
+  padding: 28px 30px;
+  background: var(--tarjeta-informe-fondo);
+  border: 1px solid var(--tarjeta-informe-borde);
+  border-radius: 16px;
+}
+
+.instalar-grupo .instalar-grupo-cabeza {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 0 0 20px;
+  padding-bottom: 20px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--tarjeta-informe-borde);
+}
+
+.instalar-grupo-cabeza .instalar-circulo {
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+
+.instalar-pasos-grupo {
+  display: grid;
+  grid-template-rows: subgrid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Las filas de cada pareja: el encabezado y sus pasos (4 en Safari, 3 en Firefox). */
+.instalar-pareja--4 > .instalar-grupo {
+  grid-row: span 5;
+}
+
+.instalar-pareja--3 > .instalar-grupo {
+  grid-row: span 4;
+}
+
+.instalar-pareja--4 .instalar-pasos-grupo {
+  grid-row: span 4;
+}
+
+.instalar-pareja--3 .instalar-pasos-grupo {
+  grid-row: span 3;
+}
+
+.instalar-pasos-grupo li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 20px 0;
+  border-top: 1px solid var(--tarjeta-informe-borde);
+}
+
+.instalar-pasos-grupo li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.instalar-pasos-grupo li:last-child {
+  padding-bottom: 0;
+}
+
+/* El número, centrado en la línea del título de su paso (1,02 rem con interlineado 1,4). */
+.instalar-numero {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  margin-top: calc((1.02rem * 1.4 - 30px) / 2);
+  place-items: center;
+  color: var(--color-tinta);
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1.5px solid var(--color-tinta);
+  border-radius: 50%;
+}
+
+.instalar-pasos-grupo strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Una leyenda bajo las tarjetas (Firefox en Mac o Linux): como el recuadro verde de abajo, en el color de las tarjetas y
+   sin icono. */
+.instalar-leyenda {
+  margin: 16px 0 0;
+  padding: 14px 18px;
+  line-height: 1.55;
+  background: var(--tarjeta-informe-fondo);
+  border-left: 4px solid var(--tarjeta-informe-borde);
+  border-radius: 0 10px 10px 0;
+}
+
+/* Faro ya instalado y la alternativa: recuadros verdes con su icono, como el de «Qué es Faro». */
+.instalar-hecho,
+.instalar-alternativa {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 14px 18px;
+  line-height: 1.55;
+  background: var(--color-acierto-fondo);
+  border-left: 4px solid var(--color-acierto);
+  border-radius: 0 10px 10px 0;
+}
+
+.instalar-hecho[hidden] {
+  display: none;
+}
+
+.instalar-hecho .instalar-ico,
+.instalar-alternativa .instalar-ico {
+  flex: none;
+  color: var(--color-acierto);
+}
+
+.instalar-alternativa {
+  margin-top: 36px;
 }
 
 /* Al cambiar de estado (Faro recién instalado), el guion lleva el foco al texto nuevo: un foco programático en algo que
@@ -35,19 +308,38 @@
   outline: none;
 }
 
-.instalar-alternativa {
-  margin-top: 26px;
-  padding-top: 18px;
-  border-top: 1px solid var(--color-linea);
-}
-
 @media (max-width: 700px) {
-  .instalar .etapa h3 {
-    margin-top: 26px;
-    font-size: 1.02rem;
+  .instalar-panel {
+    margin-top: 28px;
+    padding: 26px 18px 22px;
+  }
+
+  .instalar-paso {
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .instalar-circulo {
+    width: 42px;
+    height: 42px;
+    font-size: 1.1rem;
   }
 
   .instalar-boton {
     width: 100%;
+  }
+
+  .instalar-pareja {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
+  }
+
+  .instalar-grupo {
+    display: block;
+  }
+
+  .instalar-grupo {
+    padding: 22px 20px;
   }
 }

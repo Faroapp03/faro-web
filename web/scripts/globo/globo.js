@@ -66,6 +66,7 @@ const ELEGIDOS_AL_ABRIR = Object.freeze(['ESP']);
  * Un globo abierto: sus partes en la página, los datos, su estado y la señal que retira sus escuchas al cerrarlo.
  * @typedef {Object} Globo
  * @property {Partes} partes
+ * @property {(() => void) | undefined} alPintarFicha
  * @property {DatosGlobales} datos
  * @property {readonly Territorio[]} paises los que salen: con algún dato de la IA
  * @property {Estado} estado
@@ -143,6 +144,7 @@ function repintar(globo) {
       sitio.replaceChildren();
     }
   }
+  globo.alPintarFicha?.();
   escribirAtributo(partes.lienzo, 'aria-label', descripcion(estado.elegido));
   ponerLuces(estado);
   pedirPintado(estado);
@@ -415,18 +417,18 @@ function estadoAlAbrir(paises) {
  * lector del contrato, scripts/datos-globales/datos.js, y si no lo cumplen lanza DatosGlobalesNoValidos sin pintar
  * nada). `nivel` es el de los títulos del globo en la página. La promesa se cumple cuando el globo ya se puede usar.
  * Entrega la función `cerrar`, que lo quita de la página y suelta todo.
- * @param {HTMLElement} contenedor @param {unknown} datos @param {{ nivel?: 2 | 3 | 4 }} [opciones]
+ * @param {HTMLElement} contenedor @param {unknown} datos @param {{ nivel?: 2 | 3 | 4, alPintarFicha?: () => void }} [opciones]
  * @returns {Promise<{ cerrar: () => void }>}
  * @throws {import('../datos-globales/datos.js').DatosGlobalesNoValidos} Si los datos no cumplen su contrato.
  * @throws {unknown} Un fallo no esperable al preparar el dibujo, ya con el globo cerrado.
  */
-export async function abrirGlobo(contenedor, datos, { nivel = 3 } = {}) {
+export async function abrirGlobo(contenedor, datos, { nivel = 3, alPintarFicha } = {}) {
   const leidos = leerDatosGlobales(datos);
   const paises = paisesConIa(leidos);
   const partes = crearPartes(contenedor, nivel);
   const controlador = new AbortController();
   const estado = estadoAlAbrir(paises);
-  const globo = { partes, datos: leidos, paises, estado, senal: controlador.signal };
+  const globo = { partes, alPintarFicha, datos: leidos, paises, estado, senal: controlador.signal };
   repintar(globo);
   escuchar(partes, controlesDe(globo), controlador.signal);
   escucharSelector(

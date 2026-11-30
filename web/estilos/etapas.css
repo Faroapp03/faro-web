@@ -396,3 +396,530 @@
     display: none;
   }
 }
+
+/* ---------- Un recorrido por páginas (scripts/etapas-paginas.js) ----------
+   El mismo panel que la Biblioteca y Datos globales: «‹ Anterior», un número por etapa y «Siguiente ›», centrado, con
+   la etapa actual rellena de tinta y el paso que no se puede dar en gris. Sustituye a las tarjetas «Anterior» y
+   «Siguiente» del pie, que siguen en el HTML para cuando no hay JavaScript. En el móvil va también arriba, en lugar de
+   los números de la barra, con la etapa que se ve encima («3 de 7 · …»). Cada página puede darle su color. */
+.etapas--paginadas [data-etapas-controles],
+.etapas-paginas--arriba {
+  display: none;
+}
+
+.etapas-paginas--pie {
+  max-width: var(--ancho-lectura);
+  margin: 48px 0 0;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--color-linea);
+}
+
+.etapas-paginas-lista {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* El panel de arriba va dentro de la barra: no toma la caja ni la rejilla de la lista de pestañas (.etapas-barra ol). */
+.etapas-barra .etapas-paginas-lista {
+  display: flex;
+  grid-auto-flow: row;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+:is(.etapas-pagina, .etapas-paso) {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--color-tinta);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--color-panel);
+  border: 1px solid var(--color-linea);
+  border-radius: 8px;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.etapas-pagina {
+  padding: 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.etapas-paso {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+}
+
+:is(.etapas-pagina, .etapas-paso:not(:disabled)):hover,
+:is(.etapas-pagina, .etapas-paso):focus-visible {
+  border-color: var(--color-tinta);
+}
+
+:is(.etapas-pagina, .etapas-paso):focus-visible {
+  outline: var(--foco);
+  outline-offset: 2px;
+}
+
+.etapas-pagina[aria-current="page"] {
+  color: var(--color-panel);
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+}
+
+.etapas-paso:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.etapas-paginas .etapas-paso svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Si el panel no cabe en una línea (una tableta, o muchas etapas; scripts/etapas-paginas.js lo mide), toma la forma
+   del móvil: los botones se reparten el ancho por igual y «Anterior» y «Siguiente» quedan en su flecha. */
+.etapas-paginas--compacto .etapas-paginas-lista {
+  gap: 4px;
+}
+
+.etapas-paginas--compacto .etapas-paginas-lista > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.etapas-paginas--compacto :is(.etapas-pagina, .etapas-paso) {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.etapas-paginas--compacto .etapas-paso-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .etapas-pagina[aria-current="page"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+}
+
+/* La mano que enseña a deslizar en el móvil (solo en pantallas táctiles estrechas): abajo, en el centro, va y viene sobre «‹ ›» y se va sola. */
+.etapas-gesto {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  padding: 12px 20px;
+  color: var(--color-fondo);
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-tinta) 90%, transparent);
+  border-radius: 16px;
+  box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.5);
+  transform: translateX(-50%);
+  animation: gesto-entra 0.35s ease both;
+}
+
+.etapas-gesto.es-saliente {
+  animation: gesto-sale 0.4s ease both;
+}
+
+.etapas-gesto-dibujo {
+  position: relative;
+  display: block;
+  width: 104px;
+  height: 38px;
+}
+
+.etapas-gesto-flechas {
+  position: absolute;
+  inset: 0;
+  font-size: 1.35rem;
+  line-height: 38px;
+  text-align: center;
+  white-space: pre;
+  opacity: 0.55;
+}
+
+.etapas-gesto-mano {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  animation: gesto-desliza 1.6s ease-in-out both;
+}
+
+.etapas-gesto .etapas-gesto-mano svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.etapas-gesto-frase {
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@keyframes gesto-desliza {
+  0%,
+  100% {
+    transform: translateX(-28px) rotate(-8deg);
+  }
+
+  50% {
+    transform: translateX(28px) rotate(8deg);
+  }
+}
+
+@keyframes gesto-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+@keyframes gesto-sale {
+  to {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+/* En el móvil: el panel también arriba, con la parte que se ve encima («3 de 7 · La IA que escribe») y Glosario y
+   Desafío debajo. Los nueve botones se reparten el ancho por igual; «Anterior» y «Siguiente» quedan en su flecha. */
+@media (width <= 600px) {
+  .etapas--paginadas .etapas-barra {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .etapas--paginadas .etapas-barra .etapas-estado {
+    order: -2;
+    margin: 0;
+    color: var(--color-tenue);
+    font-family: var(--fuente-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .etapas--paginadas .etapas-paginas--arriba {
+    display: block;
+    order: -1;
+  }
+
+  .etapas--paginadas .etapas-barra > ol {
+    display: none;
+  }
+
+  .etapas-paginas--pie {
+    margin-top: 40px;
+  }
+
+  .etapas-paginas-lista,
+  .etapas-barra .etapas-paginas-lista {
+    gap: 4px;
+  }
+
+  .etapas-paginas-lista > li {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  :is(.etapas-pagina, .etapas-paso) {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    font-size: 0.9rem;
+  }
+
+  .etapas-paso-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.etapas-pagina, .etapas-paso),
+  .etapas-gesto,
+  .etapas-gesto-mano {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media print {
+  .etapas-paginas,
+  .etapas-gesto {
+    display: none;
+  }
+}
+
+/* ---------- Pestañas de archivador (.etapas--archivador: «Qué es la IA», «Qué es Faro» y «Faro por dentro») ----------
+   El mismo sistema en las tres páginas. Las partes son pestañas de carpeta unidas al panel de la parte que se ve: la
+   actual, del color del panel y unida a él; las ya vistas, en el beige de las tarjetas; las que faltan, más pálidas. Se
+   pulsan para cambiar de parte y, abajo, sigue el panel de páginas; el de arriba sobra. En el móvil, cada pestaña lleva
+   su número (las de data-etapas-con-nombre, como Glosario y Desafío, su nombre), con la parte que se ve encima. */
+.etapas.etapas--archivador .etapas-barra {
+  max-width: none;
+  margin-bottom: 0;
+}
+
+/* La primera pestaña empieza donde empieza el texto del panel y la última acaba donde acaba: el mismo margen a los dos
+   lados que el panel por dentro. */
+.etapas.etapas--archivador .etapas-barra > ol {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  padding: 0 40px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.etapas.etapas--archivador .etapas-barra > ol > li {
+  flex: 1 1 auto;
+}
+
+.etapas.etapas--archivador .etapas-barra > ol > li > a {
+  min-height: 0;
+  padding: 9px 10px 10px;
+  color: var(--color-tenue);
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--tarjeta-informe-fondo) 45%, var(--color-fondo));
+  border: 1px solid var(--tarjeta-informe-borde);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+
+.etapas.etapas--archivador .etapas-barra > ol > li:has(~ li > a[aria-current]) > a {
+  color: var(--color-tinta);
+  background: var(--tarjeta-informe-fondo);
+}
+
+.etapas.etapas--archivador .etapas-barra > ol > li > a:not([aria-current]):is(:hover, :focus-visible) {
+  color: var(--color-tinta);
+  background: color-mix(in srgb, var(--color-tinta) 6%, var(--tarjeta-informe-fondo));
+}
+
+.etapas.etapas--archivador .etapas-barra > ol > li > a[aria-current] {
+  margin-bottom: -1px;
+  padding-top: 13px;
+  padding-bottom: 11px;
+  color: var(--color-tinta);
+  font-weight: 600;
+  background: var(--color-panel);
+}
+
+/* Con el teclado, el contorno de foco por dentro de la pestaña, para no tapar su unión con el panel. */
+.etapas.etapas--archivador .etapas-barra > ol > li > a:focus-visible {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: -5px;
+}
+
+.etapas--archivador.etapas--activas > .etapa--actual {
+  padding: 36px 40px 24px;
+  background: var(--color-panel);
+  border: 1px solid var(--tarjeta-informe-borde);
+  border-radius: 12px;
+}
+
+/* Al cambiar de parte, el panel y las pestañas no se mueven: solo se funde lo que hay dentro. */
+.etapas.etapas--archivador.etapas--activas > .etapa--actual {
+  animation: none;
+}
+
+.etapas--archivador.etapas--activas > .etapa--actual > * {
+  animation: etapa-funde 0.3s ease both;
+}
+
+@keyframes etapa-funde {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .etapas--archivador.etapas--activas > .etapa--actual > * {
+    animation: none;
+  }
+}
+
+/* Dentro del panel, el primer bloque no lleva la raya que separa los bloques de la página. */
+.etapas--archivador.etapas--activas > .etapa--actual > .bloque:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.etapas.etapas--archivador .etapas-paginas--pie {
+  max-width: none;
+}
+
+.etapas--archivador.etapas--paginadas .etapas-paginas--arriba {
+  display: none;
+}
+
+/* Entre el móvil y las pantallas anchas, los nombres en dos líneas si hace falta, todas las pestañas de la misma altura. */
+@media (600px < width < 1024px) {
+  .etapas.etapas--archivador .etapas-barra > ol > li > a {
+    min-height: 52px;
+    padding: 8px 6px;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .etapas.etapas--archivador .etapas-barra > ol > li > a[aria-current] {
+    min-height: 56px;
+    padding-top: 10px;
+  }
+}
+
+@media (width <= 600px) {
+  .etapas.etapas--archivador.etapas--paginadas .etapas-barra > ol {
+    display: flex;
+    gap: 3px;
+    padding: 0 6px;
+  }
+
+  .etapas.etapas--archivador .etapas-barra > ol > li > a {
+    min-height: 44px;
+    padding: 8px 4px;
+  }
+
+  .etapas.etapas--archivador .etapas-barra > ol > li > a[aria-current] {
+    padding-top: 11px;
+  }
+
+  .etapas--archivador.etapas--activas > .etapa--actual {
+    padding: 24px 18px 16px;
+  }
+}
+
+/* El archivador en el móvil: en vez de siete números, solo la pestaña que se ve, con su nombre, entre «‹» y «›» (los
+   pasos del panel de arriba, que scripts/etapas-paginas.js ya crea). Encima sigue el estado («3 de 7 · …»). Las demás
+   pestañas siguen en la página para los lectores de pantalla y para el teclado no: se pasa con «‹» y «›». */
+@media (width <= 600px) {
+  .etapas.etapas--archivador.etapas--paginadas .etapas-barra {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "estado estado estado"
+      "anterior pestana siguiente";
+    column-gap: 10px;
+    align-items: center;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-barra .etapas-estado {
+    grid-area: estado;
+    margin: 0 0 10px;
+    text-align: center;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-paginas--arriba,
+  .etapas.etapas--archivador.etapas--paginadas .etapas-paginas--arriba .etapas-paginas-lista {
+    display: contents;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-paginas--arriba li:has(.etapas-pagina) {
+    display: none;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-paginas--arriba li:has(.etapas-paso--anterior) {
+    grid-area: anterior;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-paginas--arriba li:has(.etapas-paso--siguiente) {
+    grid-area: siguiente;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-paginas--arriba .etapas-paso {
+    width: 44px;
+    height: 44px;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-barra > ol {
+    grid-area: pestana;
+    justify-content: center;
+    align-self: end;
+    padding: 0;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-barra > ol > li:not(:has(> a[aria-current])) {
+    display: none;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-barra > ol > li > a[aria-current] {
+    padding: 11px 22px 9px;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-barra .etapas-nombre {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: nowrap;
+  }
+
+  .etapas.etapas--archivador.etapas--paginadas .etapas-barra .etapas-numero {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

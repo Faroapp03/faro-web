@@ -313,6 +313,22 @@ class EntregaCatalogoPruebas(unittest.TestCase):
         self.assertIsNone(unidad["hechos"]["coste_formacion_tipo"]["valor"])
         self.assertEqual(unidad["vigencia"]["estado_registro"], "no_evaluado")
 
+    def test_el_linaje_privado_no_hereda_la_cota_del_artefacto_publico(self) -> None:
+        """El linaje lleva el catálogo completo: puede pasar de la cota pública y se prepara, valida y exporta."""
+        self.admitir()
+        validado = self.area / "validado"
+        publico = max((validado / nombre).stat().st_size for nombre in (entrega.PUBLICO, "validacion.json"))
+        linaje = (validado / entrega.LINAJE).stat().st_size
+        self.assertLess(publico, linaje)
+        with patch.object(entrega, "MAX_PUBLICO", publico):
+            entrega.preparar(self.solicitud)
+            entrega.validar(self.solicitud)
+            entrega.exportar(self.solicitud, destino=self.destino)
+        self.assertEqual(self.destino.read_bytes(), (self.area / "validado" / entrega.PUBLICO).read_bytes())
+        with patch.object(entrega, "MAX_LINAJE", linaje - 1), self.assertRaises(contrato.ErrorEntregaCatalogo) as error:
+            entrega.preparar(self.solicitud)
+        self.assertIn(f"linaje {linaje} bytes", str(error.exception))
+
     def test_limites_y_corte_anterior_rechazan_antes_de_exportar(self) -> None:
         """No se escoge una evaluación futura como si perteneciese al corte pedido."""
         with patch.object(entrega, "MAX_FILA", 1), self.assertRaises(contrato.ErrorEntregaCatalogo):

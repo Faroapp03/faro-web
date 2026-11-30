@@ -1,8 +1,7 @@
 // Los capítulos de «Datos globales · Cataluña y países» (datos-globales.html): 01 · Empresas, 02 · Personas,
 // 05 · Formación y 07 · Dentro de las empresas aquí; 03 y 04 (las pesas), en parejas.js; 06 · Opinión, en opinion.js;
 // y 08 · el cuadro, en cuadro.js. Cada capítulo es una pregunta sencilla y su titular la responde con las cifras del
-// archivo (capitulos.js, variantesDelTitular); debajo, la entradilla, las figuras (dibujo.js), la lectura de tres frases
-// y la ficha técnica, que es solo el método. Ninguna cifra va sin su frase: «24 de cada 100 empresas…». Las series
+// archivo (capitulos.js, variantesDelTitular). Debajo se presentan las figuras y la lectura. Ninguna cifra va sin su frase: «24 de cada 100 empresas…». Las series
 // muestran solo las cifras comparables y lo que se queda fuera se dice en una nota.
 
 import { traducible } from '../textos.js';
@@ -20,15 +19,13 @@ import {
   serieComparable,
   variantesDelTitular,
 } from './capitulos.js';
-import { numeroEscrito, veces } from './cifras.js';
+import { numeroEscrito } from './cifras.js';
+import { clasificacionAnualDeEmpresas, tablaAnualDeFormacion } from './clasificacion.js';
 import {
   alternativaDeLineas,
   anioDeLaComparacion,
-  apartadosDeMetodo,
   cifraDelAnio,
   entero,
-  filasAnuales,
-  juntas,
   listaDeNombres,
   noComparables,
   nombreLargo,
@@ -39,15 +36,14 @@ import {
   tituloFrenteA,
 } from './comparacion.js';
 import { valorDe } from './datos.js';
-import { barras, grafico, lineas, tablaAnual } from './dibujo.js';
-import { fichaTecnica } from './ficha.js';
+import { barras, grafico, lineas } from './dibujo.js';
 import { capituloOpinion } from './opinion.js';
 import { capituloGenero, capituloOcupacion } from './parejas.js';
-import { capitulo, figura, figuraDeTabla, marcaDeIndicador } from './seccion.js';
+import { desgloseRegional } from './region.js';
+import { capitulo, figura } from './seccion.js';
 
 /**
  * @import { DatosGlobales } from './datos.js'
- * @import { Apartado } from './ficha.js'
  * @import { Parte, Valores } from '../textos.js'
  * @import { Frase } from './seccion.js'
  * @typedef {{ primera: { anio: number, valor: number }, ultima: { anio: number, valor: number } }} Extremos la primera
@@ -96,12 +92,12 @@ function fraseDelPuesto(datos, id) {
 }
 
 /**
- * La línea de evolución y la tabla año a año de un indicador, con su escala y lo que no se muestra.
+ * La evolución en líneas y la comparación año a año de las cifras publicadas.
  * @param {DatosGlobales} datos
- * @param {{ id: string, capitulo: string, escala: { maximo: number, paso: number } }} serie
- * @returns {{ figuras: HTMLElement[], anios: number[], fuera: Parte[], todo: Parte[] } | null}
+ * @param {{ id: string, capitulo: 'empresas' | 'formacion', escala: { maximo: number, paso: number } }} serie
+ * @returns {HTMLElement[] | null}
  */
-function evolucionYTabla(datos, { id, capitulo: nombre, escala: base }) {
+function evolucionAnual(datos, { id, capitulo: nombre, escala: base }) {
   const { series, anios } = seriesDeLineas(datos, id);
   const desde = anios[0];
   const hasta = anios.at(-1);
@@ -114,17 +110,7 @@ function evolucionYTabla(datos, { id, capitulo: nombre, escala: base }) {
   );
   const fuera = noComparables(datos, id, desde);
   const linea = grafico(lineas({ series, desde, hasta, escala }));
-  const tabla = tablaAnual({
-    id: `dg-${nombre}-anual`,
-    leyenda: traducible(`datos-globales.${nombre}.anual.leyenda`),
-    territorio: traducible('datos-globales.anual.territorio'),
-    filas: filasAnuales(datos, series),
-    anios,
-    maximo: escala.maximo,
-    sinDato: traducible('datos-globales.anual.sin-dato'),
-  });
-  const huecos = series.some(({ puntos }) => puntos.length < anios.length);
-  const figuras = [
+  return [
     figura({
       titulo: traducible(`datos-globales.${nombre}.figura`),
       sub: [traducible(`datos-globales.${nombre}.figura.sub`, { desde, hasta })],
@@ -135,14 +121,10 @@ function evolucionYTabla(datos, { id, capitulo: nombre, escala: base }) {
       fuente: traducible(`datos-globales.${nombre}.fuente`),
       notas: notaDeNoComparables(fuera),
     }),
-    figuraDeTabla({
-      titulo: traducible('datos-globales.anual.titulo'),
-      sub: traducible(`datos-globales.${nombre}.anual.sub`, { maximo: escala.maximo }),
-      tabla,
-      notas: huecos ? [traducible('datos-globales.anual.nota')] : [],
-    }),
+    nombre === 'empresas'
+      ? clasificacionAnualDeEmpresas(datos, anios, escala.maximo)
+      : tablaAnualDeFormacion(datos, series, anios, escala.maximo),
   ];
-  return { figuras, anios, fuera, todo: noComparables(datos, id) };
 }
 
 /** La primera y la última cifra comparables de Cataluña en un indicador. @param {DatosGlobales} datos @param {string} id */
@@ -219,49 +201,12 @@ function entradillaDeEmpresas(datos, { primera, ultima }, valores) {
 }
 
 /**
- * La ficha técnica de 01 · Empresas: el método y, con más de un año, cuántas veces ha crecido.
- * @param {DatosGlobales} datos @param {{ anios: number[], todo: Parte[] }} evolucion @param {Extremos} extremos
- * @param {Valores} valores @returns {HTMLDetailsElement}
- */
-function fichaDeEmpresas(datos, evolucion, { primera, ultima }, valores) {
-  const cociente = veces(ultima.valor, primera.valor);
-  return fichaTecnica([
-    [
-      'que-mide',
-      juntas(
-        traducible('datos-globales.empresas.ficha.que-mide'),
-        traducible('datos-globales.empresas.ficha.desde', { desde: evolucion.anios[0] ?? '' }),
-      ),
-    ],
-    ['unidad', traducible('datos-globales.empresas.ficha.unidad')],
-    ['base', traducible('datos-globales.empresas.ficha.base')],
-    ...apartadosDeMetodo(evolucion.todo),
-    [
-      'calculos',
-      cociente === null || primera === ultima
-        ? traducible('datos-globales.ficha.calculos.texto')
-        : juntas(
-            traducible('datos-globales.ficha.calculos.texto'),
-            traducible('datos-globales.empresas.ficha.veces', {
-              ...valores,
-              inicio: numeroEscrito(primera.valor),
-              fin: numeroEscrito(ultima.valor),
-              veces: numeroEscrito(cociente),
-            }),
-          ),
-    ],
-    ['fuente', traducible('datos-globales.empresas.ficha.fuente')],
-    ['tipo', marcaDeIndicador(datos, ID.empresas)],
-  ]);
-}
-
-/**
  * 01 · Empresas: la evolución en líneas y año a año, desde el primer año comparable.
  * @param {DatosGlobales} datos @param {string} variante @returns {HTMLElement[]}
  */
 function capituloEmpresas(datos, variante) {
   const id = ID.empresas;
-  const evolucion = evolucionYTabla(datos, { id, capitulo: 'empresas', escala: ESCALAS.empresas });
+  const evolucion = evolucionAnual(datos, { id, capitulo: 'empresas', escala: ESCALAS.empresas });
   const extremos = extremosDeCataluna(datos, id);
   if (!evolucion || !extremos) {
     return [];
@@ -282,9 +227,8 @@ function capituloEmpresas(datos, variante) {
       pregunta: traducible('datos-globales.empresas.pregunta'),
       titular: traducible(`datos-globales.empresas.titular.${variante}`, valores),
       entradilla: entradillaDeEmpresas(datos, extremos, valores),
-      figuras: evolucion.figuras,
+      figuras: evolucion,
       lectura: lecturaDeEmpresas(datos, extremos),
-      ficha: fichaDeEmpresas(datos, evolucion, extremos, valores),
     }),
   ];
 }
@@ -400,22 +344,6 @@ function figuraDePersonas(datos, { cualquier, paraTrabajar }, anio) {
   });
 }
 
-/** La ficha técnica de 02 · Personas. @param {DatosGlobales} datos @returns {HTMLDetailsElement} */
-function fichaDePersonas(datos) {
-  const indicador = datos.indicadores.find(({ id }) => id === ID.noSabe);
-  return fichaTecnica([
-    ['que-mide', traducible('datos-globales.personas.ficha.que-mide')],
-    ['unidad', traducible('datos-globales.personas.ficha.unidad')],
-    ['base', traducible('datos-globales.personas.ficha.base')],
-    ...(indicador
-      ? /** @type {[Apartado, Parte][]} */ ([['no-sabe', traducible('datos-globales.personas.ficha.no-sabe')]])
-      : []),
-    ...apartadosDeMetodo(null),
-    ['fuente', traducible('datos-globales.personas.ficha.fuente')],
-    ['tipo', marcaDeIndicador(datos, ID.personas)],
-  ]);
-}
-
 /**
  * 02 · Personas: para cualquier uso y para su trabajo, en dos paneles con la misma escala y el mismo orden.
  * @param {DatosGlobales} datos @param {string} variante @returns {HTMLElement[]}
@@ -438,7 +366,6 @@ function capituloPersonas(datos, variante) {
       entradilla: entradillaDePersonas(datos, { anio, propia, trabajo }),
       figuras: [figuraDePersonas(datos, paneles, anio)],
       lectura: lecturaDePersonas(datos, anio),
-      ficha: fichaDePersonas(datos),
     }),
   ];
 }
@@ -517,7 +444,7 @@ function entradillaDeFormacion(datos, { anio, valor }) {
  */
 function capituloFormacion(datos, variante) {
   const id = ID.formacion;
-  const evolucion = evolucionYTabla(datos, { id, capitulo: 'formacion', escala: ESCALAS.formacion });
+  const evolucion = evolucionAnual(datos, { id, capitulo: 'formacion', escala: ESCALAS.formacion });
   const extremos = extremosDeCataluna(datos, id);
   if (!evolucion || !extremos) {
     return [];
@@ -531,16 +458,8 @@ function capituloFormacion(datos, variante) {
       pregunta: traducible('datos-globales.formacion.pregunta'),
       titular: traducible(`datos-globales.formacion.titular.${variante}`, { cifra: entero(ultima.valor) }),
       entradilla: entradillaDeFormacion(datos, ultima),
-      figuras: evolucion.figuras,
+      figuras: [...evolucion, ...desgloseRegional(datos, 'formacion')],
       lectura: lecturaDeFormacion(datos, extremos),
-      ficha: fichaTecnica([
-        ['que-mide', traducible('datos-globales.formacion.ficha.que-mide')],
-        ['unidad', traducible('datos-globales.formacion.ficha.unidad')],
-        ['base', traducible('datos-globales.formacion.ficha.base')],
-        ...apartadosDeMetodo(evolucion.todo),
-        ['fuente', traducible('datos-globales.formacion.ficha.fuente')],
-        ['tipo', marcaDeIndicador(datos, id)],
-      ]),
     }),
   ];
 }
@@ -599,28 +518,6 @@ function filasDeDentro(datos, anio) {
 }
 
 /**
- * La ficha técnica de 07: el método, los años de las dos preguntas y por qué no se compara con Europa.
- * @param {DatosGlobales} datos @param {number} anio @returns {HTMLDetailsElement}
- */
-function fichaDeDentro(datos, anio) {
-  return fichaTecnica([
-    ['que-mide', traducible('datos-globales.dentro.ficha.que-mide')],
-    ['unidad', traducible('datos-globales.dentro.ficha.unidad')],
-    [
-      'anio',
-      traducible('datos-globales.dentro.ficha.anio', {
-        anio,
-        competencias: valorDe(datos, CODIGO_PROPIO, ID.competencias)?.anio ?? anio,
-      }),
-    ],
-    ['comparacion', traducible('datos-globales.dentro.nota')],
-    ['margen', traducible('datos-globales.margen.encuesta')],
-    ['fuente', traducible('datos-globales.dentro.ficha.fuente')],
-    ['tipo', marcaDeIndicador(datos, ID.cualificado)],
-  ]);
-}
-
-/**
  * 07 · Dentro de las empresas catalanas: en cuántos establecimientos usa la IA cada grupo. Solo hay dato de Cataluña,
  * de otra encuesta: no se compara con Europa. @param {DatosGlobales} datos @param {string} variante @returns {HTMLElement[]}
  */
@@ -657,13 +554,13 @@ function capituloDentro(datos, variante) {
           fuente: traducible('datos-globales.dentro.fuente'),
           notas: [],
         }),
+        ...desgloseRegional(datos, 'establecimientos'),
       ],
       lectura: lecturaDeDentro(datos, {
         cualificado: cifra(ID.cualificado),
         directivos: cifra(ID.directivos),
         poco: cifra(ID.pocoCualificado),
       }),
-      ficha: fichaDeDentro(datos, anio),
     }),
   ];
 }

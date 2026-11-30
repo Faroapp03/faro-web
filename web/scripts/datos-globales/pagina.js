@@ -4,6 +4,7 @@
 // la región de estado, y sin ellos no se enseña ninguna cifra. Los textos van con su clave (idioma.js, `escribir`): el
 // cambio de idioma los reescribe solo.
 
+import { llevarAlDestino } from '../desplegables.js';
 import { porId } from '../dom.js';
 import { escribir } from '../idioma.js';
 import { traducible } from '../textos.js';
@@ -26,11 +27,11 @@ export function fechaDeConsulta(generado) {
 
 /**
  * Escribe la portada común: el aviso de muestra y la fecha de consulta de las fuentes (en las páginas que tienen la
- * sección «Fuentes»; «El mundo» no la lleva). @param {DatosGlobales} datos
+ * sección «Fuentes»). @param {DatosGlobales} datos
  */
 function escribirPortada(datos) {
   porId('datos-globales-muestra').hidden = !datos.muestra;
-  // La fecha de consulta va en la sección «Fuentes» de la página; «El mundo» no la lleva: sus fuentes están en créditos.
+  // La fecha de consulta se muestra en la sección «Fuentes» de la Unión Europea.
   const consultadas = document.getElementById('datos-globales-consultadas');
   if (consultadas) {
     escribir(consultadas, traducible('datos-globales.fuentes.consultadas', { fecha: fechaDeConsulta(datos.generado) }));
@@ -45,6 +46,7 @@ function escribirPortada(datos) {
  * @throws {unknown} el fallo de otra clase (del programa) que no sea de los datos, tras decirlo en la región de estado
  */
 export async function cargarLaPagina(ensenar) {
+  const fragmento = location.hash;
   const estado = porId('datos-globales-estado');
   escribir(estado, traducible('datos-globales.estado.cargando'));
   const pedir = (/** @type {URL} */ direccion) =>
@@ -54,6 +56,9 @@ export async function cargarLaPagina(ensenar) {
     escribirPortada(datos);
     await ensenar(datos);
     escribir(estado, '');
+    if (fragmento && fragmento === location.hash) {
+      llevarAlDestino(fragmento.slice(1));
+    }
   } catch (error) {
     const motivo = error instanceof DatosGlobalesNoValidos ? 'no-validos' : 'no-disponibles';
     escribir(estado, traducible(`datos-globales.estado.${motivo}`));

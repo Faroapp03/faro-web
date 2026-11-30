@@ -134,7 +134,9 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Faro</span></a></li
+          ><a href="que-es-faro.html"
+            ><span class="menu-destino" data-texto="comun.titulo.faro">Qué es Faro</span></a
+          ></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -183,10 +185,11 @@
       >
       <!-- La guía por partes (scripts/etapas.js y estilos/etapas.css): sin JavaScript se leen todas seguidas, con el glosario y el desafío como lista. -->
       <div
-        class="etapas"
+        class="etapas etapas--archivador"
         data-etapas
         data-etapas-clave-paso="entender-ia.etapas.paso"
         data-etapas-clave-rotulo="entender-ia.etapas.rotulo"
+        data-etapas-paginas
       >
         <nav
           class="etapas-barra etapas-barra--ancha"
@@ -421,11 +424,6 @@
                 >Ver 15 palabras más</button
               >
               <p class="ejemplo-resumen" id="ejemplo-resumen" aria-live="polite"></p>
-              <p class="ejemplo-nota" data-texto="entender-ia.ejemplo.nota"
-                >Son porcentajes reales de Salamandra 2B, un modelo de lenguaje abierto del Barcelona Supercomputing
-                Center, calculados el 19 de octubre de 2026. El modelo reparte el 100 % entre todas las palabras que
-                conoce; aquí se ven las más probables.</p
-              >
             </div>
             <p data-texto="entender-ia.p3.probable"
               >Esa es la base de todo lo que escribe, y por eso escribe con tanta soltura. La idea de fondo es sencilla:
@@ -631,9 +629,6 @@
                     >Ejemplo: saber que un asistente puede inventar una cifra y que conviene comprobarla antes de
                     usarla.</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-1" data-texto="entender-ia.etapa.1">Qué es la IA</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-algoritmo"
@@ -658,9 +653,6 @@
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.alucinacion.ejemplo"
                     >Ejemplo: el número de una ley, con un formato perfecto, que no existe.</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-4" data-texto="entender-ia.etapa.4">Precauciones</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-aprendizaje"
@@ -672,9 +664,6 @@
                   >
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.aprendizaje.ejemplo"
                     >Ejemplo: el filtro de spam aprende de miles de correos que otras personas ya marcaron.</p
-                  >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-2" data-texto="entender-ia.etapa.2">Cómo aprende</a></p
                   >
                 </dd></div
               >
@@ -701,9 +690,6 @@
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.asistente.ejemplo"
                     >Ejemplo: el chat de una web que te ayuda a redactar un correo o a resumir un documento.</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-3" data-texto="entender-ia.etapa.3">La IA que escribe</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-contexto"
@@ -718,9 +704,6 @@
                     >Ejemplo: en una conversación muy larga, el asistente puede no tener en cuenta lo que le dijiste al
                     principio.</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-3" data-texto="entender-ia.etapa.3">La IA que escribe</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-datos-entrenamiento"
@@ -733,9 +716,6 @@
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.datos-entrenamiento.ejemplo"
                     >Ejemplo: veinte años de contrataciones con los que aprende una IA que ayuda a elegir
                     candidaturas.</p
-                  >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-2" data-texto="entender-ia.etapa.2">Cómo aprende</a></p
                   >
                 </dd></div
               >
@@ -772,9 +752,6 @@
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.entrenamiento.ejemplo"
                     >Ejemplo: antes de llegar a tu correo, el filtro de spam ya ha visto miles de mensajes.</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-2" data-texto="entender-ia.etapa.2">Cómo aprende</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-fecha-corte"
@@ -787,9 +764,6 @@
                   >
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.fecha-corte.ejemplo"
                     >Ejemplo: una norma que cambió hace poco y que el asistente cita en su versión antigua.</p
-                  >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-4" data-texto="entender-ia.etapa.4">Precauciones</a></p
                   >
                 </dd></div
               >
@@ -814,9 +788,6 @@
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.generativa.ejemplo"
                     >Ejemplo: pedirle el borrador de una carta o una imagen para un cartel.</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-3" data-texto="entender-ia.etapa.3">La IA que escribe</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-multimodal"
@@ -840,9 +811,6 @@
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.ia.ejemplo"
                     >Ejemplo: el teclado del móvil que te sugiere la palabra siguiente.</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-1" data-texto="entender-ia.etapa.1">Qué es la IA</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-modelo"
@@ -853,9 +821,6 @@
                   >
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.modelo.ejemplo"
                     >Ejemplo: lo que permite al móvil reconocer tu cara aunque lleves gafas.</p
-                  >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-2" data-texto="entender-ia.etapa.2">Cómo aprende</a></p
                   >
                 </dd></div
               >
@@ -870,9 +835,6 @@
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.lenguaje.ejemplo"
                     >Ejemplo: lo que hay detrás de un asistente que redacta un correo.</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-3" data-texto="entender-ia.etapa.3">La IA que escribe</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-respuesta"
@@ -886,9 +848,6 @@
                   >
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.respuesta.ejemplo"
                     >Ejemplo: el resumen que te da el asistente después de tu instrucción.</p
-                  >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-3" data-texto="entender-ia.etapa.3">La IA que escribe</a></p
                   >
                 </dd></div
               >
@@ -916,9 +875,6 @@
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.instruccion.ejemplo"
                     >Ejemplo: «Resume esta acta en cinco puntos para una compañera que no pudo venir».</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-3" data-texto="entender-ia.etapa.3">La IA que escribe</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-red"
@@ -945,9 +901,6 @@
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.reglamento.ejemplo"
                     >Ejemplo: una IA que ayuda a elegir candidaturas para un empleo se considera de alto riesgo.</p
                   >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-1" data-texto="entender-ia.etapa.1">Qué es la IA</a></p
-                  >
                 </dd></div
               >
               <div class="glosario-entrada" id="termino-sesgo"
@@ -959,9 +912,6 @@
                   >
                   <p class="glosario-ejemplo" data-texto="entender-ia.glosario.sesgo.ejemplo"
                     >Ejemplo: asociar ciertas profesiones más a hombres que a mujeres.</p
-                  >
-                  <p class="glosario-explicado" data-texto="entender-ia.glosario.explicado"
-                    >Lo explicamos en: <a href="#paso-4" data-texto="entender-ia.etapa.4">Precauciones</a></p
                   >
                 </dd></div
               >
@@ -1040,17 +990,17 @@
             <ol class="desafio-lista" data-desafio-lista>
               <li class="desafio-situacion" data-pregunta data-repaso="paso-1" data-repaso-texto="entender-ia.etapa.1">
                 <p data-enunciado data-texto="entender-ia.desafio.1.pregunta"
-                  >¿Esto es IA? El móvil se desbloquea al reconocer tu cara.</p
+                  >El móvil se desbloquea al reconocer tu cara. ¿Usa IA?</p
                 >
                 <ol type="a">
                   <li data-opcion="a" data-correcta data-texto="entender-ia.desafio.1.a"
-                    >Sí: aprendió a reconocer caras viendo muchísimas fotos.</li
+                    >Sí: un sistema entrenado con muchísimas caras reconoce la tuya.</li
                   >
                   <li data-opcion="b" data-texto="entender-ia.desafio.1.b"
-                    >No: es un sensor, como el interruptor de la luz.</li
+                    >No: compara tu cara con una foto guardada, punto por punto.</li
                   >
                   <li data-opcion="c" data-texto="entender-ia.desafio.1.c"
-                    >Solo es IA si el móvil está conectado a internet.</li
+                    >Solo si el móvil está conectado a internet.</li
                   >
                 </ol>
                 <details>
@@ -1059,21 +1009,21 @@
                     <li
                       ><strong data-texto="entender-ia.desafio.correcto">Correcto.</strong>
                       <span data-porque="a" data-texto="entender-ia.desafio.1.a.porque"
-                        >Reconoce tu cara con otra luz o con gafas porque aprendió de muchísimos ejemplos de
-                        rostros.</span
+                        >Se entrenó con muchísimas caras para aprender qué rasgos importan; por eso te reconoce también
+                        con gafas o con otra luz.</span
                       ></li
                     >
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="b" data-texto="entender-ia.desafio.1.b.porque"
-                        >Un interruptor no reconoce nada. El móvil aprendió a distinguir caras a partir de muchos
-                        ejemplos.</span
+                        >Una comparación exacta fallaría con gafas o con otra luz. Lo que reconoce tu cara es un sistema
+                        entrenado con muchísimos ejemplos.</span
                       ></li
                     >
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="c" data-texto="entender-ia.desafio.1.c.porque"
-                        >Muchas IA funcionan dentro del propio aparato, sin conexión.</span
+                        >El reconocimiento facial funciona dentro del propio móvil, sin conexión.</span
                       ></li
                     >
                   </ol>
@@ -1081,14 +1031,14 @@
               </li>
               <li class="desafio-situacion" data-pregunta data-repaso="paso-1" data-repaso-texto="entender-ia.etapa.1">
                 <p data-enunciado data-texto="entender-ia.desafio.2.pregunta"
-                  >¿Esto es IA? La alarma del despertador.</p
+                  >La alarma del móvil suena cada día a las 7:00 porque así la programaste. ¿Usa IA?</p
                 >
                 <ol type="a">
-                  <li data-opcion="a" data-texto="entender-ia.desafio.2.a">Sí, porque suena sola cada mañana.</li>
+                  <li data-opcion="a" data-texto="entender-ia.desafio.2.a">Sí: suena sola, sin que nadie la toque.</li>
                   <li data-opcion="b" data-correcta data-texto="entender-ia.desafio.2.b"
-                    >No: suena a la hora que tú pusiste y no aprende nada.</li
+                    >No: sigue la hora que tú fijaste y no aprende.</li
                   >
-                  <li data-opcion="c" data-texto="entender-ia.desafio.2.c">Sí, si es la alarma del móvil.</li>
+                  <li data-opcion="c" data-texto="entender-ia.desafio.2.c">Sí: está dentro de un móvil inteligente.</li>
                 </ol>
                 <details>
                   <summary data-texto="entender-ia.desafio.ver-respuesta">Ver la respuesta</summary>
@@ -1102,7 +1052,7 @@
                     <li
                       ><strong data-texto="entender-ia.desafio.correcto">Correcto.</strong>
                       <span data-porque="b" data-texto="entender-ia.desafio.2.b.porque"
-                        >Hace siempre lo mismo. No busca parecidos ni mejora con ejemplos.</span
+                        >Hace siempre lo mismo a la misma hora. No busca parecidos ni mejora con ejemplos.</span
                       ></li
                     >
                     <li
@@ -1117,15 +1067,17 @@
               </li>
               <li class="desafio-situacion" data-pregunta data-repaso="paso-1" data-repaso-texto="entender-ia.etapa.1">
                 <p data-enunciado data-texto="entender-ia.desafio.3.pregunta"
-                  >Un asistente de IA te contesta con mucha seguridad. ¿Qué quiere decir eso?</p
+                  >Un asistente de IA te responde con un tono muy seguro. ¿Qué te dice ese tono sobre la respuesta?</p
                 >
                 <ol type="a">
-                  <li data-opcion="a" data-texto="entender-ia.desafio.3.a">Que sabe que lo que dice es verdad.</li>
+                  <li data-opcion="a" data-texto="entender-ia.desafio.3.a"
+                    >Que ha comprobado la respuesta y es verdad.</li
+                  >
                   <li data-opcion="b" data-texto="entender-ia.desafio.3.b"
                     >Que una persona experta ha revisado la respuesta.</li
                   >
                   <li data-opcion="c" data-correcta data-texto="entender-ia.desafio.3.c"
-                    >Que ha dado la respuesta que le parece más probable.</li
+                    >Nada sobre si la respuesta es cierta.</li
                   >
                 </ol>
                 <details>
@@ -1134,7 +1086,7 @@
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="a" data-texto="entender-ia.desafio.3.a.porque"
-                        >La IA no sabe si algo es verdad. Suena igual de segura cuando acierta y cuando se
+                        >El tono no indica ninguna comprobación. Suena igual de seguro cuando acierta y cuando se
                         equivoca.</span
                       ></li
                     >
@@ -1147,7 +1099,8 @@
                     <li
                       ><strong data-texto="entender-ia.desafio.correcto">Correcto.</strong>
                       <span data-porque="c" data-texto="entender-ia.desafio.3.c.porque"
-                        >Busca parecidos con lo que ha visto y da lo más probable, que puede no ser lo cierto.</span
+                        >Suena igual de seguro cuando acierta y cuando se equivoca: el tono no es una prueba.
+                        Compruébala.</span
                       ></li
                     >
                   </ol>
@@ -1155,13 +1108,16 @@
               </li>
               <li class="desafio-situacion" data-pregunta data-repaso="paso-2" data-repaso-texto="entender-ia.etapa.2">
                 <p data-enunciado data-texto="entender-ia.desafio.4.pregunta"
-                  >Un aviso real del ayuntamiento sobre un «taller gratis» acaba en la carpeta de spam. ¿Por qué?</p
+                  >Un aviso real del ayuntamiento sobre un «taller gratis» acaba en la carpeta de spam. ¿Cuál es la
+                  explicación más probable?</p
                 >
                 <ol type="a">
                   <li data-opcion="a" data-correcta data-texto="entender-ia.desafio.4.a"
                     >Se parece al spam que el filtro vio al aprender.</li
                   >
-                  <li data-opcion="b" data-texto="entender-ia.desafio.4.b">El filtro está estropeado.</li>
+                  <li data-opcion="b" data-texto="entender-ia.desafio.4.b"
+                    >El filtro falla y aparta correos al azar.</li
+                  >
                   <li data-opcion="c" data-texto="entender-ia.desafio.4.c"
                     >Alguien del servicio de correo lo leyó y lo apartó.</li
                   >
@@ -1179,7 +1135,7 @@
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="b" data-texto="entender-ia.desafio.4.b.porque"
-                        >Funciona como debe: decide por parecidos, y a veces los parecidos engañan.</span
+                        >No aparta al azar: decide por parecidos, y a veces los parecidos engañan.</span
                       ></li
                     >
                     <li
@@ -1193,16 +1149,18 @@
               </li>
               <li class="desafio-situacion" data-pregunta data-repaso="paso-2" data-repaso-texto="entender-ia.etapa.2">
                 <p data-enunciado data-texto="entender-ia.desafio.5.pregunta"
-                  >Una IA reparte las solicitudes de tu oficina. Aprendió solo con solicitudes escritas a ordenador. Hoy
-                  llega una escrita a mano. ¿Qué es lo más probable?</p
+                  >Un traductor automático traduce bien los correos generales de tu empresa, pero se equivoca con los
+                  términos propios de tu sector. ¿Cuál es la explicación más probable?</p
                 >
                 <ol type="a">
                   <li data-opcion="a" data-texto="entender-ia.desafio.5.a"
-                    >Que la reparta igual de bien que las demás.</li
+                    >Los términos técnicos no se pueden traducir.</li
                   >
-                  <li data-opcion="b" data-texto="entender-ia.desafio.5.b">Que avise de que no sabe leerla.</li>
+                  <li data-opcion="b" data-texto="entender-ia.desafio.5.b"
+                    >Los términos difíciles necesitan una conexión más rápida.</li
+                  >
                   <li data-opcion="c" data-correcta data-texto="entender-ia.desafio.5.c"
-                    >Que se equivoque más con ella.</li
+                    >Aprendió con muchos textos generales y pocos de tu sector.</li
                   >
                 </ol>
                 <details>
@@ -1211,20 +1169,22 @@
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="a" data-texto="entender-ia.desafio.5.a.porque"
-                        >Solo trata bien lo que se parece a sus ejemplos, y una solicitud a mano es algo que no
-                        vio.</span
+                        >Sí se pueden traducir: lo hacen a diario personas traductoras. Al traductor automático le
+                        faltan ejemplos de tu sector.</span
                       ></li
                     >
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="b" data-texto="entender-ia.desafio.5.b.porque"
-                        >Lo normal es que no avise: da igualmente su respuesta más probable.</span
+                        >La conexión no cambia la calidad de la traducción. Falla porque vio pocos textos de tu sector
+                        al aprender.</span
                       ></li
                     >
                     <li
                       ><strong data-texto="entender-ia.desafio.correcto">Correcto.</strong>
                       <span data-porque="c" data-texto="entender-ia.desafio.5.c.porque"
-                        >La IA es tan buena como sus ejemplos. Ante un caso distinto de los que vio, falla más.</span
+                        >La IA aprende de ejemplos: acierta con lo que ha visto mucho y falla más con lo que apenas ha
+                        visto. Revisa siempre los términos técnicos.</span
                       ></li
                     >
                   </ol>
@@ -1232,18 +1192,16 @@
               </li>
               <li class="desafio-situacion" data-pregunta data-repaso="paso-3" data-repaso-texto="entender-ia.etapa.3">
                 <p data-enunciado data-texto="entender-ia.desafio.6.pregunta"
-                  >Pides a un asistente de IA un correo para un cliente y escribe «Su pedido llegará el jueves». Tú no
-                  le diste ninguna fecha. ¿De dónde sale «jueves»?</p
+                  >Un asistente de IA te da la referencia de una ley, con número, fecha y artículo. ¿Qué es lo más
+                  sensato antes de usarla en tu trabajo?</p
                 >
                 <ol type="a">
-                  <li data-opcion="a" data-texto="entender-ia.desafio.6.a"
-                    >De los pedidos de tu empresa, que el asistente consulta por su cuenta.</li
-                  >
+                  <li data-opcion="a" data-texto="entender-ia.desafio.6.a">Usarla: si tiene número y fecha, existe.</li>
                   <li data-opcion="b" data-correcta data-texto="entender-ia.desafio.6.b"
-                    >Es la continuación que le pareció más probable.</li
+                    >Buscarla en la fuente oficial, como el BOE o el DOGC.</li
                   >
                   <li data-opcion="c" data-texto="entender-ia.desafio.6.c"
-                    >El asistente sabe cuánto tardan los envíos.</li
+                    >Preguntar al mismo asistente si está seguro.</li
                   >
                 </ol>
                 <details>
@@ -1252,19 +1210,20 @@
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="a" data-texto="entender-ia.desafio.6.a.porque"
-                        >Solo podría saberlo si le dieras ese dato. No lo hiciste.</span
+                        >El formato no prueba nada: puede escribir una referencia perfecta que no existe.</span
                       ></li
                     >
                     <li
                       ><strong data-texto="entender-ia.desafio.correcto">Correcto.</strong>
                       <span data-porque="b" data-texto="entender-ia.desafio.6.b.porque"
-                        >Ha completado la frase con algo que suena bien. Hay que comprobar la fecha o quitarla.</span
+                        >Puede escribir referencias que parecen reales y no existen. Una referencia solo es fiable si la
+                        encuentras en la fuente oficial.</span
                       ></li
                     >
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="c" data-texto="entender-ia.desafio.6.c.porque"
-                        >No sabe nada de tu pedido: imita cómo suelen escribirse estos correos.</span
+                        >Su respuesta no es una comprobación: la prueba está en la fuente oficial.</span
                       ></li
                     >
                   </ol>
@@ -1280,8 +1239,12 @@
                     >«Resume esta acta en cinco puntos para una compañera que no vino. Di quién hace cada tarea y para
                     cuándo.»</li
                   >
-                  <li data-opcion="b" data-texto="entender-ia.desafio.7.b">«Resume esto.»</li>
-                  <li data-opcion="c" data-texto="entender-ia.desafio.7.c">«Hazlo perfecto y sin errores.»</li>
+                  <li data-opcion="b" data-texto="entender-ia.desafio.7.b"
+                    >«Resume esta acta en cinco puntos, muy breve y sin adornos, lo más corto que puedas.»</li
+                  >
+                  <li data-opcion="c" data-texto="entender-ia.desafio.7.c"
+                    >«Resume esta acta en cinco puntos perfectos, claros, completos y sin ningún error.»</li
+                  >
                 </ol>
                 <details>
                   <summary data-texto="entender-ia.desafio.ver-respuesta">Ver la respuesta</summary>
@@ -1295,13 +1258,14 @@
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="b" data-texto="entender-ia.desafio.7.b.porque"
-                        >Es demasiado escueta. Sin contexto, la IA no sabe qué te importa.</span
+                        >Pide brevedad, pero no dice para quién es ni qué debe incluir.</span
                       ></li
                     >
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="c" data-texto="entender-ia.desafio.7.c.porque"
-                        >Pedirlo no lo garantiza. Lo que mejora la respuesta es el contexto.</span
+                        >Pedir perfección no la garantiza. Lo que mejora la respuesta es decir para quién es y qué debe
+                        incluir.</span
                       ></li
                     >
                   </ol>
@@ -1312,12 +1276,14 @@
                   >Una compañera usa un asistente de IA para resumir un acta. ¿Qué debe comprobar antes de enviarla?</p
                 >
                 <ol type="a">
-                  <li data-opcion="a" data-texto="entender-ia.desafio.8.a">Que no tenga faltas de ortografía.</li>
+                  <li data-opcion="a" data-texto="entender-ia.desafio.8.a"
+                    >Que no tenga faltas de ortografía ni de estilo.</li
+                  >
                   <li data-opcion="b" data-texto="entender-ia.desafio.8.b"
-                    >Nada, si el resumen suena claro y seguro.</li
+                    >Nada: si suena claro y seguro, está bien.</li
                   >
                   <li data-opcion="c" data-correcta data-texto="entender-ia.desafio.8.c"
-                    >Que los nombres, las fechas y los acuerdos coincidan con el acta original.</li
+                    >Que nombres, fechas y acuerdos coincidan con el acta.</li
                   >
                 </ol>
                 <details>
@@ -1348,14 +1314,16 @@
               <li class="desafio-situacion" data-pregunta data-repaso="paso-4" data-repaso-texto="entender-ia.etapa.4">
                 <p data-enunciado data-texto="entender-ia.desafio.9.pregunta"
                   >Una IA que ayuda a elegir candidaturas aprendió de veinte años de contrataciones en las que casi
-                  todos los puestos de dirección fueron para hombres. ¿Qué riesgo hay?</p
+                  todos los puestos de dirección fueron para hombres. ¿Cuál es el principal riesgo?</p
                 >
                 <ol type="a">
                   <li data-opcion="a" data-texto="entender-ia.desafio.9.a">Ninguno, porque los datos son reales.</li>
                   <li data-opcion="b" data-correcta data-texto="entender-ia.desafio.9.b"
                     >Que repita ese desequilibrio y favorezca a los hombres.</li
                   >
-                  <li data-opcion="c" data-texto="entender-ia.desafio.9.c">Que tarde más en decidir.</li>
+                  <li data-opcion="c" data-texto="entender-ia.desafio.9.c"
+                    >Que tarde más en decidir entre las candidaturas.</li
+                  >
                 </ol>
                 <details>
                   <summary data-texto="entender-ia.desafio.ver-respuesta">Ver la respuesta</summary>
@@ -1385,8 +1353,8 @@
               </li>
               <li class="desafio-situacion" data-pregunta data-repaso="paso-4" data-repaso-texto="entender-ia.etapa.4">
                 <p data-enunciado data-texto="entender-ia.desafio.10.pregunta"
-                  >Lucía pide a un asistente de IA que la ayude a responder a un cliente molesto. ¿Qué no debería
-                  escribir?</p
+                  >Lucía redacta con un chat de IA público la respuesta a un cliente molesto. ¿Qué debe quedarse fuera
+                  del chat?</p
                 >
                 <ol type="a">
                   <li data-opcion="a" data-texto="entender-ia.desafio.10.a"
@@ -1394,7 +1362,7 @@
                   >
                   <li data-opcion="b" data-texto="entender-ia.desafio.10.b">Que quiere un tono amable y de usted.</li>
                   <li data-opcion="c" data-correcta data-texto="entender-ia.desafio.10.c"
-                    >El nombre completo del cliente, su dirección y su número de documento de identidad.</li
+                    >El nombre completo, la dirección y el DNI del cliente.</li
                   >
                 </ol>
                 <details>
@@ -1403,20 +1371,20 @@
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="a" data-texto="entender-ia.desafio.10.a.porque"
-                        >Ese contexto ayuda y no identifica a nadie.</span
+                        >Ese contexto ayuda a redactar y no identifica a nadie.</span
                       ></li
                     >
                     <li
                       ><strong data-texto="entender-ia.desafio.incorrecto">No es correcto.</strong>
                       <span data-porque="b" data-texto="entender-ia.desafio.10.b.porque"
-                        >Indicar el tono mejora la respuesta.</span
+                        >Indicar el tono mejora la respuesta y no revela nada personal.</span
                       ></li
                     >
                     <li
                       ><strong data-texto="entender-ia.desafio.correcto">Correcto.</strong>
                       <span data-porque="c" data-texto="entender-ia.desafio.10.c.porque"
-                        >Los datos personales no deben salir de donde están. Lucía los añade ella al final, en su
-                        correo.</span
+                        >Son datos personales del cliente y no deben salir de los sistemas de la empresa. Lucía los
+                        añade ella al final, en su correo.</span
                       ></li
                     >
                   </ol>
@@ -1431,9 +1399,11 @@
                   <li data-opcion="a" data-correcta data-texto="entender-ia.desafio.11.a"
                     >Que la IA podría hacer una parte de esa tarea o cambiar cómo se hace.</li
                   >
-                  <li data-opcion="b" data-texto="entender-ia.desafio.11.b">Que tu puesto va a desaparecer.</li>
+                  <li data-opcion="b" data-texto="entender-ia.desafio.11.b"
+                    >Que tu puesto va a desaparecer pronto y debes buscar otro.</li
+                  >
                   <li data-opcion="c" data-texto="entender-ia.desafio.11.c"
-                    >Que ya no necesitas saber hacer esa tarea.</li
+                    >Que ya no necesitas aprender a hacer bien esa tarea.</li
                   >
                 </ol>
                 <details>
@@ -1597,24 +1567,15 @@
           </div>
         </details>
       </section>
-      <nav class="seccion-siguiente" aria-label="Continuar en Faro" data-texto-aria-label="comun.siguiente.nombre"
-        ><div
-          ><p data-texto="comun.siguiente.seccion">Siguiente sección</p
-          ><strong data-texto="comun.titulo.faro">Qué es Faro</strong></div
-        ><a href="que-es-faro.html" data-texto="comun.accion.conocer-faro">Conocer Faro</a></nav
-      >
     </main>
 
     <footer class="pie">
       <div class="pie-fila"
         ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
-          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
-          ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Faro verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Faro</a
+          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Privacidad</a
           ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Equipo Faro</p></div
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Faro. Todos los derechos reservados.</p></div
       >
     </footer>
   </body>

@@ -52,11 +52,11 @@ test('la propuesta de IA habla del grupo y conserva la elección de la ocupació
     const datos = { grupo: GRUPO, secundario, tituloEsco, palabra: 'Palabra', propuestoPorIa: true };
     assert.equal(
       TEXTOS_INFORME_ES.confirmacion(datos),
-      `${grupos.es}, propuest${finalIaEs} por la IA de Faro y confirmad${finalIaEs} por ti a partir de «Palabra»${escoEs}`,
+      `${grupos.es}, propuest${finalIaEs} por Faro IA y confirmad${finalIaEs} por ti a partir de «Palabra»${escoEs}`,
     );
     assert.equal(
       TEXTOS_INFORME_CA.confirmacion(datos),
-      `${grupos.ca}, proposa${finalIaCa} per la IA de Faro i confirma${finalIaCa} per tu a partir de «Palabra»${escoCa}`,
+      `${grupos.ca}, proposa${finalIaCa} per Faro IA i confirma${finalIaCa} per tu a partir de «Palabra»${escoCa}`,
     );
   }
 });

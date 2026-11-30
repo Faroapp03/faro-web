@@ -122,7 +122,7 @@ function tarjetaDelGrupo(grupoOdee: NonNullable<InformeBreve['grupoOdee']>, leng
   };
 }
 
-function tarjetaTareas(altas: number, tareas: number, idioma: Idioma): Carta {
+function tarjetaTareas(altas: number, tareas: number, fuente: string, idioma: Idioma): Carta {
   const ca = idioma === 'ca';
   const umbral = POR_CIEN * UMBRALES.alta;
   return {
@@ -132,7 +132,7 @@ function tarjetaTareas(altas: number, tareas: number, idioma: Idioma): Carta {
     lectura: ca
       ? `De les tasques amb puntuació, el gràfic destaca les que arriben als ${umbral} punts.`
       : `De las tareas con puntuación, el gráfico destaca las que alcanzan ${umbral} puntos.`,
-    fuente: 'Faro',
+    fuente,
   };
 }
 
@@ -156,7 +156,9 @@ export function exposicionEnTresTarjetas(breve: InformeBreve, lengua: LenguaHtml
   const cartas: Carta[] = [];
   if (exposicion) {
     const altas = breve.tareas.filter(({ franja }) => franja === 'alta').length;
-    cartas.push(tarjetaTareas(altas, exposicion.conNota, idioma));
+    // Las notas son de la OIT y Faro estima las que faltan: la misma fuente que «Exposición total».
+    const fuente = exposicion.estimadasPorFaro === exposicion.conNota ? 'Faro' : 'OIT + Faro';
+    cartas.push(tarjetaTareas(altas, exposicion.conNota, fuente, idioma));
   }
   if (grupoOdee) {
     cartas.push(tarjetaDelGrupo(grupoOdee, lengua));

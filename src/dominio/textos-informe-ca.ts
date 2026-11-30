@@ -35,7 +35,7 @@ function textoConfirmacion({ grupo, secundario, tituloEsco, palabra, propuestoPo
     const esco = tituloEsco ? ` · Ocupació «${tituloEsco}», triada per tu` : '';
     const propuesto = participio('proposa', secundario, null);
     const confirmado = participio('confirma', secundario, null);
-    return `${grupos}, ${propuesto} per la IA de Faro i ${confirmado} per tu${origen}${esco}`;
+    return `${grupos}, ${propuesto} per Faro IA i ${confirmado} per tu${origen}${esco}`;
   }
   const sujeto = tituloEsco ? `Ocupació «${tituloEsco}» · ${grupos}` : grupos;
   return `${sujeto}, ${participio('confirma', secundario, tituloEsco)} per tu${origen}`;

@@ -1,7 +1,10 @@
 // El desafío «¿Cuánto sabes de IA?» de la guía «Qué es la IA»: doce situaciones, una cada vez. Al tocar una respuesta
 // se ve si es correcta (en verde, con ✓) o no (en rojo, con ✗, y la correcta en verde) y por qué, en una región que
-// leen los lectores de pantalla; las opciones quedan bloqueadas hasta «Siguiente pregunta». Al final, «N de 12» y las
-// partes de la guía que conviene releer, con su enlace. Se puede repetir. Cuenta la primera respuesta de cada
+// leen los lectores de pantalla; las opciones quedan bloqueadas hasta «Siguiente pregunta». Al final, la pantalla del
+// resultado (desafio-resultado.js): el anillo, el titular, las cifras, cada parte de la guía con sus aciertos y la
+// revisión de las preguntas falladas. Se puede repetir: en cada partida las opciones de cada pregunta salen en un orden
+// nuevo (las letras A, B y C son de su posición, no de la opción), así que no vale recordar la letra. Cuenta la primera
+// respuesta de cada
 // pregunta, no tiene cronómetro y no guarda nada: ni almacenamiento, ni cookies, ni red. Todo vive en memoria mientras
 // la página está abierta.
 //
@@ -11,16 +14,22 @@
 // de cada una ([data-porque="a"]). Todos llevan su clave en data-texto. El módulo lee esas claves, oculta la lista y
 // arma el juego en [data-desafio-juego], con un fieldset por pregunta y botones; todo se escribe con su clave, así que
 // cambia de idioma con la página. Si la lista no cumple ese contrato, lanza PaginaIncompleta y la lista se queda.
+//
+// Encima de cada pregunta van una barra de tantos tramos como preguntas (verde si se acertó, roja si no, azul claro la
+// de la pregunta en curso) y el marcador de aciertos y fallos; las dos cosas son adorno (aria-hidden): lo dicen ya el
+// progreso y la explicación. Con el foco dentro del juego, A, B y C (o 1, 2 y 3) responden; al responder, el foco va a
+// «Siguiente», que se pulsa con Intro.
 
 import './sitio.js';
+import { crearResultado } from './desafio-resultado.js';
 import { crear, PaginaIncompleta } from './dom.js';
 import { escribir } from './idioma.js';
 import { traducible } from './textos.js';
 
-/** Desde esta parte de aciertos, el resultado es «bueno» aunque haya fallos. */
-const PARTE_PARA_BUEN_RESULTADO = 0.75;
 /** Una pregunta necesita al menos dos opciones. */
 const MINIMO_DE_OPCIONES = 2;
+/** Las teclas que eligen la primera, la segunda y la tercera opción. */
+const TECLAS = Object.freeze({ a: 0, b: 1, c: 2, 1: 0, 2: 1, 3: 2 });
 /** Claves de los textos que escribe el guion. */
 const CLAVES = Object.freeze({
   progreso: 'entender-ia.desafio.progreso',
@@ -31,14 +40,6 @@ const CLAVES = Object.freeze({
   marcaCorrecta: 'entender-ia.desafio.marca.correcta',
   marcaIncorrecta: 'entender-ia.desafio.marca.incorrecta',
   marcaTuya: 'entender-ia.desafio.marca.tuya',
-  tituloResultado: 'entender-ia.desafio.resultado.titulo',
-  resultado: 'entender-ia.desafio.resultado',
-  todas: 'entender-ia.desafio.todas',
-  bien: 'entender-ia.desafio.bien',
-  repasar: 'entender-ia.desafio.repasar',
-  cuentaUna: 'entender-ia.desafio.cuenta.una',
-  cuentaVarias: 'entender-ia.desafio.cuenta.varias',
-  repetir: 'entender-ia.desafio.repetir',
 });
 
 /**
@@ -52,17 +53,18 @@ const CLAVES = Object.freeze({
 /**
  * Las piezas del juego, creadas una vez.
  * @typedef {Object} Piezas
+ * @property {HTMLElement} cabecera
  * @property {HTMLElement} progreso
+ * @property {HTMLElement} marcador
+ * @property {HTMLElement} tramos
  * @property {HTMLFieldSetElement} pregunta
  * @property {HTMLElement} enunciado
  * @property {HTMLElement} opciones
  * @property {HTMLElement} explicacion
  * @property {HTMLButtonElement} siguiente
  * @property {HTMLElement} resultado
- * @property {HTMLElement} cifra
- * @property {HTMLElement} valoracion
- * @property {HTMLElement} repaso
  * @property {HTMLButtonElement} repetir
+ * @property {(partida: Partida) => void} pintarResultado
  */
 /**
  * La partida en curso: solo en memoria.
@@ -72,6 +74,8 @@ const CLAVES = Object.freeze({
  * @property {number} actual
  * @property {number} aciertos
  * @property {Pregunta[]} falladas
+ * @property {boolean[]} resultados
+ * @property {Opcion[]} elegidas
  * @property {boolean} respondida
  */
 
@@ -131,28 +135,48 @@ function crearPiezas(juego) {
   const explicacion = crear('div', { className: 'desafio-explicacion' });
   explicacion.setAttribute('aria-live', 'polite');
   const siguiente = crear('button', { type: 'button', className: 'boton-accion', hidden: true });
-  const cifra = crear('p', { className: 'desafio-cifra' });
-  const valoracion = crear('p', { className: 'desafio-valoracion' });
-  const repaso = crear('ul', { className: 'desafio-repaso' });
-  const repetir = escribir(crear('button', { type: 'button', className: 'boton-accion' }), traducible(CLAVES.repetir));
-  const titulo = escribir(crear('h3', { className: 'desafio-resultado-titulo' }), traducible(CLAVES.tituloResultado));
-  const resultado = crear('div', { className: 'desafio-resultado', hidden: true, tabIndex: -1 });
-  resultado.append(titulo, cifra, valoracion, repaso, repetir);
+  const { elemento: resultado, repetir, pintar: pintarResultado } = crearResultado();
   const progreso = crear('p', { className: 'desafio-progreso' });
-  juego.replaceChildren(progreso, pregunta, explicacion, siguiente, resultado);
+  const marcador = crear('p', { className: 'desafio-marcador' });
+  const cabecera = crear('div', { className: 'desafio-cabecera' }, progreso, marcador);
+  const tramos = crear('div', { className: 'desafio-tramos' });
+  for (const adorno of [marcador, tramos]) {
+    adorno.setAttribute('aria-hidden', 'true');
+  }
+  juego.replaceChildren(cabecera, tramos, pregunta, explicacion, siguiente, resultado);
   return {
+    cabecera,
     progreso,
+    marcador,
+    tramos,
     pregunta,
     enunciado,
     opciones,
     explicacion,
     siguiente,
     resultado,
-    cifra,
-    valoracion,
-    repaso,
     repetir,
+    pintarResultado,
   };
+}
+
+/**
+ * La barra de tramos y el marcador: un tramo por pregunta (acertada, fallada, en curso o por hacer) y «✓ 3 ✗ 1».
+ * @param {Partida} partida
+ */
+function pintarTramos(partida) {
+  const { piezas, preguntas, resultados, actual } = partida;
+  const estado = (/** @type {number} */ i) => {
+    if (i < resultados.length) {
+      return resultados[i] ? 'es-acierto' : 'es-fallo';
+    }
+    return i === actual ? 'es-actual' : '';
+  };
+  piezas.tramos.replaceChildren(...preguntas.map((_, i) => crear('span', { className: estado(i) })));
+  piezas.marcador.replaceChildren(
+    crear('span', { className: 'es-acierto', textContent: `✓ ${partida.aciertos}` }),
+    crear('span', { className: 'es-fallo', textContent: `✗ ${partida.falladas.length}` }),
+  );
 }
 
 /**
@@ -171,13 +195,32 @@ function enfocar(elemento) {
   }
 }
 
+/** Las letras que se ven, por posición. */
+const LETRAS = 'abc';
+
 /**
- * Una opción como botón, con su texto; la marca ✓ o ✗ se le añade al responder.
- * @param {Partida} partida @param {Opcion} opcion @returns {HTMLButtonElement}
+ * Una copia de las opciones en un orden al azar (Fisher-Yates).
+ * @param {Opcion[]} opciones @returns {Opcion[]}
  */
-function crearBoton(partida, opcion) {
+function barajar(opciones) {
+  const copia = [...opciones];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const esta = /** @type {Opcion} */ (copia[i]);
+    copia[i] = /** @type {Opcion} */ (copia[j]);
+    copia[j] = esta;
+  }
+  return copia;
+}
+
+/**
+ * Una opción como botón, con su texto y la letra de su posición; la marca ✓ o ✗ se le añade al responder.
+ * @param {Partida} partida @param {Opcion} opcion @param {number} posicion @returns {HTMLButtonElement}
+ */
+function crearBoton(partida, opcion, posicion) {
   const boton = crear('button', { type: 'button', className: 'desafio-opcion' });
   boton.dataset.opcion = opcion.letra;
+  boton.dataset.letra = LETRAS.charAt(posicion);
   boton.append(escribir(crear('span', { className: 'desafio-opcion-texto' }), traducible(opcion.clave)));
   boton.addEventListener('click', () => responder(partida, opcion));
   return boton;
@@ -195,10 +238,13 @@ function pintarPregunta(partida) {
   }
   escribir(piezas.progreso, traducible(CLAVES.progreso, { numero: actual + 1, total: preguntas.length }));
   escribir(piezas.enunciado, traducible(pregunta.enunciado));
-  piezas.opciones.replaceChildren(...pregunta.opciones.map((opcion) => crearBoton(partida, opcion)));
+  piezas.opciones.replaceChildren(
+    ...barajar(pregunta.opciones).map((opcion, posicion) => crearBoton(partida, opcion, posicion)),
+  );
   piezas.explicacion.replaceChildren();
   piezas.siguiente.hidden = true;
   partida.respondida = false;
+  pintarTramos(partida);
 }
 
 /**
@@ -230,6 +276,8 @@ function responder(partida, elegida) {
     return;
   }
   partida.respondida = true;
+  partida.resultados.push(elegida.correcta);
+  partida.elegidas.push(elegida);
   if (elegida.correcta) {
     partida.aciertos += 1;
   } else {
@@ -250,51 +298,21 @@ function responder(partida, elegida) {
   const esLaUltima = partida.actual === partida.preguntas.length - 1;
   escribir(piezas.siguiente, traducible(esLaUltima ? CLAVES.verResultado : CLAVES.siguiente));
   piezas.siguiente.hidden = false;
+  pintarTramos(partida);
+  enfocar(piezas.siguiente);
 }
 
 /**
- * Las partes que releer, en el orden de la guía, con cuántas preguntas se fallaron de cada una.
- * @param {Pregunta[]} falladas @returns {Map<string, { texto: string, n: number }>}
- */
-export function partesQueReleer(falladas) {
-  const partes = new Map();
-  for (const { repaso, repasoTexto } of falladas) {
-    partes.set(repaso, { texto: repasoTexto, n: (partes.get(repaso)?.n ?? 0) + 1 });
-  }
-  return partes;
-}
-
-/**
- * La valoración del resultado: todas bien, un buen resultado o conviene repasar.
- * @param {number} aciertos @param {number} total @returns {string}
- */
-function claveDeValoracion(aciertos, total) {
-  if (aciertos === total) {
-    return CLAVES.todas;
-  }
-  return aciertos >= total * PARTE_PARA_BUEN_RESULTADO ? CLAVES.bien : CLAVES.repasar;
-}
-
-/**
- * Enseña el resultado: «N de 12», su valoración y las partes que releer, con su enlace; el foco va al resultado.
+ * Enseña el resultado en lugar de la pregunta y le lleva el foco.
  * @param {Partida} partida
  */
 function mostrarResultado(partida) {
-  const { piezas, preguntas, aciertos } = partida;
-  const total = preguntas.length;
-  escribir(piezas.cifra, traducible(CLAVES.resultado, { aciertos, total }));
-  escribir(piezas.valoracion, traducible(claveDeValoracion(aciertos, total)));
-  const filas = [...partesQueReleer(partida.falladas)].map(([id, { texto, n }]) => {
-    const enlace = escribir(crear('a', { href: `#${id}` }), traducible(texto));
-    const cuenta = traducible(n === 1 ? CLAVES.cuentaUna : CLAVES.cuentaVarias, { n });
-    return crear('li', {}, enlace, ' ', escribir(crear('span'), cuenta));
-  });
-  piezas.repaso.replaceChildren(...filas);
-  piezas.repaso.hidden = filas.length === 0;
-  for (const pieza of [piezas.progreso, piezas.pregunta, piezas.explicacion, piezas.siguiente]) {
+  const { piezas } = partida;
+  for (const pieza of [piezas.cabecera, piezas.tramos, piezas.pregunta, piezas.explicacion, piezas.siguiente]) {
     pieza.hidden = true;
   }
   piezas.resultado.hidden = false;
+  piezas.pintarResultado(partida);
   enfocar(piezas.resultado);
 }
 
@@ -303,10 +321,10 @@ function mostrarResultado(partida) {
  * @param {Partida} partida
  */
 function empezar(partida) {
-  Object.assign(partida, { actual: 0, aciertos: 0, falladas: [], respondida: false });
+  Object.assign(partida, { actual: 0, aciertos: 0, falladas: [], resultados: [], elegidas: [], respondida: false });
   const { piezas } = partida;
   piezas.resultado.hidden = true;
-  for (const pieza of [piezas.progreso, piezas.pregunta, piezas.explicacion]) {
+  for (const pieza of [piezas.cabecera, piezas.tramos, piezas.pregunta, piezas.explicacion]) {
     pieza.hidden = false;
   }
   pintarPregunta(partida);
@@ -352,8 +370,28 @@ function iniciarDesafio() {
     throw new PaginaIncompleta('El desafío no tiene preguntas');
   }
   /** @type {Partida} */
-  const partida = { preguntas, piezas: crearPiezas(juego), actual: 0, aciertos: 0, falladas: [], respondida: false };
+  const partida = {
+    preguntas,
+    piezas: crearPiezas(juego),
+    actual: 0,
+    aciertos: 0,
+    falladas: [],
+    resultados: [],
+    elegidas: [],
+    respondida: false,
+  };
   partida.piezas.siguiente.addEventListener('click', () => seguir(partida));
+  juego.addEventListener('keydown', (evento) => {
+    const indice = /** @type {Record<string, number>} */ (TECLAS)[evento.key.toLowerCase()];
+    if (partida.respondida || indice === undefined || evento.altKey || evento.ctrlKey || evento.metaKey) {
+      return;
+    }
+    const boton = partida.piezas.opciones.querySelectorAll('button')[indice];
+    if (boton instanceof HTMLButtonElement) {
+      evento.preventDefault();
+      boton.click();
+    }
+  });
   partida.piezas.repetir.addEventListener('click', () => {
     empezar(partida);
     enfocar(partida.piezas.enunciado);

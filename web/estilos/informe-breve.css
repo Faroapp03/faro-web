@@ -733,7 +733,7 @@
   border: 0.26cqi dashed var(--azul-profundo);
 }
 
-.informe-breve .sello[data-tipo="ia"]::before {
+.informe-breve .sello:is([data-tipo="ia"], [data-tipo="ia-faro"])::before {
   background: var(--tinta);
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
@@ -2508,5 +2508,356 @@
   }
   .informe-breve .ib-mercado .ib-tarjeta-titulo {
     font-size: 1.65cqi;
+  }
+}
+
+/* «Origen de los datos» (origen-datos.html; scripts/informe-fuentes.js, scripts/origen-datos.js y
+   scripts/origen-datos-hojas.js): el informe de fuentes del informe laboral, para entender de dónde sale cada dato, en
+   hojas A4 como las suyas pero de texto. Cada hoja lleva lo que saldrá en su página impresa: la banda con el nombre de
+   su bloque, el cuerpo y el pie con su folio («2 / 7»). Toda la hoja se mide en cqi (letra, márgenes y aire), así que
+   en el papel cabe lo que en la hoja A4; en pantalla la letra tiene un suelo de 14 px y, si con él no cabe, la hoja
+   crece. Cada tarjeta del informe es un apartado a todo el ancho: número, título y tipo de dato en una línea, y
+   párrafos breves con su rótulo en negrita. Sin tarjetas ni fondos: títulos con su raya, párrafos y aire. */
+.informe-breve .origen-datos-hoja {
+  --t-xs: 1.2cqi;
+  --t-s: 1.5cqi;
+  --t-m: 1.75cqi;
+  --margen: 7cqi;
+  --ib-m: var(--margen);
+  --ib-mono: var(--t-xs);
+  box-sizing: border-box;
+  aspect-ratio: 210 / 297;
+  padding-top: 5cqi;
+}
+
+/* La hoja de medida (scripts/origen-datos.js): 210 mm a 96 ppp, fuera de la vista; se quita al repartir las hojas. */
+.origen-datos-medida {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  width: 794px;
+  visibility: hidden;
+}
+
+.informe-breve .origen-datos-banda {
+  display: flex;
+  margin: 0 var(--margen);
+  padding: 1.1cqi 2cqi;
+}
+
+.informe-breve .origen-datos-cuerpo {
+  padding: 3.6cqi var(--margen) 0;
+  color: var(--tinta);
+  font-size: var(--t-m);
+  line-height: 1.5;
+}
+
+.informe-breve .origen-datos-pie {
+  position: absolute;
+  right: var(--margen);
+  bottom: 4cqi;
+  left: var(--margen);
+  margin: 0;
+}
+
+.informe-breve .origen-datos-folio {
+  font-family: var(--fuente-mono);
+  white-space: nowrap;
+}
+
+.informe-breve .origen-datos-cuerpo h2 {
+  margin: 0 0 0.6cqi;
+  font: 500 3.4cqi / 1.15 var(--fuente-titulo);
+  letter-spacing: -0.02em;
+}
+
+.informe-breve .origen-datos-ocupacion {
+  margin: 0 0 1.2cqi;
+  color: var(--tenue);
+}
+
+.informe-breve .origen-datos-entradilla {
+  margin: 0;
+  color: var(--tenue);
+}
+
+.informe-breve .origen-datos-cuerpo > h3 {
+  margin: 3.6cqi 0 2.2cqi;
+  padding-bottom: 0.9cqi;
+  font: 500 2.1cqi / 1.25 var(--fuente-titulo);
+  border-bottom: 2px solid var(--tinta);
+}
+
+/* Lo primero de una hoja que sigue a otra no lleva aire encima: empieza en el borde del cuerpo. */
+.informe-breve .origen-datos-cuerpo > :first-child {
+  margin-top: 0;
+}
+
+.informe-breve .origen-datos-apartado {
+  margin: 0 0 2.8cqi;
+}
+
+.informe-breve .origen-datos-apartado header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6cqi 3cqi;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 1.2cqi;
+  padding-bottom: 0.8cqi;
+  border-bottom: 1px solid var(--linea);
+}
+
+.informe-breve .origen-datos-apartado h4 {
+  display: flex;
+  gap: 1.4cqi;
+  align-items: baseline;
+  margin: 0;
+  font: 500 var(--t-m) / 1.3 var(--fuente-titulo);
+}
+
+.informe-breve .origen-datos-numero {
+  color: var(--tenue);
+  font-family: var(--fuente-mono);
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.informe-breve .origen-datos-tipo {
+  margin: 0;
+  color: var(--tenue);
+  font-family: var(--fuente-mono);
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Los párrafos de cada apartado, a todo el ancho, con su rótulo en negrita al principio; lo que enseña tu informe, como
+   una cita con su raya, para separar lo que leíste de su explicación. */
+.informe-breve .origen-datos-apartado > p {
+  max-width: none;
+  margin: 0 0 0.8cqi;
+  font-size: var(--t-s);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.informe-breve .origen-datos-apartado > p:last-child {
+  margin-bottom: 0;
+}
+
+.informe-breve .origen-datos-rotulo {
+  font-weight: 600;
+}
+
+.informe-breve .origen-datos-apartado > .origen-datos-dato {
+  margin-bottom: 1.2cqi;
+  padding-left: 1.4cqi;
+  color: var(--tenue);
+  border-left: 2px solid var(--linea);
+}
+
+/* «Cómo calcula Faro» y «Uso de la IA en Faro»: cada apartado, su título con su raya fina y un párrafo. */
+.informe-breve .origen-datos-general {
+  margin: 0 0 2.2cqi;
+}
+
+/* Tras el título de su bloque, el primer apartado general lleva el mismo aire que el primer segmento de datos. */
+.informe-breve .origen-datos-cuerpo > h2 + .origen-datos-general {
+  margin-top: 3cqi;
+}
+
+.informe-breve .origen-datos-general h4 {
+  margin: 0 0 0.8cqi;
+  padding-bottom: 0.6cqi;
+  font: 500 var(--t-m) / 1.3 var(--fuente-titulo);
+  border-bottom: 1px solid var(--linea);
+}
+
+.informe-breve .origen-datos-general p {
+  margin: 0;
+  font-size: var(--t-s);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.informe-breve .origen-datos-sellos {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.8cqi 2.4cqi;
+  margin: 0 0 1cqi;
+  font-size: var(--t-s);
+  line-height: 1.5;
+}
+
+.informe-breve .origen-datos-sellos dt {
+  font-family: var(--fuente-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.informe-breve .origen-datos-sellos dd {
+  margin: 0;
+}
+
+.informe-breve .origen-datos-aviso {
+  margin: 2.4cqi 0 0;
+  padding-top: 1.4cqi;
+  font-size: var(--t-s);
+  border-top: 1px solid var(--linea);
+}
+
+/* «Notas de método»: los apartados de consulta del informe, abiertos y sin desplegable, con la letra y el aire de la
+   hoja (en cqi, como el resto) y sin enlaces azules. */
+.informe-breve .origen-datos-cuerpo > .ib-contexto {
+  display: block;
+  margin: 2.4cqi 0 0;
+  padding: 0;
+  font-size: var(--t-s);
+  line-height: 1.45;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto summary {
+  padding: 0 0 0.8cqi;
+  font-size: var(--t-m);
+  font-weight: 600;
+  pointer-events: none;
+  list-style: none;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto summary::-webkit-details-marker {
+  display: none;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto summary::before,
+.informe-breve .origen-datos-cuerpo > .ib-contexto summary::after {
+  display: none;
+  content: none;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto :is(.contenido, p, li, caption, td, th) {
+  font-size: var(--t-s);
+  line-height: 1.45;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto .contenido {
+  padding: 0;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto :is(p, ul) {
+  margin: 0 0 0.45cqi;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto li {
+  margin: 0;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto :is(td, tbody th) {
+  padding: 0.25cqi 1.4cqi 0.25cqi 0;
+  vertical-align: baseline;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto thead th {
+  white-space: nowrap;
+}
+
+.informe-breve .origen-datos-cuerpo > .ib-contexto a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.origen-datos-pagina .origen-datos-sin-informe {
+  max-width: 60ch;
+  margin: 64px auto;
+  color: var(--color-tenue);
+  text-align: center;
+}
+
+/* En pantalla, la letra de las hojas que se ven tiene el suelo legible del informe: ni el cuerpo ni los rótulos bajan
+   de 14 px. La hoja de medida no está en el documento y no lo recibe: el reparto en hojas sigue siendo el del A4. */
+@media screen {
+  .informe-breve [data-origen-documento] > .origen-datos-hoja {
+    --t-xs: max(14px, 1.2cqi);
+    --t-s: max(15px, 1.5cqi);
+    --t-m: max(16px, 1.75cqi);
+  }
+}
+
+/* En la pantalla ancha la proporción A4 es el mínimo de la hoja: si su letra, con el suelo, no cabe, la hoja crece. El
+   pie va en el flujo: al fondo de la hoja si sobra sitio, como en el papel, y si no, tras el cuerpo, sin taparlo. */
+@media screen and (min-width: 760px) {
+  .informe-breve [data-origen-documento] > .origen-datos-hoja {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .informe-breve [data-origen-documento] .origen-datos-pie {
+    position: static;
+    margin: auto var(--margen) 4cqi;
+  }
+}
+
+/* En el móvil la hoja no es A4: crece con su texto y el pie va tras el cuerpo. */
+@media screen and (max-width: 759px) {
+  .informe-breve [data-origen-documento] > .origen-datos-hoja {
+    --margen: 18px;
+    aspect-ratio: auto;
+    padding-top: 18px;
+  }
+
+  .informe-breve [data-origen-documento] .origen-datos-banda {
+    padding: 8px 12px;
+  }
+
+  .informe-breve [data-origen-documento] .origen-datos-cuerpo {
+    padding-top: 20px;
+  }
+
+  .informe-breve [data-origen-documento] .origen-datos-cuerpo h2 {
+    font-size: 1.7rem;
+  }
+
+  .informe-breve [data-origen-documento] .origen-datos-cuerpo > h3 {
+    font-size: 1.2rem;
+  }
+
+  .informe-breve [data-origen-documento] .origen-datos-pie {
+    position: static;
+    margin: 24px var(--margen) 18px;
+  }
+}
+
+/* En papel, cada hoja es una página A4 entera, sin márgenes de impresión: la hoja trae los suyos, su banda y su folio. */
+@page origen {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html:has(> body > main.origen-datos-pagina) {
+    page: origen;
+  }
+
+  .origen-datos-pagina .documento {
+    display: block;
+    gap: 0;
+    width: 210mm;
+    margin: 0;
+  }
+
+  /* El alto A4 sale de su proporción (210 / 297) sin recortar: si el texto no cupiera, la hoja crece y no lo pierde. */
+  .informe-breve .origen-datos-hoja {
+    page: origen;
+    width: 210mm;
+    border: 0;
+    break-after: page;
+  }
+
+  .informe-breve .origen-datos-hoja:last-child {
+    break-after: auto;
+  }
+
+  .origen-datos-pagina .origen-datos-sin-informe {
+    display: none;
   }
 }

@@ -119,7 +119,7 @@ export function crearPartes(contenedor, nivel) {
   const selector = crearSelector();
   const ficha = {
     arranque: crear('div', { className: 'globo-ficha' }),
-    resto: crear('div', { className: 'globo-ficha globo-tarjetas' }),
+    resto: crear('div', { className: 'globo-ficha globo-grupos' }),
   };
   const raiz = crear(
     'div',

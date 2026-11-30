@@ -1,0 +1,742 @@
+/* Las tres regiones de Datos globales comparten el papel, las tarjetas y la tipografía del informe. */
+.dg-informe {
+  --dg-tipo-titulo: 550 clamp(1.1875rem, 1.7vw, 1.375rem) / 1.3 var(--fuente-marca);
+  --dg-tipo-numero: 550 1em / 1.3 var(--fuente-mono);
+  --dg-espacio-numero: 0.65rem;
+  background: var(--papel-informe);
+  --dg-gris-informe: color-mix(in srgb, var(--dato-gris) 76%, var(--tinta-informe));
+  --dg-ue-informe: color-mix(in srgb, var(--dato-ue) 88%, var(--tinta-informe));
+}
+
+.dg-informe .dg-dossier {
+  --color-tinta: var(--tinta-informe);
+  --color-panel: var(--tarjeta-informe-fondo);
+  --color-tenue: var(--tenue-informe);
+  --color-linea: var(--tarjeta-informe-borde);
+  --dg-linea-suave: var(--tarjeta-informe-borde);
+  --dato-pista: var(--tarjeta-informe-pista);
+  --dato-ue: var(--dg-ue-informe);
+  --dato-gris: var(--dg-gris-informe);
+  color: var(--color-tinta);
+  max-width: 1296px;
+  padding-inline: clamp(16px, 4vw, 48px);
+  font-variant-numeric: tabular-nums;
+  padding-top: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+/* Las pestañas, del mismo ancho (el de la más larga) y centradas: simétricas. */
+.dg-informe .dg-pestanas {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto clamp(1rem, 2vw, 1.5rem);
+  background: var(--tarjeta-informe-fondo);
+}
+
+.dg-informe .dg-pestanas a {
+  justify-content: center;
+  text-align: center;
+}
+
+.dg-informe .dg-pestanas a[aria-current="page"],
+.dg-informe .dg-pagina[aria-current="page"],
+.dg-informe .dg-interruptor button[aria-pressed="true"] {
+  color: var(--color-sobre-marca);
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+}
+
+.dg-informe .dg-portada {
+  padding: clamp(1.25rem, 2.6vw, 2rem) 0 1.25rem;
+  border-top: 1px solid var(--color-linea);
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+
+.dg-informe .dg-portada > div {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  text-align: center;
+}
+
+.dg-informe .dg-portada :is(.antetitulo, h1, .entradilla) {
+  margin: 0;
+}
+
+.dg-informe .dg-portada h1 {
+  max-width: 100%;
+  font: 550 clamp(2.25rem, 4.1vw, 3.65rem) / 1.06 var(--fuente-marca);
+  text-wrap: balance;
+}
+
+.dg-informe .dg-portada .entradilla {
+  max-width: 76ch;
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.dg-informe .dg-clave-colores {
+  justify-content: center;
+  gap: 0.45rem 1.5rem;
+  margin: 0.4rem 0 0;
+}
+
+.dg-informe .dg-preguntas,
+.dg-informe .dg-figura,
+.dg-informe .dg-cuadro-marco,
+.dg-informe .globo-dato,
+.dg-informe .dg-ficha,
+.dg-informe .dg-desplegable {
+  background: var(--tarjeta-informe-fondo);
+  border: 1px solid var(--tarjeta-informe-borde);
+  border-radius: 10px;
+}
+
+.dg-informe .dg-preguntas {
+  padding: 1rem clamp(1rem, 2.5vw, 1.5rem) 0.35rem;
+}
+
+.dg-informe .dg-preguntas h2 {
+  padding: 0;
+  font: 550 clamp(1.25rem, 2vw, 1.65rem) / 1.25 var(--fuente-marca);
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+
+.dg-informe .dg-indice {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--dg-filas-indice, 5), auto);
+  margin-top: 0.65rem;
+  border-top: 1px solid var(--color-linea);
+}
+
+.dg-informe .dg-indice :is(.dg-indice-fin-columna, li:last-child) {
+  border-bottom: 0;
+}
+
+.dg-informe .dg-ficha {
+  padding-inline: 1rem;
+}
+
+@media (min-width: 721px) {
+  .dg-indice-cierre {
+    grid-column: 1 / -1;
+    grid-row: var(--dg-filas-indice);
+  }
+
+  .dg-indice-cierre a {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+}
+
+.dg-informe .dg-indice-numero {
+  color: var(--dato-cataluna);
+}
+
+.dg-informe :is(.dg-resumen, .dg-capitulo) {
+  margin-block-start: clamp(1.75rem, 4vw, 3rem);
+  padding-block-start: 1rem;
+  border-top: 1px solid var(--color-linea);
+}
+
+.dg-informe .dg-bloque-cabeza {
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  margin-bottom: 1rem;
+}
+
+.dg-informe .dg-capitulo {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.dg-informe h2.dg-titulo-apartado {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dg-espacio-numero);
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--color-tinta);
+  font: var(--dg-tipo-titulo);
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+
+.dg-titulo-apartado > .dg-capitulo-numero {
+  flex: none;
+  margin: 0;
+  color: var(--dato-cataluna);
+  font: var(--dg-tipo-numero);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dg-informe .dg-titulo-apartado:focus-visible {
+  outline: var(--foco);
+  outline-offset: 4px;
+}
+
+.dg-informe .dg-capitulo-texto > .dg-titular {
+  max-width: 62ch;
+  margin: 0 0 0.65rem;
+  color: var(--color-tinta);
+  font: 500 clamp(1.0625rem, 1.5vw, 1.1875rem) / 1.4 var(--fuente-marca);
+}
+
+.dg-informe .dg-figura {
+  padding: clamp(0.85rem, 2vw, 1.4rem);
+  margin: 0 0 1.15rem;
+}
+
+.dg-informe .dg-figura-cabeza {
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--color-linea);
+}
+
+.dg-informe .dg-figura-titulo,
+.dg-informe .globo-dato-titulo,
+.dg-informe .dg-cuadro caption {
+  color: var(--color-tinta);
+  font: 550 clamp(1.02rem, 1.6vw, 1.25rem) / 1.32 var(--fuente-marca);
+}
+
+.dg-informe .dg-figura-sub {
+  max-width: 78ch;
+}
+
+.dg-informe .dg-figura-pie {
+  margin-top: 0.85rem;
+}
+
+.dg-informe .dg-paneles {
+  gap: clamp(1rem, 2.5vw, 2rem);
+}
+
+.dg-informe .dg-panel {
+  min-width: 0;
+}
+
+.dg-informe .dg-panel + .dg-panel {
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--color-linea);
+}
+
+.dg-informe .dg-svg .union {
+  stroke-linecap: round;
+}
+
+.dg-informe .dg-interruptor,
+.dg-informe :is(.dg-pagina, .dg-paso) {
+  border-color: var(--color-linea);
+  background: var(--papel-informe);
+}
+
+.dg-informe .dg-lectura {
+  gap: 0.75rem;
+  border: 0;
+}
+
+.dg-informe .dg-lectura li {
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--color-linea);
+  border-radius: 10px;
+  background: var(--papel-informe);
+}
+
+.dg-informe .dg-lectura strong {
+  margin-bottom: 0.45rem;
+  font: 550 1.05rem / 1.35 var(--fuente-marca);
+}
+
+.dg-informe .dg-cuadro caption {
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--color-linea);
+}
+
+@media (max-width: 720px) {
+  .dg-informe .dg-portada > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dg-informe .dg-indice {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+  }
+
+  .dg-informe .dg-indice .dg-indice-fin-columna:not(:last-child) {
+    border-bottom: 1px solid var(--color-linea);
+  }
+
+  .dg-informe .dg-panel + .dg-panel {
+    border-inline-start: 0;
+    border-top: 1px solid var(--color-linea);
+    padding: 0.85rem 0 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .dg-informe .dg-pagina[aria-current="page"],
+  .dg-informe .dg-pestanas a[aria-current="page"],
+  .dg-informe .dg-interruptor button[aria-pressed="true"] {
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+  }
+}
+
+.dg-esencial-tema .dg-esencial-enlace {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dg-esencial-enlace::after {
+  content: "";
+  flex: none;
+  width: 0.36em;
+  height: 0.36em;
+  border-block-start: 1.5px solid var(--dato-cataluna);
+  border-inline-end: 1.5px solid var(--dato-cataluna);
+  transform: rotate(45deg);
+}
+
+.dg-esencial-enlace:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.dg-informe .dg-esencial-tarjeta--ue {
+  --dg-indicador: var(--dato-ue);
+}
+
+.dg-informe .dg-comparacion-fila[data-papel="ue"] {
+  --dg-barra: var(--dato-ue);
+}
+.dg-informe .dg-comparacion-fila[data-papel="meta"] {
+  --dg-barra: var(--color-tinta);
+}
+
+.dg-informe .dg-esencial-recuento {
+  display: grid;
+  align-content: center;
+  min-height: 8.5rem;
+}
+.dg-informe .dg-esencial-recuento small {
+  display: block;
+  margin: 0.35rem 0 0;
+  font-size: 0.95rem;
+  color: var(--color-tenue);
+}
+
+.dg-informe .globo,
+.dg-informe .globo-arriba,
+.dg-informe .globo-tarjetas {
+  gap: clamp(0.75rem, 1.5vw, 1.15rem);
+}
+.dg-informe .globo-selector,
+.dg-informe .globo-dato {
+  padding: clamp(0.9rem, 1.7vw, 1.2rem);
+}
+.dg-informe .globo-selector {
+  background: var(--tarjeta-informe-fondo);
+  border: 1px solid var(--color-linea);
+  border-radius: 10px;
+}
+.dg-informe .globo-selector label {
+  font-family: var(--fuente-marca);
+}
+.dg-informe .globo-selector-campo input,
+.dg-informe .globo-selector-lista {
+  background: var(--papel-informe);
+}
+.dg-informe .globo-escena {
+  border: 1px solid var(--color-linea);
+  border-radius: 10px;
+}
+.dg-informe .globo-ficha-cabecera,
+.dg-informe .globo-dato-titulo {
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--color-linea);
+}
+.dg-informe .globo-dato .dg-figura {
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+}
+.dg-informe .globo-dato .dg-clave-texto {
+  margin: 0;
+}
+.dg-informe .globo-ficha-titulo {
+  font-family: var(--fuente-marca);
+  font-weight: 550;
+}
+@media (max-width: 63.99rem) {
+  .dg-informe .globo-mandos {
+    position: static;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 0.4rem;
+  }
+  .globo-mandos-anillo,
+  .globo-mandos-zoom {
+    display: flex;
+    border-radius: 2rem;
+  }
+  .dg-informe .globo-lienzo {
+    aspect-ratio: 4 / 3;
+  }
+}
+.dg-informe .dg-mundo-explorar {
+  padding-top: clamp(2rem, 4vw, 3rem);
+}
+.dg-informe .dg-mundo-explorar [tabindex="-1"] {
+  scroll-margin-top: 4.5rem;
+}
+
+.dg-barras-con-escala {
+  display: grid;
+  align-content: start;
+  gap: 0.52rem;
+}
+.dg-informe .dg-barras-escala {
+  margin: 0;
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+/* En la ficha de un solo país, el color identifica el tema. Las etiquetas y las cifras dan la misma
+   información en ambos temas y al imprimir. Cada grupo comparte alineaciones y orden de lectura. */
+.globo-grupos {
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  min-width: 0;
+}
+
+.globo-grupos .globo-ficha-apartado {
+  padding-block-start: 1rem;
+  margin: 0 0 0.85rem;
+  border-top: 1px solid var(--color-linea);
+  font: 550 clamp(1.3rem, 2vw, 1.65rem) / 1.25 var(--fuente-marca);
+  letter-spacing: -0.025em;
+}
+
+.globo-grupos .globo-empleo {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.globo-grupos .globo-dato {
+  --globo-acento: var(--dato-cataluna);
+  gap: 0.75rem;
+  padding: clamp(1rem, 1.7vw, 1.4rem);
+  border-top: 3px solid var(--globo-acento);
+}
+
+.globo-dato[data-tema="personas"],
+.globo-dato[data-tema="nacional-personas"],
+.globo-dato[data-tema="trabajo"] {
+  --globo-acento: var(--mundo-verde);
+}
+
+.globo-dato[data-tema="genero"],
+.globo-dato[data-tema="empleo.mujeres"] {
+  --globo-acento: var(--mundo-violeta);
+}
+
+.globo-dato[data-tema="empleo.grupos"],
+.globo-dato[data-tema="exposicion"] {
+  --globo-acento: var(--dg-ue-informe);
+}
+
+.globo-dato[data-tema="sin-dato"] {
+  --globo-acento: var(--color-tenue);
+  align-content: start;
+}
+
+.globo-grupos .globo-dato-titulo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dg-espacio-numero);
+  margin: 0;
+  padding-bottom: 0.68rem;
+  color: var(--color-tinta);
+  font: var(--dg-tipo-titulo);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.globo-dato-titulo[data-numero]::before {
+  content: attr(data-numero);
+  flex: none;
+  color: var(--globo-acento);
+  font: var(--dg-tipo-numero);
+  letter-spacing: 0;
+}
+
+.dg-informe .globo-dato .globo-figura {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.globo-figura .dg-figura-cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: baseline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.globo-grupos .dg-figura-titulo {
+  margin: 0;
+  color: var(--color-tenue);
+  font: 400 0.95rem / 1.45 var(--fuente-texto);
+}
+
+.globo-grupos .dg-figura-sub {
+  margin: 0;
+  color: var(--color-tenue);
+  font: 500 0.8rem / 1.4 var(--fuente-texto);
+  white-space: nowrap;
+}
+
+.globo-figura .dg-g,
+.globo-figura .dg-barras-con-escala {
+  align-self: center;
+  min-width: 0;
+}
+
+.globo-figura .dg-comparacion-fila {
+  --dg-barra: var(--globo-acento);
+  gap: 0.3rem 0.75rem;
+}
+
+.globo-figura .dg-comparacion-fila strong,
+.globo-figura .globo-intervalo > strong {
+  color: var(--globo-acento);
+  font-weight: 600;
+}
+
+.globo-figura .dg-comparacion-barras {
+  gap: 0.72rem;
+}
+
+.globo-figura .dg-barras-con-escala {
+  gap: 0.65rem;
+}
+
+.globo-figura .dg-svg {
+  --dato-gris: var(--globo-acento);
+}
+
+.globo-grupos .globo-figura .dg-figura-pie {
+  display: grid;
+  align-content: start;
+  gap: 0.42rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-linea);
+  overflow-wrap: anywhere;
+}
+
+.globo-grupos .dg-figura-pie .dg-clave-texto {
+  margin: 0;
+  color: var(--color-tinta);
+  font: 400 0.95rem / 1.5 var(--fuente-texto);
+}
+
+.globo-grupos :is(.globo-fuente, .globo-dato-nota, .globo-intervalo small) {
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.globo-proporciones {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: flex-start;
+  align-self: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  margin: 0;
+  list-style: none;
+}
+.globo-figura .globo-proporciones li {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  justify-items: center;
+  align-content: start;
+  gap: 0.55rem;
+  text-align: center;
+  font-weight: 500;
+}
+.globo-proporciones .dg-esencial-anillo {
+  --dg-indicador: var(--globo-acento);
+  width: min(100%, 8.5rem);
+}
+.globo-proporciones .dg-esencial-cifra {
+  margin: 0;
+  color: var(--globo-acento);
+  font: 550 clamp(1.45rem, 2.5vw, 1.8rem) / 1 var(--fuente-marca);
+  white-space: nowrap;
+}
+.globo-proporciones .dg-esencial-cifra small {
+  display: inline;
+  color: inherit;
+  font-size: 0.55em;
+}
+.globo-figura .dg-svg .linea.l-protagonista {
+  stroke-width: 3;
+}
+.globo-pares {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.globo-par-cabecera {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.12rem 0.6rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.globo-par-cabecera span {
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+}
+
+.globo-par .dg-comparacion-barras {
+  gap: 0.4rem;
+}
+
+.globo-par .dg-comparacion-fila:last-child {
+  --dg-barra: var(--dato-cataluna);
+}
+
+.globo-par .dg-comparacion-fila strong {
+  color: var(--dg-barra);
+}
+
+.globo-intervalo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.35rem 0.65rem;
+}
+
+.globo-intervalo-pista,
+.globo-figura .globo-intervalo small {
+  grid-column: 1 / -1;
+}
+
+.globo-intervalo-pista {
+  position: relative;
+  height: 0.55rem;
+  background: var(--tarjeta-informe-pista);
+  border-radius: 1rem;
+}
+
+.globo-intervalo-banda,
+.globo-intervalo-punto {
+  position: absolute;
+  inset-block: 0;
+  background: var(--globo-acento);
+  border-radius: inherit;
+}
+
+.globo-intervalo-banda {
+  inset-inline-start: var(--desde);
+  width: max(2px, var(--amplitud));
+}
+
+.globo-intervalo-punto {
+  inset-inline-start: var(--valor);
+  inset-block: 50% auto;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid var(--papel-informe);
+  outline: 1px solid var(--globo-acento);
+  transform: translate(-50%, -50%);
+}
+
+@media (min-width: 48rem) {
+  .dg-informe .globo-arriba {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .globo-columna-globo {
+    grid-area: 1 / 2;
+  }
+  .globo-columna-ficha {
+    grid-area: 1 / 1;
+  }
+  .dg-informe .globo-lienzo {
+    aspect-ratio: 1.7;
+  }
+  .globo-grupos .globo-tarjetas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .globo-tarjetas > .globo-dato:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, 48rem);
+  }
+  @supports (grid-template-rows: subgrid) {
+    .globo-tarjetas > .globo-dato {
+      grid-row: span 4;
+    }
+    .globo-tarjetas > .globo-dato:has(.globo-figura) {
+      grid-template-rows: subgrid;
+    }
+    .globo-dato .globo-figura {
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+    }
+  }
+}
+
+@media (max-width: 35rem) {
+  .globo-figura .dg-figura-cabeza {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+  .globo-par .dg-comparacion-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .globo-intervalo-pista {
+    outline: 1px solid CanvasText;
+  }
+  .globo-intervalo-banda,
+  .globo-intervalo-punto {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

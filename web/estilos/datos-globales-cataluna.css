@@ -1,0 +1,1463 @@
+/* Clasificaciones y ampliación del resumen de Cataluña. */
+.dg-cataluna .dg-clasificacion-anio {
+  background: var(--tarjeta-informe-fondo);
+  border: 1px solid var(--tarjeta-informe-borde);
+  border-radius: 10px;
+}
+
+.dg-cataluna .dg-figura.dg-clasificacion-anual {
+  container-type: inline-size;
+  scroll-margin-top: 6rem;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-linea);
+  border-radius: 0;
+  background: transparent;
+}
+
+.dg-cataluna .dg-clasificacion-anios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.dg-cataluna .dg-clasificacion-anio {
+  min-width: 0;
+  padding: clamp(0.85rem, 1.5vw, 1.15rem);
+}
+
+.dg-cataluna .dg-clasificacion-anio h4 {
+  margin: 0 0 0.85rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--color-linea);
+  font: 550 1.15rem / 1.25 var(--fuente-marca);
+}
+
+.dg-cataluna .dg-clasificacion-anio .dg-comparacion-fila {
+  min-height: 2.1rem;
+  align-content: start;
+}
+
+@container (max-width: 40rem) {
+  .dg-cataluna .dg-clasificacion-anios {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dg-esencial-ampliacion {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+}
+
+.dg-esencial-ampliacion > li:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.dg-ampliacion-visual {
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  min-height: 8.5rem;
+}
+
+.dg-cursos-figuras {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dg-cursos-figuras .dg-figura {
+  margin: 0;
+}
+.dg-cataluna :is(.dg-desglose, .dg-ampliacion-visual) .dg-comparacion-fila {
+  --dg-barra: var(--dato-cataluna);
+}
+.dg-desglose .dg-comparacion-barras {
+  margin-block: 0.9rem;
+}
+.dg-desglose .dg-comparacion-fila > span:first-child {
+  overflow-wrap: anywhere;
+}
+.dg-ver-catalogo {
+  display: inline-block;
+  margin-bottom: 1.2rem;
+}
+.dg-cataluna .dg-cuadro {
+  --dg-cuadricula: color-mix(in srgb, var(--color-tinta) 26%, var(--tarjeta-informe-fondo));
+  min-width: 51rem;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.dg-cataluna .dg-cuadro :is(th, td) {
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--dg-cuadricula);
+}
+
+.dg-cataluna .dg-cuadro tr > * + * {
+  border-inline-start: 1px solid var(--dg-cuadricula);
+}
+
+.dg-cataluna .dg-cuadro thead th {
+  vertical-align: top;
+  text-align: start;
+  border-bottom-width: 2px;
+}
+
+.dg-cataluna .dg-cuadro-indicador,
+.dg-cataluna .dg-cuadro-detalle {
+  display: block;
+  min-block-size: 2.6em;
+  line-height: 1.3;
+}
+
+.dg-cataluna .dg-cuadro-indicador {
+  color: var(--color-tinta);
+  font-size: 0.95rem;
+}
+
+.dg-cataluna .dg-cuadro time {
+  display: block;
+  margin-top: 0.3rem;
+  font-weight: 400;
+}
+
+.dg-cataluna .dg-cuadro .dg-cuadro-ue > * {
+  border-top: 2px solid var(--dg-cuadricula);
+}
+
+@media (max-width: 720px) {
+  .dg-cataluna .dg-cuadro tr > :first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    width: 7.2rem;
+    background: var(--tarjeta-informe-fondo);
+    box-shadow: 1px 0 var(--dg-cuadricula);
+  }
+
+  .dg-cataluna .dg-cuadro .dg-cuadro-propia > th {
+    background: var(--dato-cataluna-fondo);
+  }
+}
+
+@media (max-width: 1080px) {
+  .dg-esencial-ampliacion {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dg-esencial-ampliacion > li:nth-child(n) {
+    grid-column: auto;
+  }
+
+  .dg-esencial-ampliacion > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .dg-esencial-ampliacion,
+  .dg-cursos-figuras {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .dg-cataluna .dg-esencial-par .dg-esencial-indicador {
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+  }
+
+  .dg-cataluna .dg-esencial-par .dg-esencial-tema {
+    grid-area: 1 / 1;
+    padding: 0;
+    border: 0;
+  }
+
+  .dg-cataluna .dg-esencial-par .dg-esencial-anillo {
+    grid-area: 1 / 2;
+  }
+
+  .dg-cataluna .dg-esencial-par .dg-esencial-significado {
+    grid-area: 2 / 1 / 3 / -1;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--tarjeta-informe-borde);
+  }
+}
+
+@media (forced-colors: active) {
+  .dg-esencial-anillo svg {
+    stroke: GrayText;
+  }
+  .dg-esencial-anillo .dg-anillo-valor {
+    stroke: CanvasText;
+  }
+}
+
+/* En las parejas de «Lo esencial» con cifras solo de Cataluña (no una comparación de territorios), las barras van en el
+   color de Cataluña; las caídas del empleo se quedan en gris. */
+.dg-cataluna .dg-esencial-territorios .dg-fila-propia {
+  --dg-barra: var(--dato-cataluna);
+}
+
+/* ——— El dossier de Cataluña como diapositivas (datos-globales/diapositivas.js) ———
+   Mujeres y hombres llevan dos colores propios, comprobados para personas con daltonismo en los dos temas; los
+   niveles de exposición son una escala del azul de Cataluña, de claro a oscuro. */
+.dg-cataluna {
+  --dato-mujeres: light-dark(#7048a6, #8a58cf);
+  --dato-hombres: light-dark(#3f88cc, #589fde);
+  --dg-nivel-1: color-mix(in srgb, var(--dato-cataluna) 16%, var(--tarjeta-informe-fondo));
+  --dg-nivel-2: color-mix(in srgb, var(--dato-cataluna) 34%, var(--tarjeta-informe-fondo));
+  --dg-nivel-3: color-mix(in srgb, var(--dato-cataluna) 54%, var(--tarjeta-informe-fondo));
+  --dg-nivel-4: color-mix(in srgb, var(--dato-cataluna) 76%, var(--tarjeta-informe-fondo));
+  --dg-nivel-5: var(--dato-cataluna);
+}
+
+@supports not (color: light-dark(#000, #fff)) {
+  .dg-cataluna {
+    --dato-mujeres: #7048a6;
+    --dato-hombres: #3f88cc;
+  }
+
+  :root[data-tema="oscuro"] .dg-cataluna {
+    --dato-mujeres: #8a58cf;
+    --dato-hombres: #589fde;
+  }
+}
+
+/* El índice: el trabajo a la izquierda (01 a 04) y la IA a la derecha (05 a 08). */
+.dg-informe .dg-indice.dg-indice--dossier {
+  grid-auto-flow: row;
+  grid-template-rows: none;
+  align-items: start;
+}
+
+.dg-indice--dossier > .dg-indice-mitad {
+  border-bottom: 0;
+}
+
+.dg-indice-mitad-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada capítulo: la tarjeta que responde (texto a la izquierda, gráfico a la derecha) y debajo, dos que lo demuestran. */
+.dg-diapo {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.dg-diapo .dg-respuesta {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 1.25rem 2rem;
+  padding: 1.35rem 1.5rem 1.2rem;
+  border-left: 4px solid var(--dato-cataluna);
+}
+
+.dg-respuesta-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.dg-respuesta-rotulo {
+  color: var(--dato-cataluna);
+  font: 600 0.78rem / 1.3 var(--fuente-texto);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dg-respuesta-titular {
+  color: var(--color-tinta);
+  font: 500 clamp(1.3rem, 2.2vw, 1.7rem) / 1.2 var(--fuente-marca);
+  text-wrap: balance;
+}
+
+.dg-respuesta-explicacion {
+  color: var(--color-tinta);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+/* La fuente de la respuesta: la última línea de la tarjeta, a todo el ancho, como en las tarjetas de debajo. */
+.dg-diapo .dg-respuesta-pie {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--tarjeta-informe-borde);
+}
+
+.dg-respuesta-grafico {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.dg-diapo-titulo-grafico,
+.dg-diapo-subtitulo {
+  margin: 0;
+  color: var(--color-tenue);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+/* El título del gráfico de la respuesta queda entre rayas, como el de las tarjetas: no se confunde con un dato. */
+.dg-diapo-titulo-grafico {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--tarjeta-informe-borde);
+}
+
+.dg-pruebas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+/* Las dos tarjetas de cada diapositiva cierran a la misma altura: la frase de lectura reserva dos líneas y la fuente,
+   una, así que sus rayas quedan alineadas aunque una frase sea más corta. */
+.dg-pruebas .dg-esencial-significado {
+  min-block-size: calc(2lh + 0.65rem);
+}
+
+.dg-pruebas .dg-esencial-pie {
+  min-block-size: 1lh;
+}
+
+.dg-pruebas > :only-child {
+  grid-column: 1 / -1;
+}
+
+.dg-diapo-grafico {
+  display: grid;
+  align-content: center;
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.4rem;
+}
+
+.dg-diapo-pila {
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* El botón a los cursos, parte de la tarjeta: una franja de su mismo ancho y redondeo, con un fondo de tinta muy
+   suave, el texto a la izquierda y la flecha al extremo. Al pasar el ratón o llegar con el teclado, la tinta se pinta
+   despacio de izquierda a derecha y la flecha avanza. Una sola transición; ninguna si la persona pide menos movimiento. */
+.dg-cataluna a.dg-diapo-enlace,
+.dg-cataluna a.dg-diapo-enlace:visited {
+  --dg-boton: var(--color-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.8rem 1rem 0.8rem 1.1rem;
+  color: var(--dg-boton);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  background:
+    linear-gradient(var(--dg-boton), var(--dg-boton)) left center / 0% 100% no-repeat
+    color-mix(in srgb, var(--dg-boton) 6%, var(--color-panel));
+  border: 1px solid color-mix(in srgb, var(--dg-boton) 28%, transparent);
+  border-radius: 10px;
+  transition:
+    background-size 0.6s cubic-bezier(0.22, 0.61, 0.36, 1),
+    color 0.45s ease;
+}
+
+.dg-diapo-enlace svg {
+  flex: none;
+  width: 18px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.dg-cataluna a.dg-diapo-enlace:is(:hover, :focus-visible) {
+  color: var(--tarjeta-informe-fondo);
+  background-size: 100% 100%;
+}
+
+.dg-cataluna a.dg-diapo-enlace:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--dg-boton) 55%, transparent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-cataluna a.dg-diapo-enlace,
+  .dg-diapo-enlace svg {
+    transition: none;
+  }
+}
+
+/* ——— Gráficos (datos-globales/graficos-diapositiva.js, graficos-lineas.js y graficos-niveles.js) ——— */
+.dg-g {
+  --dg-g-propio: var(--dato-cataluna);
+  --dg-g-gris: var(--dato-gris);
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
+.dg-g strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dg-g-pista {
+  position: relative;
+  display: block;
+  height: 0.62rem;
+  border-radius: 999px;
+  background: var(--tarjeta-informe-pista, var(--dato-pista));
+}
+
+.dg-g-barra,
+.dg-g-tramo {
+  display: block;
+  width: var(--ancho, 0%);
+  height: 100%;
+  border-radius: 999px;
+  background: var(--dg-g-propio);
+}
+
+:is(
+  .dg-g-barra,
+  .dg-g-tramo,
+  .dg-g-columna,
+  .dg-g-clave,
+  .dg-g-apilada-nota,
+  .dg-g-diferencia,
+  .dg-g-rosquilla
+).dg-g-gris {
+  --dg-g-propio: var(--dato-gris);
+}
+
+/* El resto de un todo (las demás ocupaciones), del color de la pista: lo que destaca es la parte de la que se habla. */
+:is(.dg-g-tramo, .dg-g-apilada-nota, .dg-g-columna).dg-g-resto {
+  --dg-g-propio: var(--tarjeta-informe-pista, var(--dato-pista));
+}
+
+:is(.dg-g-barra, .dg-g-tramo, .dg-g-clave, .dg-g-apilada-nota, .dg-g-punto).dg-g-ue {
+  --dg-g-propio: var(--dato-ue);
+}
+
+:is(.dg-g-barra, .dg-g-tramo, .dg-g-clave, .dg-g-diferencia, .dg-g-columna).dg-g-mujeres {
+  --dg-g-propio: var(--dato-mujeres);
+}
+
+:is(.dg-g-barra, .dg-g-tramo, .dg-g-clave, .dg-g-diferencia, .dg-g-columna).dg-g-hombres {
+  --dg-g-propio: var(--dato-hombres);
+}
+
+.dg-g-nivel-1 {
+  --dg-g-propio: var(--dg-nivel-1);
+}
+.dg-g-nivel-2 {
+  --dg-g-propio: var(--dg-nivel-2);
+}
+.dg-g-nivel-3 {
+  --dg-g-propio: var(--dg-nivel-3);
+}
+.dg-g-nivel-4 {
+  --dg-g-propio: var(--dg-nivel-4);
+}
+.dg-g-nivel-5 {
+  --dg-g-propio: var(--dg-nivel-5);
+}
+
+/* Barras sencillas: nombre y cifra en una línea, la barra debajo. */
+.dg-g-barras .dg-g-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.6rem;
+  align-items: baseline;
+}
+
+.dg-g-barras .dg-g-pista {
+  grid-column: 1 / -1;
+}
+
+/* Barras divergentes: el cero en el centro, las subidas a la derecha y las caídas a la izquierda. Cada fila, separada
+   por una raya suave y con aire, para que nombres y cifras no se amontonen; el eje del cero sigue siendo continuo. */
+.dg-g-divergente {
+  gap: 0;
+}
+
+.dg-g-divergente .dg-g-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 4.2rem;
+  gap: 0.6rem;
+  align-items: center;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--tarjeta-informe-borde) 65%, transparent);
+}
+
+.dg-g-divergente .dg-g-fila:last-child {
+  border-bottom: 0;
+}
+
+.dg-g-divergente .dg-g-pista {
+  height: 0.8rem;
+  background: none;
+  border-radius: 0;
+}
+
+.dg-g-divergente .dg-g-pista::before {
+  position: absolute;
+  inset-block: calc(-0.5rem - 1px);
+  left: 50%;
+  border-left: 1px solid var(--color-tenue);
+  content: "";
+}
+
+.dg-g-divergente .dg-g-barra {
+  position: absolute;
+  inset-block: 0;
+  height: auto;
+}
+
+.dg-g-divergente .dg-g-sube {
+  left: 50%;
+  border-radius: 0 999px 999px 0;
+}
+
+.dg-g-divergente .dg-g-baja {
+  right: 50%;
+  border-radius: 999px 0 0 999px;
+  background: var(--dato-gris);
+}
+
+.dg-g-divergente .dg-g-valor {
+  text-align: end;
+}
+
+/* Una barra repartida en partes, con cada parte nombrada debajo de su tramo. */
+.dg-g-apilada-barra,
+.dg-g-niveles-barra,
+.dg-g-reparto-barra {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 1.6rem;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.dg-g-apilada-barra .dg-g-tramo,
+.dg-g-niveles-barra .dg-g-tramo,
+.dg-g-reparto-barra .dg-g-tramo {
+  flex: 0 0 var(--ancho);
+  width: auto;
+  border-radius: 0;
+}
+
+/* Cada parte se nombra justo debajo de su tramo, empezando donde empieza él: la leyenda usa los mismos anchos que la
+   barra y una raya de su color encima. Si la pantalla no deja sitio a los tramos estrechos de una barra de cuatro
+   partes, sus nombres se ordenan en dos columnas; en móvil, todos. */
+.dg-g-apilada-leyenda {
+  display: flex;
+  gap: 2px;
+}
+
+.dg-g-apilada-nota {
+  display: grid;
+  flex: 0 0 var(--ancho);
+  align-content: start;
+  gap: 0.1rem;
+  min-width: 0;
+  padding-top: 0.3rem;
+  border-top: 3px solid var(--dg-g-propio);
+  color: var(--color-tenue);
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+@media (max-width: 1180px) {
+  .dg-g-apilada-leyenda:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+  }
+}
+
+.dg-g-apilada-nota strong {
+  color: var(--color-tinta);
+  font-size: 1.05rem;
+}
+
+/* Columnas: una escalera de abajo arriba. */
+.dg-g-columnas {
+  grid-template-columns: repeat(var(--columnas, 3), minmax(0, 1fr));
+  align-items: start;
+  gap: 0.5rem;
+}
+
+/* Cada celda tiene la misma altura para las barras: la base es común y el nombre, de una o dos líneas, va debajo. */
+.dg-g-celda {
+  display: grid;
+  grid-template-rows: 10rem auto;
+  gap: 0.35rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.dg-g-hueco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  border-bottom: 1px solid var(--color-tenue);
+}
+
+.dg-g-columna {
+  display: block;
+  flex: none;
+  width: min(100%, 3.4rem);
+  height: calc((100% - 1.6rem) * var(--fraccion, 0));
+  border-radius: 6px 6px 0 0;
+  background: var(--dg-g-propio);
+}
+
+.dg-g-columnas .dg-g-etiqueta {
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+/* Líneas en el tiempo: el SVG se estira al ancho; las cifras y la leyenda son HTML. */
+.dg-g-lineas-lienzo {
+  position: relative;
+  height: 11rem;
+}
+
+.dg-g-lineas-lienzo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dg-g-cero {
+  stroke: var(--color-tenue);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.dg-g-linea {
+  fill: none;
+  stroke: var(--dg-g-propio);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dg-g-linea.dg-g-gris {
+  --dg-g-propio: var(--dato-gris);
+}
+.dg-g-linea.dg-g-ue {
+  --dg-g-propio: var(--dato-ue);
+}
+
+.dg-g-discontinua.dg-g-linea {
+  stroke-dasharray: 6 4;
+}
+
+/* La escala de una línea que no empieza en cero: líneas guía punteadas, su cifra a la izquierda y el área suave. */
+.dg-g-rejilla {
+  stroke: var(--color-linea);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Con escala propia, un eje de verdad: sus cifras en un margen a la izquierda, a la altura de cada guía, y aire encima
+   para la cifra y la nota del último punto. Los años de debajo se alinean con el lienzo. */
+.dg-g-lineas--escala .dg-g-lineas-lienzo {
+  margin: 1.6rem 0 0 1.9rem;
+}
+
+.dg-g-escala {
+  position: absolute;
+  top: var(--y);
+  left: -1.9rem;
+  width: 1.5rem;
+  transform: translateY(-50%);
+  color: var(--color-tenue);
+  font-size: 0.72rem;
+  line-height: 1;
+  text-align: right;
+}
+
+.dg-g-area {
+  fill: var(--dg-g-propio);
+  opacity: 0.08;
+}
+
+/* Una nota junto a un punto: debajo, con un punto gris y un trazo hasta el texto; o encima de la cifra del último. */
+.dg-g-punto.dg-g-punto--nota {
+  pointer-events: none;
+}
+
+.dg-g-nota {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, 1.1rem);
+  color: var(--color-tenue);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dg-g-nota.dg-g-nota--encima {
+  right: calc(100% - var(--x) - 0.2rem);
+  left: auto;
+  transform: translateY(-2.55rem);
+  color: var(--dato-cataluna);
+  font-weight: 700;
+}
+
+.dg-g-lineas-capa {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dg-g-punto {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: -0.3rem 0 0 -0.3rem;
+  border: 2px solid var(--tarjeta-informe-fondo);
+  border-radius: 50%;
+  background: var(--dg-g-propio);
+  pointer-events: auto;
+}
+
+.dg-g-punto.dg-g-gris {
+  --dg-g-propio: var(--dato-gris);
+}
+
+.dg-g-punto strong {
+  position: absolute;
+  bottom: 0.7rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--color-tinta);
+  font-size: 0.88rem;
+}
+
+.dg-g-eje {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+}
+
+.dg-g-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0;
+  color: var(--color-tenue);
+  font-size: 0.85rem;
+}
+
+.dg-g-clave::before {
+  display: inline-block;
+  width: 1.1rem;
+  height: 0.55rem;
+  margin-right: 0.4rem;
+  border-radius: 999px;
+  background: var(--dg-g-propio);
+  content: "";
+}
+
+.dg-g-clave.dg-g-discontinua::before {
+  height: 0;
+  border-top: 3px dashed var(--dg-g-propio);
+  border-radius: 0;
+  background: none;
+  vertical-align: middle;
+}
+
+/* Niveles de exposición: una barra por gran grupo, del nivel 1 (claro) al 5 (oscuro). */
+.dg-g-niveles .dg-g-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.dg-g-niveles .dg-g-niveles-barra {
+  height: 1.1rem;
+}
+
+/* Cada tramo es un botón que abre el cartel de sus ocupaciones: sin el aspecto de botón, con el contorno al llegar con
+   el teclado y un filo oscuro mientras su cartel está abierto. Con el dedo, las barras son más altas. */
+.dg-g.dg-g-niveles {
+  position: relative;
+  /* El cartel sobresale del gráfico (los gráficos recortan lo que se sale, datos-globales-graficos.css). */
+  overflow: visible;
+}
+
+.dg-g-niveles-barra button.dg-g-tramo {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  background: var(--dg-g-propio);
+  cursor: pointer;
+}
+
+.dg-g-niveles-barra button.dg-g-tramo:focus-visible {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: -2px;
+}
+
+.dg-g-niveles-barra button.dg-g-tramo[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-tinta);
+}
+
+/* El primer y el último tramo, con el redondeo de la barra: así su filo oscuro mide lo mismo en los dos extremos. */
+.dg-g-niveles-barra button.dg-g-tramo:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.dg-g-niveles-barra button.dg-g-tramo:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.dg-g-niveles-barra button.dg-g-tramo:only-child {
+  border-radius: 6px;
+}
+
+@media (pointer: coarse) {
+  .dg-g-niveles .dg-g-niveles-barra {
+    height: 1.75rem;
+  }
+}
+
+/* El cartel: el grupo, la exposición del tramo (con su color) y sus ocupaciones. */
+.dg-g-cartel {
+  position: absolute;
+  z-index: 5;
+  width: min(24rem, 100%);
+  padding: 0.75rem 0.9rem 0.85rem;
+  border: 1px solid var(--tarjeta-informe-borde);
+  border-radius: 8px;
+  background: var(--tarjeta-informe-fondo);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  color: var(--color-tinta);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.dg-g-cartel[hidden] {
+  display: none;
+}
+
+.dg-g-cartel p {
+  margin: 0;
+}
+
+/* Arriba, el nombre del grupo y, en la esquina derecha, la «×» para cerrar. */
+.dg-g-cartel-cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+  margin: -0.3rem -0.45rem 0 0;
+}
+
+.dg-g-cartel-cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-tenue);
+  font: 400 1.15rem / 1 var(--fuente-texto);
+  cursor: pointer;
+}
+
+.dg-g-cartel-cerrar:hover {
+  background: var(--tarjeta-informe-pista);
+  color: var(--color-tinta);
+}
+
+.dg-g-cartel-cerrar:focus-visible {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 1px;
+}
+
+.dg-g-cartel-grupo {
+  color: var(--color-tenue);
+  font-size: 0.78rem;
+}
+
+.dg-g-cartel-nivel {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.15rem;
+  font-weight: 600;
+}
+
+.dg-g-cartel-nivel i {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  background: var(--dg-g-propio);
+}
+
+.dg-g-cartel-cuenta {
+  margin-top: 0.4rem;
+  color: var(--color-tenue);
+  font-size: 0.78rem;
+}
+
+.dg-g-cartel-lista {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.3rem 0 0;
+  padding-left: 1.05rem;
+}
+
+.dg-g-cartel-lista--larga {
+  display: block;
+  columns: 2;
+  column-gap: 1.4rem;
+}
+
+.dg-g-cartel-lista--larga li {
+  break-inside: avoid;
+  margin-bottom: 0.2rem;
+}
+
+@media (max-width: 520px) {
+  .dg-g-cartel-lista--larga {
+    columns: 1;
+  }
+}
+
+/* Encima de las barras, la nota que dice qué es cada color (a la izquierda) y la escala de colores (a la derecha). */
+.dg-g-niveles-escala {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 1.25rem;
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.dg-g-niveles-nota {
+  flex: 1 1 14rem;
+  max-width: 34ch;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.dg-g-niveles-clave {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0 auto;
+}
+
+.dg-g-niveles-muestra {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.dg-g-niveles-muestra i {
+  display: block;
+  width: 1.1rem;
+  height: 0.7rem;
+  background: var(--dg-g-propio);
+}
+
+/* Cuadro sinóptico: mujeres frente a hombres, indicador a indicador. */
+.dg-g-sinoptico .dg-g-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 12.5rem;
+  gap: 0.75rem;
+  align-items: center;
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--tarjeta-informe-borde);
+}
+
+.dg-g-indicador {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.dg-g-indicador small {
+  color: var(--color-tenue);
+  font-size: 0.75rem;
+}
+
+.dg-g-pares {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.dg-g-par {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.6rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.dg-g-par strong {
+  text-align: end;
+}
+
+/* La diferencia: una pastilla del color de quien va por encima, con la cifra en tinta, y su nombre debajo. */
+.dg-g-diferencia {
+  display: grid;
+  justify-items: stretch;
+  gap: 0.2rem;
+  text-align: center;
+}
+
+.dg-g-diferencia-cifra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.6rem;
+  border: 1px solid var(--dg-g-propio);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dg-g-propio) 14%, var(--tarjeta-informe-fondo));
+  color: var(--color-tinta);
+  font-size: 0.9rem;
+}
+
+.dg-g-diferencia-cifra::before {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--dg-g-propio);
+  content: "";
+}
+
+.dg-g-diferencia small {
+  color: var(--color-tenue);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.dg-g-leyenda-diferencia {
+  width: 12.5rem;
+  margin-left: auto;
+  text-align: center;
+}
+
+/* Reparto de mujeres y hombres en cada grupo. */
+.dg-g-reparto .dg-g-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 3.6rem;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.dg-g-reparto-barra {
+  height: 1.6rem;
+}
+
+.dg-g-reparto-cifra {
+  position: absolute;
+  left: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+/* La segunda cifra de la fila (los hombres en el reparto, lo que falta en el salario), fuera de la barra, a la derecha:
+   siempre cabe y queda alineada en las dos tarjetas. */
+.dg-g-fuera {
+  color: var(--color-tinta);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Partes de cien: la barra entera es el 100 % (el salario de los hombres); el tramo violeta, el de las mujeres; el
+   claro, lo que les falta. Las cifras van dentro de cada tramo. */
+.dg-cataluna {
+  --dato-mujeres-suave: color-mix(in srgb, var(--dato-mujeres) 22%, var(--tarjeta-informe-fondo));
+}
+
+.dg-g-clave.dg-g-mujeres-suave {
+  --dg-g-propio: var(--dato-mujeres-suave);
+}
+
+.dg-g-cien .dg-g-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 3.6rem;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.dg-g-cien-barra {
+  display: flex;
+  gap: 2px;
+  height: 1.6rem;
+  overflow: hidden;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dg-g-cien-parte,
+.dg-g-cien-resto {
+  display: flex;
+  align-items: center;
+  flex: 0 0 var(--ancho);
+  white-space: nowrap;
+}
+
+.dg-g-cien-parte {
+  padding-left: 0.5rem;
+  background: var(--dato-mujeres);
+  color: #fff;
+}
+
+.dg-g-cien-resto {
+  background: var(--dato-mujeres-suave);
+}
+
+/* Tira de doce meses llena hasta la duración. */
+.dg-g-meses-tira {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.dg-g-meses-tira i {
+  display: block;
+  height: 2.2rem;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--dato-cataluna) var(--lleno, 0%),
+    var(--tarjeta-informe-pista, var(--dato-pista)) 0
+  );
+}
+
+.dg-g-meses-rotulo {
+  margin: 0;
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 1080px) {
+  .dg-diapo .dg-respuesta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .dg-g-apilada-leyenda {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+  }
+
+  .dg-informe .dg-indice.dg-indice--dossier {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dg-pruebas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dg-diapo .dg-respuesta {
+    padding: 1rem 1rem 0.9rem;
+  }
+
+  .dg-g-divergente .dg-g-fila,
+  .dg-g-niveles .dg-g-fila {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+
+  .dg-g-reparto .dg-g-fila,
+  .dg-g-cien .dg-g-fila {
+    grid-template-columns: minmax(0, 1fr) 3.4rem;
+    gap: 0.2rem 0.6rem;
+  }
+
+  :is(.dg-g-reparto, .dg-g-cien) .dg-g-etiqueta {
+    grid-column: 1 / -1;
+  }
+
+  .dg-g-divergente .dg-g-fila {
+    grid-template-columns: minmax(0, 1fr) 4rem;
+  }
+
+  .dg-g-divergente .dg-g-etiqueta {
+    grid-column: 1 / -1;
+  }
+
+  /* La columna de «La brecha», del mismo ancho en todas las filas: las pastillas, iguales y alineadas. */
+  .dg-g-sinoptico .dg-g-fila {
+    grid-template-columns: minmax(0, 1fr) 11rem;
+  }
+
+  .dg-g-leyenda-diferencia {
+    width: 11rem;
+  }
+
+  .dg-g-diferencia small {
+    white-space: normal;
+  }
+
+  .dg-g-sinoptico .dg-g-pares {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (forced-colors: active) {
+  .dg-g-barra,
+  .dg-g-tramo,
+  .dg-g-columna,
+  .dg-g-meses-tira i {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}
+
+/* En el dossier de la UE, la fila propia de la comparación con los países es la UE: el azul de la fila propia de
+   Cataluña, sin la raya de la media que separa a la UE en Cataluña. */
+.dg-comparacion-fila.dg-comparacion-fila--propia {
+  --dg-barra: var(--dato-cataluna);
+  padding-top: 0;
+  border-top: 0;
+  color: var(--dg-barra);
+  font-weight: 600;
+}
+
+/* La leyenda de la barra partida cuando algún nombre no cabe bajo su tramo (graficos-diapositiva.js): dos columnas. */
+.dg-g-apilada-leyenda.dg-g-apilada-leyenda--rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+/* Y Cataluña, la referencia al final de esa lista: en naranja y separada, como la media de la UE en la página de Cataluña. */
+.dg-comparacion-fila.dg-comparacion-fila--referencia {
+  --dg-barra: var(--dato-ue);
+  padding-top: 0.62rem;
+  border-top: 1px solid var(--tarjeta-informe-borde);
+  color: var(--dg-barra);
+  font-weight: 400;
+}
+
+/* Una parte de cada 100 en un anillo por grupo (rosquillas): el anillo claro es el 100 de ese grupo. */
+.dg-g-rosquillas {
+  display: grid;
+  grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.dg-g-rosquilla {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+}
+
+.dg-g-rosquilla-anillo {
+  position: relative;
+  display: block;
+  width: min(100%, 7.5rem);
+  aspect-ratio: 1;
+}
+
+.dg-g-rosquilla-anillo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dg-g-rosquilla-anillo strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-tinta);
+  font-size: 1.05rem;
+}
+
+.dg-g-rosquilla-pista,
+.dg-g-rosquilla-parte {
+  fill: none;
+  stroke-width: 6;
+}
+
+.dg-g-rosquilla-pista {
+  stroke: var(--tarjeta-informe-pista, var(--dato-pista));
+}
+
+.dg-g-rosquilla-parte {
+  stroke: var(--dg-g-propio);
+}
+
+.dg-g-rosquilla-cuenta {
+  color: var(--color-tenue);
+  font-size: 0.78rem;
+}
+
+.dg-g-rosquilla .dg-g-etiqueta {
+  color: var(--color-tinta);
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+/* «Antes y ahora»: dos grupos de dos columnas, cada uno con su escala desde cero y la diferencia debajo. */
+.dg-antes-ahora {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.dg-antes-ahora-grupo {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+}
+
+.dg-antes-ahora-grupo .dg-diapo-subtitulo {
+  margin: 0;
+}
+
+.dg-antes-ahora-diferencia {
+  margin: 0;
+  color: var(--color-tinta);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.dg-antes-ahora-diferencia.dg-g-propio {
+  color: var(--dato-cataluna);
+}
+
+/* Las reglas que afinan un componente dentro de un contexto concreto van al final, después de sus reglas
+   generales: así el orden del archivo sigue su especificidad y ninguna general queda detrás de una más fina. */
+
+.dg-cataluna .dg-comparacion-fila small {
+  color: var(--color-tenue);
+  text-align: end;
+}
+
+.dg-cataluna .dg-esencial-ampliacion > li {
+  display: grid;
+  grid-column: span 2;
+  min-width: 0;
+}
+
+.dg-ampliacion-visual .dg-esencial-cifra small {
+  font: 400 1rem / 1.3 var(--fuente-texto);
+}
+
+.dg-cataluna .dg-esencial-par .dg-esencial-anillo small {
+  min-block-size: 2.24em;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.dg-diapo .dg-respuesta-texto p {
+  margin: 0;
+}
+
+/* Cuando las dos tarjetas son listas con las mismas filas (la brecha), sus gráficos empiezan a la misma altura, justo
+   debajo del título. En las demás, el gráfico va centrado en su tarjeta. */
+.dg-pruebas:has(.dg-g-reparto, .dg-g-cien) .dg-diapo-grafico {
+  align-content: start;
+}
+
+/* Las ocupaciones (04): la tarjeta de la izquierda lleva encima la barra del total y la de la derecha va abajo, para
+   que cada ocupación quede a la misma altura en las dos. */
+.dg-pruebas:has(.dg-diapo-pila > .dg-g-apilada) .dg-diapo-grafico {
+  align-content: end;
+}
+
+/* En las filas con nombre y barra, cada fila mide lo mismo que una de nombre largo (dos líneas): así dos tarjetas con
+   las mismas filas terminan a la misma altura aunque sus nombres sean más cortos o más largos. */
+.dg-pruebas :is(.dg-g-reparto, .dg-g-cien) .dg-g-fila {
+  min-block-size: 2lh;
+}
+
+.dg-cataluna a.dg-diapo-enlace:is(:hover, :focus-visible) svg {
+  transform: translateX(4px);
+}
+
+.dg-g-lineas--escala .dg-g-eje {
+  margin-left: 1.9rem;
+}
+
+/* Las cifras de los extremos, con el fondo de la tarjeta: si la línea sube por encima, pasa por detrás. */
+.dg-g-lineas--escala .dg-g-punto strong {
+  padding: 0 0.2rem;
+  border-radius: 3px;
+  background: var(--tarjeta-informe-fondo);
+}
+
+.dg-g-punto.dg-g-ultimo strong {
+  left: auto;
+  right: -0.2rem;
+  transform: none;
+}
+
+.dg-g-punto.dg-g-primero strong {
+  left: -0.2rem;
+  transform: none;
+}
+
+.dg-g-punto.dg-g-abajo strong {
+  top: 0.7rem;
+  bottom: auto;
+}

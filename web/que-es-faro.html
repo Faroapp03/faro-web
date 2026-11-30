@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
-      content="Qué es Faro, cómo funciona y qué obtienes: una herramienta de orientación profesional que lee tus tareas a la luz de los datos oficiales sobre la IA y te muestra la formación oficial relacionada con tu ocupación. Sin cuenta y sin guardar lo que escribes."
+      content="Qué es Faro, para quién es, qué te llevas, cómo funciona y cómo protege tu privacidad: una herramienta gratuita de orientación profesional y de alfabetización en inteligencia artificial. Sin cuenta y sin guardar lo que escribes."
       data-texto-content="que-es-faro.descripcion"
     />
     <meta name="theme-color" content="#f4f3f0" />
@@ -23,9 +23,9 @@
     <link rel="stylesheet" href="estilos/tokens.css" />
     <link rel="stylesheet" href="estilos/base.css" />
     <link rel="stylesheet" href="estilos/contenidos.css" />
-    <link rel="stylesheet" href="estilos/etapas.css" />
     <link rel="stylesheet" href="estilos/que-es-faro.css" />
-    <link rel="stylesheet" href="estilos/conectividad.css" />
+    <link rel="stylesheet" href="estilos/etapas.css" />
+    <link rel="stylesheet" href="estilos/que-es-faro-partes.css" />
     <script type="module" src="scripts/sitio.js"></script>
     <!-- Los textos se escriben en cuanto se ejecuta sitio.js: sus diccionarios se piden a la vez que él. -->
     <link rel="modulepreload" href="idiomas/cargar.js" />
@@ -33,8 +33,7 @@
     <link rel="modulepreload" href="scripts/textos.js" />
     <link rel="modulepreload" href="scripts/version.js" />
     <script type="module" src="scripts/etapas.js"></script>
-    <script type="module" src="scripts/desplegables-de-pagina.js"></script>
-    <script type="module" src="scripts/conectividad-etapa.js"></script>
+    <script type="module" src="scripts/que-es-faro.js"></script>
   </head>
   <body>
     <a class="salto" href="#contenido" data-texto="comun.saltar">Saltar al contenido</a>
@@ -133,7 +132,9 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html" aria-current="page"><span class="menu-destino">Faro</span></a></li
+          ><a href="que-es-faro.html" aria-current="page"
+            ><span class="menu-destino" data-texto="comun.titulo.faro">Qué es Faro</span></a
+          ></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -161,12 +162,13 @@
     <main id="contenido" class="pagina que-es-faro">
       <header class="seccion-cabecera"
         ><div
-          ><p class="antetitulo" data-texto="que-es-faro.antetitulo">Faro · Orientación profesional ante la IA</p>
-          <h1 data-texto="comun.titulo.faro">Qué es Faro</h1>
-          <p class="entradilla" data-texto="que-es-faro.intro"
-            >Faro lee tu trabajo tarea a tarea, a la luz de los datos oficiales: qué puede cambiar con la inteligencia
-            artificial, qué sigue dependiendo de ti y qué formación oficial se relaciona con tu ocupación. Sin cuenta y
-            sin tecnicismos.</p
+          ><p class="antetitulo" data-texto="que-es-faro.antetitulo"
+            >Faro · Orientación profesional y alfabetización en IA</p
+          ><h1 data-texto="comun.titulo.faro">Qué es Faro</h1
+          ><p class="entradilla" data-texto="que-es-faro.intro"
+            >Una guía breve de la herramienta: a quién va dirigida, los dos documentos que obtienes al terminar, los
+            pasos que sigue el recorrido, el papel que tiene la inteligencia artificial y las garantías que protegen lo
+            que escribes. Se lee en unos minutos.</p
           ></div
         ><figure class="seccion-foto seccion-foto--faro"
           ><img
@@ -181,16 +183,60 @@
         ></header
       >
 
-      <!-- Los fragmentos anteriores permanecen dentro de su sección equivalente. -->
+      <!-- La página por partes, como «Qué es la IA» (scripts/etapas.js, con pestañas de archivador y el panel común de
+     páginas): sin JavaScript se leen todas seguidas. Las partes técnicas de antes (#resultados, #conectividad…) están en
+     faro-por-dentro.html (scripts/que-es-faro.js lleva allí sus enlaces). -->
+      <svg class="dp-sprite" aria-hidden="true" focusable="false"
+        ><symbol id="dp-i-maletin" viewBox="0 0 24 24"
+          ><rect x="3" y="7" width="18" height="13" rx="2" />
+          <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></symbol
+        ><symbol id="dp-i-tareas" viewBox="0 0 24 24"
+          ><path d="M9 6h11M9 12h11M9 18h11" />
+          <path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17" /></symbol
+        ><symbol id="dp-i-birrete" viewBox="0 0 24 24"
+          ><path d="m2 9 10-5 10 5-10 5z" /><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6" /></symbol
+        ><symbol id="dp-i-persona" viewBox="0 0 24 24"
+          ><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></symbol
+        ><symbol id="dp-i-charla" viewBox="0 0 24 24"
+          ><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+          <path d="M17 9h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v2l-3-2h-4a2 2 0 0 1-2-2" /></symbol
+        ><symbol id="dp-i-libro" viewBox="0 0 24 24"
+          ><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z" />
+          <path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20" /></symbol
+        ><symbol id="dp-i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5" /></symbol
+        ><symbol id="dp-i-equis" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol
+        ><symbol id="dp-i-escudo" viewBox="0 0 24 24"
+          ><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></symbol
+        ><symbol id="dp-i-candado" viewBox="0 0 24 24"
+          ><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></symbol
+        ><symbol id="dp-i-movil" viewBox="0 0 24 24"
+          ><rect x="3" y="4" width="13" height="10" rx="1.5" /><path d="M1.5 17h16" />
+          <rect x="17" y="8" width="5.5" height="11" rx="1.2" /></symbol
+        ><symbol id="dp-i-servidor" viewBox="0 0 24 24"
+          ><rect x="4" y="3" width="16" height="7" rx="1.5" /><rect x="4" y="14" width="16" height="7" rx="1.5" />
+          <path d="M8 6.5h.01M8 17.5h.01" /></symbol
+        ><symbol id="dp-i-papelera" viewBox="0 0 24 24"
+          ><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></symbol
+        ><symbol id="dp-i-sin-cuenta" viewBox="0 0 24 24"
+          ><circle cx="10" cy="8" r="4" />
+          <path d="M3 21c0-4 3.1-7 7-7 1.3 0 2.5.3 3.5.9M16 16l5 5M21 16l-5 5" /></symbol
+        ><symbol id="dp-i-doc" viewBox="0 0 24 24"
+          ><path d="M6 3h8l5 5v13H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></symbol
+        ><symbol id="dp-i-ruta" viewBox="0 0 24 24"
+          ><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" />
+          <path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" /></symbol
+        ><symbol id="dp-i-flecha" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" /></symbol></svg
+      >
       <div
-        class="etapas"
+        class="etapas etapas--archivador"
         data-etapas
         data-etapas-clave-paso="que-es-faro.etapas.paso"
         data-etapas-clave-rotulo="que-es-faro.etapas.rotulo"
+        data-etapas-paginas
       >
         <nav
           class="etapas-barra"
-          aria-label="Etapas"
+          aria-label="Partes de la página"
           data-texto-aria-label="comun.etapas.nombre"
           data-etapas-barra
           hidden
@@ -201,37 +247,87 @@
                 ><span class="etapas-numero">1</span
                 ><span class="etapas-nombre" data-texto="que-es-faro.etapa.1">Qué es Faro</span></a
               ></li
-            >
-            <li
-              ><a href="#como-funciona"
+            ><li
+              ><a href="#para-quien"
                 ><span class="etapas-numero">2</span
-                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.2">Cómo funciona</span></a
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.2">Para quién es</span></a
               ></li
-            >
-            <li
-              ><a href="#tus-datos"
+            ><li
+              ><a href="#que-te-llevas"
                 ><span class="etapas-numero">3</span
-                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.3">Tu privacidad</span></a
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.llevas">Qué te llevas</span></a
               ></li
-            >
-            <li
-              ><a href="#conectividad"
+            ><li
+              ><a href="#como-funciona"
                 ><span class="etapas-numero">4</span
-                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.4">Conectividad</span></a
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.4">Cómo funciona</span></a
+              ></li
+            ><li
+              ><a href="#que-hace-la-ia"
+                ><span class="etapas-numero">5</span
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.5">Qué hace la IA</span></a
+              ></li
+            ><li
+              ><a href="#tus-datos"
+                ><span class="etapas-numero">6</span
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.6">Privacidad</span></a
+              ></li
+            ><li
+              ><a href="#tu-control"
+                ><span class="etapas-numero">7</span
+                ><span class="etapas-nombre" data-texto="que-es-faro.etapa.control">Tu control</span></a
               ></li
             ></ol
           ><p class="etapas-estado" aria-hidden="true" data-etapas-estado></p></nav
         >
         <div class="etapa" id="que-es" data-etapa
-          ><section class="bloque" aria-labelledby="t-que-es"
-            ><span id="todo-faro"></span><span id="t-todo-faro"></span
-            ><h2 id="t-que-es" data-texto="que-es-faro.nuevo.que">Una herramienta para entender tu trabajo</h2
-            ><p data-texto="que-es-faro.nuevo.descripcion"
-              >Faro te ayuda a explorar cómo puede influir la inteligencia artificial en las tareas de tu ocupación y
-              qué formación puede ayudarte. Es una herramienta de orientación: no evalúa a las personas ni decide por
-              ti.</p
-            ><p data-texto="que-es-faro.nuevo.limite"
-              >Sus resultados describen posibilidades, no predicen tu futuro.</p
+          ><section class="dp-parte" aria-labelledby="t-que-es"
+            ><div class="dp-cuerpo dp-dos"
+              ><div
+                ><h2 class="dp-anima" id="t-que-es" data-texto="que-es-faro.diapo.que.titulo"
+                  >Entiende cómo la IA puede cambiar tu trabajo</h2
+                ><p class="dp-definicion dp-anima" data-texto="que-es-faro.diapo.que.texto"
+                  >Faro es una herramienta digital que te muestra cuánto está expuesta tu ocupación a la inteligencia
+                  artificial generativa, qué impacto podría tener la IA sobre tus tareas laborales y qué formación te
+                  puede servir para no quedarte atrás.</p
+                >
+                <p class="dp-sello dp-anima"
+                  ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-escudo" /></svg
+                  ><span data-texto="que-es-faro.diapo.que.gratis"
+                    >Faro es gratuito, no necesita registro y está construido para proteger tu privacidad desde su
+                    arquitectura.</span
+                  ></p
+                ></div
+              ><ul class="dp-tres"
+                ><li class="dp-anima"
+                  ><span class="dp-circulo"
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-maletin" /></svg></span
+                  ><span
+                    ><strong data-texto="que-es-faro.diapo.que.ocupacion">Tu ocupación</strong
+                    ><span class="dp-tres-texto" data-texto="que-es-faro.diapo.que.ocupacion.texto"
+                      >Cuánto está expuesta a la IA</span
+                    ></span
+                  ></li
+                ><li class="dp-anima"
+                  ><span class="dp-circulo"
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-tareas" /></svg></span
+                  ><span
+                    ><strong data-texto="que-es-faro.diapo.que.tareas">Tus tareas</strong
+                    ><span class="dp-tres-texto" data-texto="que-es-faro.diapo.que.tareas.texto"
+                      >Qué impacto podría tener la IA sobre ellas</span
+                    ></span
+                  ></li
+                ><li class="dp-anima"
+                  ><span class="dp-circulo"
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-birrete" /></svg></span
+                  ><span
+                    ><strong data-texto="que-es-faro.diapo.que.formacion">Tu formación</strong
+                    ><span class="dp-tres-texto" data-texto="que-es-faro.diapo.que.formacion.texto"
+                      >Qué te puede servir</span
+                    ></span
+                  ></li
+                ></ul
+              ></div
             ></section
           ><nav
             class="etapas-controles"
@@ -239,78 +335,56 @@
             data-texto-aria-label="comun.etapas.controles"
             data-etapas-controles
             hidden
-            ><a class="etapas-siguiente" href="#como-funciona"
+            ><a class="etapas-siguiente" href="#para-quien"
               ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
-                >Siguiente · <span>2</span> de <span>4</span></span
-              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.2">Cómo funciona</span
+                >Siguiente · <span>2</span> de <span>7</span></span
+              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.2">Para quién es</span
               ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
                 ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
               ></a
             ></nav
           ></div
-        >
-        <div class="etapa" id="como-funciona" data-etapa
-          ><section class="bloque" aria-labelledby="t-como-funciona"
-            ><h2 id="t-como-funciona" data-texto="que-es-faro.nuevo.funciona">De tus tareas a tu informe</h2
-            ><p data-texto="que-es-faro.nuevo.pasos"
-              >Cuéntale a Faro a qué te dedicas, confirma la ocupación que mejor encaja y elige o añade tus tareas.
-              Indica cuánto tiempo dedicas a cada una.</p
-            ><div id="resultados"
-              ><span id="estado"></span><span id="t-estado"></span
-              ><p data-texto="que-es-faro.nuevo.resultados"
-                >Recibirás un informe sobre tus tareas y el contexto de tu ocupación, que puedes leer o guardar en PDF.
-                También puedes preparar una hoja de ruta con formación, según tus preferencias y la oferta
-                disponible.</p
-              ></div
-            ><div id="fuentes"
-              ><span id="t-fuentes"></span><span id="alcance"></span><span id="t-alcance"></span
-              ><p data-texto="que-es-faro.nuevo.fuentes"
-                >Faro combina tus respuestas con clasificaciones y datos publicados por organismos como la OIT, la
-                Comisión Europea y fuentes de empleo y formación. El informe distingue datos publicados y estimaciones e
-                identifica sus fuentes.</p
+        ><div class="etapa" id="para-quien" data-etapa
+          ><section class="dp-parte" aria-labelledby="t-para-quien"
+            ><h2 class="dp-anima" id="t-para-quien" data-texto="que-es-faro.diapo.quien.titulo"
+              >Para cualquier persona que trabaja</h2
+            ><p class="dp-texto dp-anima" data-texto="que-es-faro.diapo.quien.texto"
+              >No hacen falta conocimientos técnicos.</p
+            >
+            <div class="dp-tarjetas"
+              ><article class="dp-tarjeta dp-anima"
+                ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-persona" /></svg
+                ><h3 data-texto="que-es-faro.diapo.quien.personas">Personas trabajadoras</h3
+                ><p class="dp-tarjeta-texto" data-texto="que-es-faro.diapo.quien.personas.texto"
+                  >Para saber cómo puede influir la IA en tus tareas y qué formación te sirve. En castellano y en
+                  catalán, en el móvil o en el ordenador.</p
+                ></article
+              ><article class="dp-tarjeta dp-anima"
+                ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-charla" /></svg
+                ><h3 data-texto="que-es-faro.diapo.quien.orientacion">Sesiones de orientación</h3
+                ><p class="dp-tarjeta-texto" data-texto="que-es-faro.diapo.quien.orientacion.texto"
+                  >A solas o en una sesión de orientación profesional. El informe y la hoja de ruta son breves, pensados
+                  como base de una conversación.</p
+                ></article
+              ><article class="dp-tarjeta dp-anima"
+                ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-libro" /></svg
+                ><h3 data-texto="que-es-faro.diapo.quien.aprender">Quien quiere aprender</h3
+                ><p class="dp-tarjeta-texto" data-texto="que-es-faro.diapo.quien.aprender.texto"
+                  >Recursos abiertos y gratuitos para seguir formándote: la guía sobre la IA, la biblioteca, los cursos
+                  y los datos.</p
+                ></article
               ></div
             ></section
-          >
-          <section class="bloque referencias">
-            <details class="desplegable" id="referencias-desplegable">
-              <summary class="desplegable-resumen"
-                ><h2 id="t-referencias" data-texto="comun.referencias">Referencias</h2></summary
-              >
-              <div class="desplegable-cuerpo">
-                <ol>
-                  <li id="ref-1" data-texto="que-es-faro.referencia.1"
-                    >OIT, Clasificación Internacional Uniforme de Ocupaciones (CIUO-08), con sus títulos en castellano
-                    del INE.</li
-                  >
-                  <li id="ref-2" data-texto="que-es-faro.referencia.2"
-                    >Comisión Europea.
-                    <em lang="en">ESCO: European Skills, Competences, Qualifications and Occupations</em>.</li
-                  >
-                  <li id="ref-3" data-texto="que-es-faro.referencia.3"
-                    >OIT, índice de exposición a la IA generativa por tareas (2025). Referencias completas en
-                    <a href="creditos.html#f-oit" data-texto="comun.pie.creditos">Créditos</a>.</li
-                  >
-                  <li id="ref-4" data-texto="que-es-faro.referencia.4"
-                    >INE, Censo de Población 2021; Idescat; Observatori del Treball (Generalitat de Catalunya);
-                    Observatori Dona, Empresa i Economia y Cambra de Comerç de Barcelona (2026).</li
-                  >
-                  <li id="ref-5" data-texto="que-es-faro.referencia.5"
-                    >SEPE; Servei Públic d'Ocupació de Catalunya; Consorci per a la Formació Contínua; Agència
-                    FP.CAT.</li
-                  >
-                </ol>
-              </div>
-            </details>
-          </section><nav
+          ><nav
             class="etapas-controles"
             aria-label="Cambiar de etapa"
             data-texto-aria-label="comun.etapas.controles"
             data-etapas-controles
             hidden
-            ><a class="etapas-siguiente" href="#tus-datos"
+            ><a class="etapas-siguiente" href="#que-te-llevas"
               ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
-                >Siguiente · <span>3</span> de <span>4</span></span
-              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.3">Tu privacidad</span
+                >Siguiente · <span>3</span> de <span>7</span></span
+              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.llevas">Qué te llevas</span
               ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
                 ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
               ></a
@@ -321,18 +395,72 @@
               ><span data-texto="que-es-faro.etapa.1">Qué es Faro</span></a
             ></nav
           ></div
-        >
-        <div class="etapa" id="tus-datos" data-etapa
-          ><section class="bloque" aria-labelledby="t-privacidad"
-            ><h2 id="t-privacidad" data-texto="que-es-faro.nuevo.privacidad">Tu privacidad</h2
-            ><p data-texto="que-es-faro.nuevo.local"
-              >El recorrido se calcula en tu dispositivo. Lo que escribes no se envía al servidor de Faro. El recorrido
-              permanece en la página abierta y se borra al cerrarla o al empezar de nuevo.</p
-            ><p data-texto="que-es-faro.nuevo.guardado"
-              >El navegador puede guardar tus preferencias, una clave aleatoria y una copia de páginas y datos públicos
-              para funcionar sin conexión. Los documentos que descargues quedan donde tú los guardes.</p
-            ><p data-texto="que-es-faro.nuevo.cuidado"
-              >Evita escribir nombres, datos de salud o información de otras personas.</p
+        ><div class="etapa" id="que-te-llevas" data-etapa
+          ><section class="dp-parte" aria-labelledby="t-que-te-llevas"
+            ><h2 class="dp-anima" id="t-que-te-llevas" data-texto="que-es-faro.diapo.llevas.titulo"
+              >Un informe laboral y una hoja de ruta</h2
+            ><div class="dp-llevas"
+              ><article class="dp-llevas-doc dp-llevas-doc--ejemplo dp-anima"
+                ><h3 class="dp-llevas-cabeza"
+                  ><a class="dp-circulo dp-circulo-enlace" href="informe-ejemplo.html"
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-doc" /></svg
+                    ><span class="solo-lectores" data-texto="que-es-faro.diapo.llevas.ejemplo.enlace"
+                      >Ver un ejemplo del informe laboral</span
+                    ></a
+                  ><span data-texto="que-es-faro.diapo.llevas.informe">Tu informe laboral</span></h3
+                ><button
+                  class="dp-info"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="dp-info-ejemplo"
+                  aria-label="Más información"
+                  data-texto-aria-label="que-es-faro.diapo.llevas.ejemplo.info"
+                  data-info
+                  ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+                    ><circle cx="12" cy="12" r="9.25" /><path d="M12 11v6" />
+                    <circle class="dp-info-punto" cx="12" cy="7.6" r="1.1" /></svg
+                  ></button
+                ><p class="dp-info-burbuja" id="dp-info-ejemplo" role="status"
+                  ><span data-texto="que-es-faro.diapo.llevas.ejemplo.antes">Pulsa el icono</span>
+                  <span class="dp-info-icono"
+                    ><svg aria-hidden="true" focusable="false"><use href="#dp-i-doc" /></svg></span
+                  >
+                  <span data-texto="que-es-faro.diapo.llevas.ejemplo.despues"
+                    >para ver un ejemplo del informe laboral.</span
+                  ></p
+                ><ul class="dp-lista"
+                  ><li data-texto="que-es-faro.diapo.llevas.informe.1"
+                    >Datos oficiales sobre tu ocupación en el mercado de trabajo de Cataluña: contratación, empleo y
+                    salarios.</li
+                  ><li data-texto="que-es-faro.diapo.llevas.informe.2"
+                    >Tus tareas, cada una con su exposición a la IA generativa.</li
+                  ><li data-texto="que-es-faro.diapo.llevas.informe.3"
+                    >Cómo se usa ya la IA en empleos como el tuyo y en las empresas.</li
+                  ><li data-texto="que-es-faro.diapo.llevas.informe.4"
+                    >La fuente y la fecha de cada dato, para leer en pantalla o guardar en PDF.</li
+                  ></ul
+                ></article
+              ><article class="dp-llevas-doc dp-anima"
+                ><h3 class="dp-llevas-cabeza"
+                  ><span class="dp-circulo"
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-ruta" /></svg></span
+                  ><span data-texto="que-es-faro.diapo.llevas.ruta">Tu hoja de ruta</span></h3
+                ><ul class="dp-lista"
+                  ><li data-texto="que-es-faro.diapo.llevas.ruta.1"
+                    >Un plan de formación a tu medida: qué quieres practicar con IA y en competencias digitales, y a qué
+                    nivel.</li
+                  ><li data-texto="que-es-faro.diapo.llevas.ruta.2"
+                    >Cursos gratuitos que encajan con tus días, tus minutos libres, la modalidad y el idioma.</li
+                  ><li data-texto="que-es-faro.diapo.llevas.ruta.3"
+                    >Los objetivos y los requisitos de cada curso, con el enlace a su ficha oficial.</li
+                  ><li data-texto="que-es-faro.diapo.llevas.ruta.4"
+                    >Tus días de estudio, para añadirlos a tu calendario, y la hoja para guardar en PDF.</li
+                  ></ul
+                ></article
+              ></div
+            >
+            <p class="dp-nota dp-anima" data-texto="que-es-faro.diapo.llevas.nota"
+              >Dos documentos breves, pensados también como base de una conversación de orientación.</p
             ></section
           ><nav
             class="etapas-controles"
@@ -340,10 +468,133 @@
             data-texto-aria-label="comun.etapas.controles"
             data-etapas-controles
             hidden
-            ><a class="etapas-siguiente" href="#conectividad"
+            ><a class="etapas-siguiente" href="#como-funciona"
               ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
-                >Siguiente · <span>4</span> de <span>4</span></span
-              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.4">Conectividad</span
+                >Siguiente · <span>4</span> de <span>7</span></span
+              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.4">Cómo funciona</span
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+              ></a
+            ><a class="etapas-anterior" href="#para-quien"
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+              ><span class="solo-lectores" data-texto="comun.etapas.anterior">Anterior</span
+              ><span data-texto="que-es-faro.etapa.2">Para quién es</span></a
+            ></nav
+          ></div
+        ><div class="etapa" id="como-funciona" data-etapa
+          ><section class="dp-parte" aria-labelledby="t-como-funciona"
+            ><h2 class="dp-anima" id="t-como-funciona" data-texto="que-es-faro.diapo.pasos.titulo"
+              >Cuatro pasos, de tu trabajo a tu formación</h2
+            ><ol class="dp-pasos"
+              ><li class="dp-anima"
+                ><span class="dp-pasos-num" aria-hidden="true">1</span
+                ><span data-texto="que-es-faro.diapo.paso.1">Cuentas a qué te dedicas</span></li
+              ><li class="dp-anima"
+                ><span class="dp-pasos-num" aria-hidden="true">2</span
+                ><span data-texto="que-es-faro.diapo.paso.2">Faro reconoce tu ocupación</span></li
+              ><li class="dp-anima"
+                ><span class="dp-pasos-num" aria-hidden="true">3</span
+                ><span data-texto="que-es-faro.diapo.paso.3">Eliges tus tareas y el tiempo que les dedicas</span></li
+              ><li class="dp-anima"
+                ><span class="dp-pasos-num" aria-hidden="true">4</span
+                ><span data-texto="que-es-faro.diapo.paso.4">Recibes tu informe y tu hoja de ruta</span></li
+              ></ol
+            ></section
+          ><nav
+            class="etapas-controles"
+            aria-label="Cambiar de etapa"
+            data-texto-aria-label="comun.etapas.controles"
+            data-etapas-controles
+            hidden
+            ><a class="etapas-siguiente" href="#que-hace-la-ia"
+              ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
+                >Siguiente · <span>5</span> de <span>7</span></span
+              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.5">Qué hace la IA</span
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+              ></a
+            ><a class="etapas-anterior" href="#que-te-llevas"
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+              ><span class="solo-lectores" data-texto="comun.etapas.anterior">Anterior</span
+              ><span data-texto="que-es-faro.etapa.llevas">Qué te llevas</span></a
+            ></nav
+          ></div
+        ><div class="etapa" id="que-hace-la-ia" data-etapa
+          ><section class="dp-parte" aria-labelledby="t-que-hace-la-ia"
+            ><h2 class="dp-anima" id="t-que-hace-la-ia" data-texto="que-es-faro.diapo.ia.titulo"
+              >La IA propone. Tú decides.</h2
+            ><div class="dp-lados"
+              ><div class="dp-lado dp-lado--si dp-anima"
+                ><h3 data-texto="que-es-faro.diapo.ia.hace">Lo que hace</h3
+                ><ul class="dp-lista"
+                  ><li
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-check" /></svg
+                    ><span data-texto="que-es-faro.diapo.ia.hace.1"
+                      >Entiende a qué te dedicas, a partir de lo que cuentas con tus palabras.</span
+                    ></li
+                  ><li
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-check" /></svg
+                    ><span data-texto="que-es-faro.diapo.ia.hace.2"
+                      >Si tiene dudas, te pregunta antes de proponerte una ocupación.</span
+                    ></li
+                  ><li
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-check" /></svg
+                    ><span data-texto="que-es-faro.diapo.ia.hace.3"
+                      >Calcula la exposición de tus tareas a la IA con datos oficiales.</span
+                    ></li
+                  ><li
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-check" /></svg
+                    ><span data-texto="que-es-faro.diapo.ia.hace.4"
+                      >Te propone cursos gratuitos relacionados con tu trabajo.</span
+                    ></li
+                  ></ul
+                ></div
+              ><div class="dp-lado dp-lado--no dp-anima"
+                ><h3 data-texto="que-es-faro.diapo.ia.no-hace">Lo que no hace</h3
+                ><ul class="dp-lista"
+                  ><li
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-equis" /></svg
+                    ><span data-texto="que-es-faro.diapo.ia.no-hace.1">No evalúa ni puntúa tu trabajo.</span></li
+                  ><li
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-equis" /></svg
+                    ><span data-texto="que-es-faro.diapo.ia.no-hace.2"
+                      >No predice tu futuro: que una tarea esté expuesta no significa que vaya a desaparecer.</span
+                    ></li
+                  ><li
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-equis" /></svg
+                    ><span data-texto="que-es-faro.diapo.ia.no-hace.3"
+                      >No es un diagnóstico: te orienta con datos, no te dice qué debes hacer.</span
+                    ></li
+                  ><li
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-equis" /></svg
+                    ><span data-texto="que-es-faro.diapo.ia.no-hace.4"
+                      >No sustituye el consejo de un profesional de orientación.</span
+                    ></li
+                  ></ul
+                ></div
+              ></div
+            >
+            <!-- Enlace a «Faro por dentro», retirado de momento (30/11/2026) para simplificar. Para recuperarlo, sacar
+                 este bloque del comentario; su estilo (.dp-dentro, estilos/que-es-faro-partes.css) y su texto
+                 (que-es-faro.diapo.ia.dentro) siguen en su sitio.
+            <p class="dp-dentro dp-anima"
+              ><a href="faro-por-dentro.html"
+                ><span data-texto="que-es-faro.diapo.ia.dentro">Cómo funciona Faro por dentro</span
+                ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-flecha" /></svg></a
+              ></p>
+            -->
+          </section><nav
+            class="etapas-controles"
+            aria-label="Cambiar de etapa"
+            data-texto-aria-label="comun.etapas.controles"
+            data-etapas-controles
+            hidden
+            ><a class="etapas-siguiente" href="#tus-datos"
+              ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
+                >Siguiente · <span>6</span> de <span>7</span></span
+              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.6">Privacidad</span
               ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
                 ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
               ></a
@@ -351,89 +602,139 @@
               ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
                 ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
               ><span class="solo-lectores" data-texto="comun.etapas.anterior">Anterior</span
-              ><span data-texto="que-es-faro.etapa.2">Cómo funciona</span></a
+              ><span data-texto="que-es-faro.etapa.4">Cómo funciona</span></a
             ></nav
           ></div
-        >
-        <div class="etapa" id="conectividad" data-etapa
-          ><section class="bloque" aria-labelledby="t-conectividad"
-            ><h2 id="t-conectividad" data-texto="que-es-faro.nuevo.conectividad">Conectividad</h2
-            ><p data-texto="que-es-faro.nuevo.conectar"
-              >Cuando el servicio esté activo y sea accesible para tu asistente, puedes conectar Faro para consultar
-              datos públicos sobre ocupaciones, formación y empleo. La disponibilidad depende de tu cuenta y de la
-              configuración del servicio.</p
-            >
-            <p id="mcp-estado" role="status" aria-live="polite" data-texto="conectividad.mcp.sin-comprobar"
-              >El estado aún no se ha comprobado.</p
-            >
-            <div id="mcp-direccion-bloque"
-              ><label for="mcp-direccion" data-texto="conectividad.asistente.direccion"
-                >Dirección de Faro para tu asistente</label
-              ><input
-                id="mcp-direccion"
-                class="conectividad-direccion"
-                type="text"
-                readonly
-                autocomplete="off"
-                spellcheck="false"
-                aria-describedby="mcp-estado"
-              /><button
-                id="mcp-copiar"
-                class="boton boton-secundario"
-                type="button"
-                data-texto="conectividad.copiar"
-                disabled
-                >Copiar dirección</button
+        ><div class="etapa" id="tus-datos" data-etapa
+          ><section class="dp-parte" aria-labelledby="t-tus-datos"
+            ><div class="dp-cuerpo dp-dos"
+              ><div
+                ><h2 class="dp-anima" id="t-tus-datos" data-texto="que-es-faro.diapo.dispositivo.titulo"
+                  >Lo que escribes se queda en tu dispositivo</h2
+                >
+                <p class="dp-texto dp-anima" data-texto="que-es-faro.diapo.dispositivo.texto"
+                  >El recorrido se calcula en tu navegador. Tu texto no se envía al servidor de Faro ni a ningún
+                  proveedor de IA.</p
+                ><p class="dp-texto dp-texto--fuerte dp-anima" data-texto="que-es-faro.diapo.dispositivo.borra"
+                  >Se borra al cerrar la página o al empezar de nuevo.</p
+                ></div
+              ><div class="dp-esquema"
+                ><div class="dp-caja dp-caja--tuya dp-anima"
+                  ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-movil" /></svg
+                  ><span class="dp-caja-nombre" data-texto="que-es-faro.diapo.dispositivo.tuyo">Tu dispositivo</span
+                  ><span class="dp-chip" data-texto="que-es-faro.diapo.dispositivo.texto-chip">Tu texto</span
+                  ><span class="dp-chip" data-texto="que-es-faro.diapo.dispositivo.tareas-chip">Tus tareas</span
+                  ><span class="dp-chip" data-texto="que-es-faro.diapo.dispositivo.informe-chip">Tu informe</span></div
+                ><div class="dp-corte dp-anima"
+                  ><span class="dp-corte-via" aria-hidden="true"
+                    ><span class="dp-corte-linea"></span
+                    ><span class="dp-corte-x"
+                      ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-equis" /></svg></span
+                    ><span class="dp-corte-linea dp-corte-rota"></span
+                    ><span class="dp-corte-sobre"
+                      ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-doc" /></svg></span
+                    ></span
+                  ><span class="dp-corte-texto" data-texto="que-es-faro.diapo.dispositivo.corte"
+                    >Tu texto no viaja a Faro</span
+                  ></div
+                ><div class="dp-caja dp-caja--servidor dp-anima"
+                  ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-servidor" /></svg
+                  ><span class="dp-caja-nombre" data-texto="que-es-faro.diapo.dispositivo.servidor"
+                    >Servidor de Faro</span
+                  ><span data-texto="que-es-faro.diapo.dispositivo.nunca">Nunca recibe tu texto</span></div
+                ></div
+              ></div
+            ></section
+          ><nav
+            class="etapas-controles"
+            aria-label="Cambiar de etapa"
+            data-texto-aria-label="comun.etapas.controles"
+            data-etapas-controles
+            hidden
+            ><a class="etapas-siguiente" href="#tu-control"
+              ><span class="etapas-siguiente-rotulo" data-texto="comun.etapas.siguiente"
+                >Siguiente · <span>7</span> de <span>7</span></span
+              ><span class="etapas-siguiente-nombre" data-texto="que-es-faro.etapa.control">Tu control</span
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
+              ></a
+            ><a class="etapas-anterior" href="#que-hace-la-ia"
+              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
+                ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
+              ><span class="solo-lectores" data-texto="comun.etapas.anterior">Anterior</span
+              ><span data-texto="que-es-faro.etapa.5">Qué hace la IA</span></a
+            ></nav
+          ></div
+        ><div class="etapa" id="tu-control" data-etapa
+          ><section class="dp-parte" aria-labelledby="t-tu-control"
+            ><h2 class="dp-anima" id="t-tu-control" data-texto="que-es-faro.diapo.control.titulo"
+              >Tú tienes el control</h2
+            ><h3 class="dp-anima" data-texto="que-es-faro.diapo.cuenta.titulo">Sin cuenta y sin perfil</h3>
+            <div class="dp-tarjetas"
+              ><article class="dp-tarjeta dp-anima"
+                ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-sin-cuenta" /></svg
+                ><h3 data-texto="que-es-faro.diapo.cuenta.registro">Sin registro</h3
+                ><p class="dp-tarjeta-texto" data-texto="que-es-faro.diapo.cuenta.registro.texto"
+                  >Para hacer el recorrido y consultar los cursos no necesitas una cuenta.</p
+                ></article
+              ><article class="dp-tarjeta dp-anima"
+                ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-candado" /></svg
+                ><h3 data-texto="que-es-faro.diapo.cuenta.informe">Tu informe es tuyo</h3
+                ><p class="dp-tarjeta-texto" data-texto="que-es-faro.diapo.cuenta.informe.texto"
+                  >Faro no lo guarda ni lo comparte con empresas ni con servicios públicos. Si quieres, lo guardas en
+                  PDF.</p
+                ></article
+              ><article class="dp-tarjeta dp-tarjeta--borrar dp-anima" data-borrar
+                ><div class="dp-borrar-antes"
+                  ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-papelera" /></svg
+                  ><h3 data-texto="que-es-faro.diapo.cuenta.borrar">Borrar todo</h3
+                  ><p class="dp-tarjeta-texto" data-texto="que-es-faro.diapo.cuenta.borrar.texto"
+                    >Un botón elimina lo que Faro guarda en tu navegador.</p
+                  ><button type="button" class="dp-probar" data-probar hidden
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-papelera" /></svg
+                    ><span data-texto="que-es-faro.diapo.cuenta.probar">Pruébalo</span></button
+                  ></div
+                ><div class="dp-borrar-despues" aria-live="polite"
+                  ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-check" /></svg
+                  ><h3 data-texto="que-es-faro.diapo.cuenta.borrado">Borrado</h3
+                  ><p class="dp-tarjeta-texto" data-texto="que-es-faro.diapo.cuenta.borrado.texto"
+                    >He borrado lo que Faro guardaba en este navegador.</p
+                  ><button type="button" class="dp-probar" data-volver
+                    ><span data-texto="que-es-faro.diapo.cuenta.otra-vez">Volver</span></button
+                  ></div
+                ></article
               ></div
             >
-            <p id="mcp-copia-estado" role="status" aria-live="polite"></p>
-            <button
-              id="mcp-repetir"
-              class="boton boton-secundario"
-              type="button"
-              data-texto="conectividad.repetir"
-              disabled
-              >Volver a comprobar</button
-            >
-            <h3>ChatGPT</h3
-            ><p data-texto="que-es-faro.nuevo.chatgpt"
-              >En ChatGPT en la web, abre Plugins, pulsa + y elige añadir un servidor MCP personalizado. Ponle un
-              nombre, pega la dirección y revisa la conexión.</p
-            ><h3>Claude</h3
-            ><p data-texto="que-es-faro.nuevo.claude"
-              >En Claude, abre Personalizar y Conectores. Añade un conector personalizado, ponle un nombre, pega la
-              dirección y revisa la conexión.</p
-            ><p data-texto="que-es-faro.nuevo.uso"
-              >En una conversación, selecciona el conector y pide la información que necesitas. Si el servicio está
-              apagado o no se puede comprobar, inténtalo más tarde.</p
-            >
-            <p data-texto="que-es-faro.nuevo.proveedor"
-              >Consulta los pasos oficiales de
-              <a
-                href="https://developers.openai.com/api/docs/guides/custom-mcp-server"
-                target="_blank"
-                rel="noopener noreferrer"
-                >ChatGPT</a
-              >
-              y
-              <a
-                href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Claude</a
-              >; las opciones pueden cambiar según la cuenta.</p
-            >
-            <p class="nota" data-texto="conectividad.privacidad"
-              >Faro devuelve datos públicos. No guarda el contenido ni los argumentos de las consultas. Registra la
-              herramienta utilizada y un recuento diario, junto al nombre que declare el asistente; ese nombre no es una
-              identidad verificada.</p
-            >
-            <p><a href="conectividad.html" data-texto="conectividad.ver-estado">Comprueba la conectividad</a></p
-            ><noscript
-              ><p data-texto="conectividad.sin-script"
-                >Activa JavaScript para comprobar el estado actual. Esta página no deduce si un servicio está
-                apagado.</p
-              ></noscript
+            <article class="dp-proteccion dp-anima"
+              ><div class="dp-proteccion-texto"
+                ><h3 class="dp-anima" data-texto="que-es-faro.diapo.proteccion.titulo">Tu primera protección eres tú</h3
+                ><p class="dp-texto dp-anima" data-texto="que-es-faro.diapo.proteccion.texto"
+                  >Faro retira los datos personales que reconoce. Para contar a qué te dedicas, no hacen falta:</p
+                ><ul class="dp-no-escribas"
+                  ><li class="dp-anima"
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-equis" /></svg
+                    ><span data-texto="que-es-faro.diapo.proteccion.1">DNI, NIE o pasaporte</span></li
+                  ><li class="dp-anima"
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-equis" /></svg
+                    ><span data-texto="que-es-faro.diapo.proteccion.2">Teléfono o correo</span></li
+                  ><li class="dp-anima"
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-equis" /></svg
+                    ><span data-texto="que-es-faro.diapo.proteccion.3">Datos bancarios</span></li
+                  ><li class="dp-anima"
+                    ><svg class="dp-ico" aria-hidden="true" focusable="false"><use href="#dp-i-equis" /></svg
+                    ><span data-texto="que-es-faro.diapo.proteccion.4">Datos de salud</span></li
+                  ></ul
+                ></div
+              ><div class="dp-candado-caja" aria-hidden="true"
+                ><svg class="dp-candado" viewBox="0 0 120 120" aria-hidden="true" focusable="false"
+                  ><circle class="dp-candado-aro" cx="60" cy="60" r="54" />
+                  <path class="dp-candado-trazo" d="M44 54V42a16 16 0 0 1 32 0v12" />
+                  <rect class="dp-candado-trazo" x="34" y="54" width="52" height="38" rx="7" />
+                  <path class="dp-candado-trazo" d="M60 67v9" />
+                  <circle class="dp-candado-insignia" cx="88" cy="88" r="17" />
+                  <path class="dp-candado-tick" d="M80 88l6 6 11-12" /></svg
+                ></div
+              ></article
             ></section
           ><nav
             class="etapas-controles"
@@ -445,18 +746,7 @@
               ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
                 ><path d="M15 5H2M6.5 1.5 3 5l3.5 3.5" /></svg
               ><span class="solo-lectores" data-texto="comun.etapas.anterior">Anterior</span
-              ><span data-texto="que-es-faro.etapa.3">Tu privacidad</span></a
-            ></nav
-          >
-          <nav class="seccion-siguiente" aria-label="Continuar en Faro" data-texto-aria-label="comun.siguiente.nombre"
-            ><div
-              ><p data-texto="comun.siguiente.paso">Siguiente paso</p
-              ><strong data-texto="que-es-faro.siguiente">Cuéntale a Faro a qué te dedicas</strong></div
-            ><a class="boton-empezar" href="recorrido.html"
-              ><span data-texto="comun.seccion.empezar">Empezar</span
-              ><svg viewBox="0 0 16 10" aria-hidden="true" focusable="false"
-                ><path d="M1 5h13M9.5 1.5 13 5l-3.5 3.5" /></svg
-              ></a
+              ><span data-texto="que-es-faro.etapa.6">Privacidad</span></a
             ></nav
           ></div
         >
@@ -467,12 +757,9 @@
       <div class="pie-fila"
         ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
-          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
-          ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Faro verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Faro</a
+          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Privacidad</a
           ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Equipo Faro</p></div
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Faro. Todos los derechos reservados.</p></div
       >
     </footer>
   </body>

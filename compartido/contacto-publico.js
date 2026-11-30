@@ -26,4 +26,4 @@ export function leerContactoPublico(valor) {
   return Object.freeze({ responsable, correo });
 }
 
-export const CONTACTO_PUBLICO = leerContactoPublico({ responsable: '', correo: '' });
+export const CONTACTO_PUBLICO = leerContactoPublico({ responsable: '', correo: 'app.faro@proton.me' });

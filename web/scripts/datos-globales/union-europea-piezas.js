@@ -1,28 +1,26 @@
 // Las piezas de «Datos globales · Unión Europea» (datos-globales-ue.html): la cifra de la UE-27 (EU27_2020) en un
 // indicador, las barras de sus grupos (el total en su color, el naranja de la UE, y los grupos en gris), su línea de
-// evolución (protagonista: continua y con su cifra en cada año), la ficha técnica y el capítulo numerado 01 a 10, con
+// evolución (protagonista: continua y con su cifra en cada año), el capítulo numerado 01 a 11, con
 // su pregunta. La UE nunca se pone al lado de los países: su cifra incluye a España, Alemania, Francia e Italia. Las
 // personas se cuentan sobre toda la población de 16 a 74 años (PC_IND), y la página lo dice.
 
 import { traducible } from '../textos.js';
 import { aniosNoComparables, cifraDe, comparar, entre, escalaPara, serieComparable } from './capitulos.js';
-import { numeroEscrito, porcentajeEscrito } from './cifras.js';
-import { conPuntoYComa, entero } from './comparacion.js';
+import { numeroEscrito } from './cifras.js';
+import { entero } from './comparacion.js';
 import { valorDe } from './datos.js';
 import { barras, grafico, lineas } from './dibujo.js';
-import { fichaTecnica } from './ficha.js';
 import { capitulo } from './seccion.js';
 
 /**
  * @import { DatosGlobales } from './datos.js'
  * @import { FilaDeBarra } from './dibujo.js'
- * @import { Apartado } from './ficha.js'
- * @import { Parte, Valores } from '../textos.js'
+ * @import { Parte } from '../textos.js'
  * @import { Frase } from './seccion.js'
  * @typedef {[id: string, clave: string, total?: boolean]} Fila una fila de un gráfico: indicador, nombre y si es el
  *   total (va en el color de la UE)
  * @typedef {{ id: string, orden: number, titular: Parte, entradilla: Parte[], figuras: HTMLElement[],
- *   lectura: Frase[], ficha: HTMLDetailsElement }} CapituloUe un capítulo de la UE
+ *   lectura: Frase[] }} CapituloUe un capítulo de la UE
  */
 
 /** El código de la UE-27 en el archivo. */
@@ -48,11 +46,6 @@ export function ue(datos, id) {
  */
 export function anioUe(datos, id) {
   return valorDe(datos, CODIGO_DE_LA_UE, id)?.anio ?? null;
-}
-
-/** Un porcentaje con una decimal («24,0 %»). @param {number} cifra @returns {string} */
-export function pct(cifra) {
-  return porcentajeEscrito(cifra);
 }
 
 /**
@@ -175,52 +168,10 @@ export function lineaUe(datos, id, base) {
 }
 
 /**
- * Lo que no se muestra de una serie de la UE: los años que la fuente marca como no comparables.
- * @param {DatosGlobales} datos @param {string} id @returns {Parte[]}
- */
-export function noComparablesUe(datos, id) {
-  return aniosNoComparables(datos, CODIGO_DE_LA_UE, id).map((anio) =>
-    traducible('datos-globales.ue.no-comparable', { anio }),
-  );
-}
-
-/**
- * El apartado «Datos que no se muestran» de una ficha de la UE, o ninguno si la serie no oculta nada.
- * @param {Parte[]} fuera @returns {[Apartado, Parte][]}
- */
-export function apartadoNoComparables(fuera) {
-  return fuera.length
-    ? [['no-se-muestran', traducible('datos-globales.no-comparable.ficha', { lista: conPuntoYComa(fuera) })]]
-    : [];
-}
-
-/**
- * La ficha técnica de un capítulo de la UE: cada apartado con su texto (`datos-globales.ue.<capitulo>.ficha.<apartado>`)
- * o, si ya viene hecho, tal cual; después, el margen de error y el tipo.
- * @param {string} capitulo @param {(Apartado | [Apartado, Parte])[]} apartados
- * @param {{ valores: Valores, tipo: HTMLElement, margen?: string }} opciones `margen`, la clave del margen de error
- * @returns {HTMLDetailsElement}
- */
-export function fichaUe(capitulo, apartados, { valores, tipo, margen = 'datos-globales.ue.margen' }) {
-  return fichaTecnica([
-    ...apartados.map((apartado) =>
-      Array.isArray(apartado)
-        ? apartado
-        : /** @satisfies {[Apartado, Parte]} */ ([
-            apartado,
-            traducible(`datos-globales.ue.${capitulo}.ficha.${apartado}`, valores),
-          ]),
-    ),
-    ['margen', traducible(margen)],
-    ['tipo', tipo],
-  ]);
-}
-
-/**
- * Un capítulo de la página «Unión Europea», numerado 01 a 10, con su pregunta, su tema y su contenido; sin figuras,
+ * Un capítulo de la página «Unión Europea», numerado 01 a 11, con su pregunta, su tema y su contenido; sin figuras,
  * nada. @param {CapituloUe} capituloUe @returns {HTMLElement[]}
  */
-export function capituloUe({ id, orden, titular, entradilla, figuras, lectura, ficha }) {
+export function capituloUe({ id, orden, titular, entradilla, figuras, lectura }) {
   if (!figuras.length) {
     return [];
   }
@@ -233,7 +184,6 @@ export function capituloUe({ id, orden, titular, entradilla, figuras, lectura, f
     entradilla,
     figuras,
     lectura,
-    ficha,
   });
   seccion.classList.add('dg-capitulo--ue');
   return [seccion];

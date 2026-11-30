@@ -1,5 +1,5 @@
 // Los capítulos 01 a 05 de «Datos globales · Unión Europea» (datos-globales-ue.html): empresas, tecnologías, personas,
-// mujeres y hombres, y trabajo; los 06 a 09, en union-europea-metas.js, y el 10, en union-europea-opinion.js. Todo de
+// mujeres y hombres, y trabajo; los 06 a 09, en union-europea-metas.js, y los 10 y 11, en union-europea-opinion.js. Todo de
 // la UE-27 en conjunto, nunca al lado de los países; las personas, sobre toda la población de 16 a 74 años (PC_IND).
 // Un capítulo sin cifras no se pinta; una frase de la lectura sin sus cifras, tampoco.
 
@@ -7,23 +7,20 @@ import { traducible } from '../textos.js';
 import { DOBLE, ESCALAS } from './capitulos.js';
 import { distanciaEscrita, numeroEscrito, veces } from './cifras.js';
 import { grafico, pesas } from './dibujo.js';
-import { figura, marcaDeIndicador } from './seccion.js';
-import { apartadosConCifras, INDICADORES_UE as I } from './union-europea-indicadores.js';
+import { figura } from './seccion.js';
+import { INDICADORES_UE as I } from './union-europea-indicadores.js';
 import { capacidades, especialistas, formacion, metas } from './union-europea-metas.js';
-import { opinion } from './union-europea-opinion.js';
+import { opinion, reglas } from './union-europea-opinion.js';
 import {
   anioUe,
-  apartadoNoComparables,
   capituloUe,
   comparar,
   dos,
   entero,
   entre,
   escalaComun,
-  fichaUe,
   filasUe,
   lineaUe,
-  noComparablesUe,
   panelUe,
   ue,
 } from './union-europea-piezas.js';
@@ -74,7 +71,7 @@ function si(hay, frase) {
  *   escala: { maximo: number, paso: number }, fuente: string, notas: Parte[] }} opciones
  * @returns {{ figura: HTMLElement[], anio: number | null }}
  */
-function figuraDeBarras(datos, { titulo, sub, paneles, escala: base, fuente, notas }) {
+export function figuraDeBarras(datos, { titulo, sub, paneles, escala: base, fuente, notas }) {
   const filas = paneles.map((panel) => ({ ...panel, ...filasUe(datos, panel.filas, panel.ordenar) }));
   const conFilas = filas.filter((panel) => panel.filas.length);
   const anio = conFilas[0]?.anio ?? null;
@@ -223,11 +220,6 @@ function empresas(datos) {
     entradilla: [traducible('datos-globales.ue.empresas.entradilla', valores)],
     figuras: [linea.figura, ...tamano.figura],
     lectura: lecturaDeEmpresas(datos, { primera, ultima, doble, valores }),
-    ficha: fichaUe(
-      'empresas',
-      ['que-mide', 'ambito', 'anios', ...apartadoNoComparables(noComparablesUe(datos, I.empresasIa)), 'fuente'],
-      { valores: { desde: primera.anio, hasta: ultima.anio }, tipo: marcaDeIndicador(datos, I.empresasIa) },
-    ),
   });
 }
 
@@ -309,38 +301,11 @@ function tecnologias(datos) {
     entradilla: [traducible('datos-globales.ue.tecnologias.entradilla')],
     figuras,
     lectura: lecturaDeTecnologias(datos, { clara: !!(clara && primera), primera }),
-    ficha: fichaDeTecnologias(datos),
   });
 }
 
-/** La ficha de 02: los apartados de sectores y de motivos, solo con todas sus cifras. @param {DatosGlobales} datos */
-function fichaDeTecnologias(datos) {
-  const { conCifras, valores } = apartadosConCifras(
-    datos,
-    {
-      sectores: Object.fromEntries([
-        ['j', I.empresasIaSeccionJ],
-        ['f', I.empresasIaSeccionF],
-      ]),
-      motivos: {
-        penso: I.empresasIaMotivoLaPenso,
-        conocimientos: I.empresasIaMotivoConocimientos,
-        legales: I.empresasIaMotivoDudasLegales,
-        datos: I.empresasIaMotivoProteccionDatos,
-      },
-    },
-    (cifra) => numeroEscrito(cifra),
-  );
-  const apartados = /** @type {const} */ (['que-mide', 'tecnologias', 'usos', 'sectores', 'motivos', 'fuente']);
-  return fichaUe(
-    'tecnologias',
-    apartados.filter((apartado) => !['sectores', 'motivos'].includes(apartado) || conCifras.has(apartado)),
-    { valores, tipo: marcaDeIndicador(datos, I.empresasIa) },
-  );
-}
-
 /** Las escalas de personas de la página: la misma en todos sus gráficos de personas. @param {DatosGlobales} datos */
-function escalaDePersonas(datos) {
+export function escalaDePersonas(datos) {
   const ids = [I.personasIaGenerativa, ...EDADES.map((edad) => `ia-generativa-${edad}`), I.iaGenerativaTrabajoTic];
   return escalaComun(ESCALAS.personas, [
     ids.flatMap((id) => {
@@ -423,34 +388,7 @@ function personas(datos) {
     entradilla: [traducible('datos-globales.ue.personas.entradilla', { anio: anio ?? '', cifra: entero(cifra ?? 0) })],
     figuras,
     lectura: lecturaDePersonas(datos),
-    ficha: fichaDePersonas(datos),
   });
-}
-
-/** La ficha de 03: la base, los motivos y el año, cada apartado solo con todas sus cifras. @param {DatosGlobales} datos */
-function fichaDePersonas(datos) {
-  const { conCifras, valores } = apartadosConCifras(
-    datos,
-    {
-      base: { internet: I.personasIaGenerativaUsuariosInternet },
-      motivos: {
-        necesita: I.iaGenerativaNoLaUsaNoLaNecesita,
-        sabe: I.iaGenerativaNoLaUsaNoSabeUsarla,
-        existia: I.iaGenerativaNoLaUsaNoSabiaQueExistia,
-        privacidad: I.iaGenerativaNoLaUsaPrivacidadSeguridad,
-      },
-    },
-    (cifra) => `${numeroEscrito(cifra)} %`,
-  );
-  const anio = anioUe(datos, I.personasIaGenerativa);
-  const apartados = /** @type {const} */ (['que-mide', 'base', 'motivos', 'anio', 'fuente']);
-  return fichaUe(
-    'personas',
-    apartados.filter((apartado) =>
-      apartado === 'anio' ? anio !== null : !['base', 'motivos'].includes(apartado) || conCifras.has(apartado),
-    ),
-    { valores: { ...valores, anio: anio ?? '' }, tipo: marcaDeIndicador(datos, I.personasIaGenerativa) },
-  );
 }
 
 /** Los usos de 04: [mujeres, hombres, nombre]. */
@@ -569,10 +507,6 @@ function genero(datos) {
     ],
     figuras: [figuraDeGenero(pares, dibujo.nodo, anio)],
     lectura: lecturaDeGenero(datos, total),
-    ficha: fichaUe('genero', ['que-mide', 'base', 'calculo', 'anio', 'fuente'], {
-      valores: { anio: anio ?? '' },
-      tipo: marcaDeIndicador(datos, I.mujeresIaGenerativa),
-    }),
   });
 }
 
@@ -657,17 +591,11 @@ function trabajo(datos) {
     entradilla: [traducible('datos-globales.ue.trabajo.entradilla', { anio: anio ?? '' })],
     figuras,
     lectura: lecturaDeTrabajo(datos),
-    ficha: fichaUe('trabajo', ['que-mide', 'grupos', 'base', 'anio', 'fuente'], {
-      valores: { anio: anio ?? '' },
-      tipo: marcaDeIndicador(datos, I.iaGenerativaTrabajoOcupados),
-    }),
   });
 }
 
-export { escalaDePersonas, figuraDeBarras };
-
 /**
- * Los capítulos 01 a 10, en su orden; los que no tienen cifras, fuera.
+ * Los capítulos 01 a 11, en su orden; los que no tienen cifras, fuera.
  * @param {DatosGlobales} datos @returns {HTMLElement[]}
  */
 export function capitulosDeLaUe(datos) {
@@ -682,5 +610,6 @@ export function capitulosDeLaUe(datos) {
     especialistas,
     formacion,
     opinion,
+    reglas,
   ].flatMap((capitulo) => capitulo(datos));
 }

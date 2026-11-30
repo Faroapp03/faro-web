@@ -74,8 +74,6 @@ const TEXTOS_DE_LA_BARRA: Record<string, PorIdioma> = {
   'biblioteca.paginas': { es: 'Páginas', ca: 'Pàgines' },
   'biblioteca.pagina': { es: 'Página {numero} de {total}', ca: 'Pàgina {numero} de {total}' },
 };
-/** Lo que dicen las páginas al pie: la selección de la biblioteca y la de las guías, con sus avisos. */
-const AVISOS = ['biblioteca.aviso', 'guias.aviso'];
 /**
  * El icono de cada tipo, decorativo (el tipo va escrito al lado): trazos de 24 × 24 del color del texto, que pinta la
  * hoja (estilos/lecturas.css), sin estilos en línea.
@@ -187,18 +185,18 @@ function textoDeLaBarra(clave: string): PorIdioma {
   return texto;
 }
 
-/** El icono del tipo de una lectura y su nombre («Guía»), a la izquierda de la ficha. */
-function columnaDelTipo(lectura: Lectura, registro: Registro, textos: Textos): string {
+/** La banda oscura de arriba de la ficha, como en Cursos: el icono y el tipo («Guía») a la izquierda; «Gratuito», a la derecha. */
+function bandaDelTipo(lectura: Lectura, registro: Registro, textos: Textos): string {
   const icono =
-    `<svg class="lecturas-icono" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" focusable="false">` +
+    `<svg class="lecturas-icono" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">` +
     `${ICONOS[lectura.tipo]}</svg>`;
   const nombre = textos.elemento(
     'span',
     `lecturas.tipo.${lectura.tipo}`,
     textoDe(registro, `biblioteca.tipo.${lectura.tipo}`),
-    'class="lecturas-ficha-rotulo"',
+    'class="lecturas-ficha-banda-rotulo"',
   );
-  return `<div class="lecturas-ficha-tipo">${icono}${nombre}</div>`;
+  return `<div class="lecturas-ficha-banda"><span class="lecturas-ficha-banda-tipo">${icono}${nombre}</span><ul class="cursos-etiquetas"><li class="cursos-etiqueta cursos-etiqueta--gratis" data-texto="catalogo.gratuito">Gratuito</li></ul></div>`;
 }
 
 /**
@@ -213,7 +211,7 @@ function comprobarFecha(lectura: Lectura): void {
   }
 }
 
-/** La línea sobre el título: solo la fuente. */
+/** La fuente de la lectura, encima del título, como el proveedor en Cursos. */
 function lineaDeLaFuente(lectura: Lectura): string {
   comprobarFecha(lectura);
   return `<p class="lecturas-ficha-fuente"><span>${escapar(lectura.fuente)}</span></p>`;
@@ -346,8 +344,8 @@ function ficha(lectura: Lectura, registro: Registro, textos: Textos, observacion
   const clase = `lecturas-ficha${lectura.enlace === null ? ' lecturas-ficha--pendiente' : ''}`;
   return (
     `<li class="${clase}" data-filtrable data-lectura="${lectura.id}" data-nivel="${lectura.nivel}" ` +
-    `data-tipo="${lectura.tipo}">${columnaDelTipo(lectura, registro, textos)}<div class="lecturas-ficha-cuerpo">` +
-    `${lineaDeLaFuente(lectura)}<p class="lecturas-ficha-fuente" data-comprobacion-enlace hidden></p><h3 class="lecturas-ficha-titulo">${enlazado}</h3>` +
+    `data-tipo="${lectura.tipo}">${bandaDelTipo(lectura, registro, textos)}<div class="lecturas-ficha-cuerpo">` +
+    `<p class="lecturas-ficha-fuente" data-comprobacion-enlace hidden></p>${lineaDeLaFuente(lectura)}<h3 class="lecturas-ficha-titulo">${enlazado}</h3>` +
     `${resumenEInteres(lectura, registro, textos)}${vistazo(lectura, registro, textos)}</div></li>`
   );
 }
@@ -489,20 +487,17 @@ function segmento(
 
 /**
  * La parte generada de la Biblioteca: la cabecera; las pestañas de los segmentos, sus filtros y cada segmento, dentro
- * del contenedor de etapas; y los avisos al pie.
+ * del contenedor de etapas.
  */
 function biblioteca(registro: Registro, textos: Textos, observaciones: Observaciones): string {
   const barraDeFiltros = filtros(registro, textos);
   const segmentos = segmentosDe(registro)
     .map((definicion) => segmento(definicion, registro, textos, observaciones))
     .join('');
-  const avisos = AVISOS.map((clave) =>
-    textos.elemento('p', clave, textoDe(registro, clave), 'class="lecturas-aviso"'),
-  ).join('');
   return (
     cabecera(registro, textos) +
     `<div class="etapas" data-etapas="segmentos">${barra(registro, textos)}${barraDeFiltros}` +
-    `${segmentos}</div>${avisos}`
+    `${segmentos}</div>`
   );
 }
 

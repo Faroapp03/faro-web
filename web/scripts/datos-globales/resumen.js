@@ -1,115 +1,97 @@
-// «Lo esencial», al principio de «Datos globales · Cataluña y países» (datos-globales.html): cuatro cifras clave de
-// Cataluña, ni una más. Cada una lleva su tema y su año, la cifra con su unidad, su significado en una frase («Es decir,
-// 24 de cada 100 empresas…»), la comparación con España (con Cataluña) y la media de la UE en tres barras finas a la
-// misma escala, y su fuente o la definición que haga falta («Puntos: la resta…»). Todo sale de datos-globales.json:
-// una cifra clave sin sus tres cifras del mismo año no se enseña. El aviso del margen de error va en la cabecera del
-// bloque, escrito en la página.
-
+// «Lo esencial» de Cataluña: cuatro indicadores del mismo año, con los territorios ordenados y la UE como referencia.
 import { traducible } from '../textos.js';
-import {
-  CODIGO_DE_ESPANA,
-  CODIGO_DE_LA_UE,
-  CODIGO_PROPIO,
-  ESCALAS,
-  escalaPara,
-  INDICADORES as ID,
-} from './capitulos.js';
-import { distanciaEscrita, numeroEscrito, porcentajeEscrito, resta } from './cifras.js';
-import { anioDeLaComparacion, cifraDelAnio, entero, nombreLargo, papelDe } from './comparacion.js';
-import { grafico, mini } from './dibujo.js';
-import { tarjetaEsencial } from './seccion.js';
+import { CODIGO_PROPIO, INDICADORES as ID } from './capitulos.js';
+import { numeroEscrito, porcentajeEscrito, resta } from './cifras.js';
+import { comparacionDeTerritorios } from './clasificacion.js';
+import { anioDeLaComparacion, cifraDelAnio, entero } from './comparacion.js';
+import { anilloConCifra, parejaDeInforme, tarjetaDeInforme } from './tarjetas-informe.js';
 
 /**
  * @import { DatosGlobales } from './datos.js'
  * @import { Parte } from '../textos.js'
  */
 
-/** Los tres territorios de cada comparación: Cataluña, España (con Cataluña) y la media de la UE. */
-const TRIO = Object.freeze([CODIGO_PROPIO, CODIGO_DE_ESPANA, CODIGO_DE_LA_UE]);
-
-/**
- * Las tres cifras de un indicador en el año de Cataluña, o null si falta alguna.
- * @param {DatosGlobales} datos @param {string} id @returns {{ anio: number, cifras: number[] } | null}
- */
-function trioDe(datos, id) {
-  const anio = anioDeLaComparacion(datos, id);
-  const cifras = anio === null ? [] : TRIO.map((codigo) => cifraDelAnio(datos, codigo, id, anio));
-  return anio !== null && cifras.every((cifra) => cifra !== null)
-    ? { anio, cifras: /** @type {number[]} */ (cifras) }
-    : null;
-}
-
-/**
- * La comparación mínima de una tarjeta: las tres barras finas a la misma escala, con su cifra escrita.
- * @param {DatosGlobales} datos @param {number[]} cifras @param {{ maximo: number }} escala @param {(cifra: number) => string} escribir
- */
-function comparacionMinima(datos, cifras, escala, escribir) {
-  const filas = TRIO.map((codigo, i) => {
-    const valor = cifras[i] ?? 0;
-    return { papel: papelDe(codigo), nombre: nombreLargo(datos, codigo), valor, texto: escribir(valor) };
+/** @param {{clave: string, capitulo: string, magnitud: number, unidad: Parte, significado: Parte,
+ * grafico: HTMLElement, fuente: Parte}} indicador */
+function parejaEsencial({ clave, capitulo, magnitud, unidad, significado, grafico, fuente }) {
+  const titulo = traducible(`datos-globales.esencial.${clave}.nombre`);
+  const principal = tarjetaDeInforme({
+    clave,
+    capitulo,
+    titulo,
+    visual: anilloConCifra(magnitud, unidad),
+    significado,
   });
-  return grafico(mini({ filas, maximo: escala.maximo })).nodo;
+  return parejaDeInforme(principal, {
+    clave,
+    grafico,
+    fuente,
+  });
 }
 
 /**
- * Una tarjeta de un porcentaje de Cataluña: su cifra, «Es decir, N de cada 100…» y la comparación.
+ * Una tarjeta de un porcentaje de Cataluña: su cifra, la población de referencia y la comparación.
  * @param {DatosGlobales} datos
- * @param {{ id: string, clave: string, escala: { maximo: number, paso: number }, pie: string }} tarjeta
+ * @param {{ id: string, clave: string, pie: string }} tarjeta
  * @returns {HTMLLIElement[]}
  */
-function tarjetaDePorcentaje(datos, { id, clave, escala, pie }) {
-  const trio = trioDe(datos, id);
-  if (!trio) {
+function tarjetaDePorcentaje(datos, { id, clave, pie }) {
+  const anio = anioDeLaComparacion(datos, id);
+  if (anio === null) {
     return [];
   }
-  const [propia = 0] = trio.cifras;
+  const leer = (/** @type {string} */ codigo) => cifraDelAnio(datos, codigo, id, anio);
+  const propia = leer(CODIGO_PROPIO);
+  if (propia === null) {
+    return [];
+  }
   return [
-    tarjetaEsencial({
-      tema: traducible(`datos-globales.esencial.${clave}.tema`, { anio: trio.anio }),
-      cifra: numeroEscrito(propia),
-      unidad: '%',
+    parejaEsencial({
+      clave,
+      capitulo: clave === 'trabajo' ? 'cuadro' : clave,
+      magnitud: propia,
+      unidad: traducible('datos-globales.esencial.de-cada-cien'),
       significado: traducible(`datos-globales.esencial.${clave}`, { cifra: entero(propia) }),
-      comparacion: traducible(`datos-globales.esencial.${clave}.comparacion`),
-      grafico: comparacionMinima(datos, trio.cifras, escalaPara(escala, trio.cifras), (cifra) =>
-        porcentajeEscrito(cifra),
-      ),
-      pie: traducible(pie),
-      ue: false,
+      grafico: comparacionDeTerritorios(datos, leer, porcentajeEscrito),
+      fuente: traducible(pie),
     }),
   ];
 }
 
 /**
- * La tarjeta de mujeres y hombres: la diferencia en puntos de Cataluña, explicada, y la misma diferencia en España y en
- * la UE. @param {DatosGlobales} datos @returns {HTMLLIElement[]}
+ * La tarjeta de mujeres y hombres: la diferencia en puntos de Cataluña, explicada, y la magnitud de la brecha en cada territorio. @param {DatosGlobales} datos @returns {HTMLLIElement[]}
  */
 function tarjetaDeGenero(datos) {
-  const mujeres = trioDe(datos, ID.mujeres);
-  const hombres = trioDe(datos, ID.hombres);
-  if (!mujeres || !hombres || mujeres.anio !== hombres.anio) {
+  const anio = anioDeLaComparacion(datos, ID.mujeres);
+  if (anio === null || anio !== anioDeLaComparacion(datos, ID.hombres)) {
     return [];
   }
-  const diferencias = TRIO.map((_, i) => resta(hombres.cifras[i] ?? 0, mujeres.cifras[i] ?? 0));
-  const [m = 0] = mujeres.cifras;
-  const [h = 0] = hombres.cifras;
-  const valores = { hombres: entero(h), mujeres: entero(m), puntos: entero(Math.abs(resta(h, m))) };
-  /** @type {Parte} */
-  const significado = traducible('datos-globales.esencial.genero', valores);
+  const m = cifraDelAnio(datos, CODIGO_PROPIO, ID.mujeres, anio);
+  const h = cifraDelAnio(datos, CODIGO_PROPIO, ID.hombres, anio);
+  if (m === null || h === null) {
+    return [];
+  }
+  const brecha = (/** @type {string} */ codigo) => {
+    const mujeres = cifraDelAnio(datos, codigo, ID.mujeres, anio);
+    const hombres = cifraDelAnio(datos, codigo, ID.hombres, anio);
+    return mujeres === null || hombres === null ? null : Math.abs(resta(hombres, mujeres));
+  };
+  const diferencia = Math.abs(resta(h, m));
+  const significado = traducible('datos-globales.esencial.genero', {
+    hombres: porcentajeEscrito(h),
+    mujeres: porcentajeEscrito(m),
+  });
   return [
-    tarjetaEsencial({
-      tema: traducible('datos-globales.esencial.genero.tema', { anio: mujeres.anio }),
-      cifra: distanciaEscrita(h, m),
-      unidad: traducible('datos-globales.unidad.puntos'),
+    parejaEsencial({
+      clave: 'genero',
+      capitulo: 'genero',
+      magnitud: diferencia,
+      unidad: traducible('datos-globales.esencial.genero.unidad'),
       significado,
-      comparacion: traducible('datos-globales.esencial.genero.comparacion'),
-      grafico: comparacionMinima(
-        datos,
-        diferencias.map((diferencia) => Math.abs(diferencia)),
-        escalaPara(ESCALAS.diferencia, diferencias.map(Math.abs)),
-        (cifra) => numeroEscrito(cifra),
+      grafico: comparacionDeTerritorios(datos, brecha, (valor) =>
+        traducible('datos-globales.puntos', { puntos: numeroEscrito(valor) }),
       ),
-      pie: traducible('datos-globales.esencial.genero.pie', valores),
-      ue: false,
+      fuente: traducible('datos-globales.esencial.fuente.idescat'),
     }),
   ];
 }
@@ -123,19 +105,16 @@ export function clavesDeLoEsencial(datos) {
     ...tarjetaDePorcentaje(datos, {
       id: ID.empresas,
       clave: 'empresas',
-      escala: ESCALAS.empresas,
       pie: 'datos-globales.esencial.fuente.eurostat',
     }),
     ...tarjetaDePorcentaje(datos, {
       id: ID.personas,
       clave: 'personas',
-      escala: ESCALAS.personas,
       pie: 'datos-globales.esencial.fuente.idescat',
     }),
     ...tarjetaDePorcentaje(datos, {
       id: ID.personasTrabajo,
       clave: 'trabajo',
-      escala: ESCALAS.personas,
       pie: 'datos-globales.esencial.fuente.idescat',
     }),
     ...tarjetaDeGenero(datos),

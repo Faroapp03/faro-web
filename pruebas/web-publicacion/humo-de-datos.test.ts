@@ -29,7 +29,8 @@ const ORIGEN = `http://${ANFITRION}:${PUERTO}`;
 const LISTO = `Faro en ${ORIGEN}`;
 const PLAZO_ARRANQUE_MS = 60_000;
 const PLAZO_PINTADO_MS = 30_000;
-const POR_PAGINA = 20;
+/** Cursos por página, como POR_PAGINA de web/scripts/catalogo-cursos/paginacion.js (que necesita el DOM). */
+const POR_PAGINA = 5;
 /** Una palabra de al menos cinco letras del primer título: lo bastante concreta para filtrar. */
 const LETRAS_DE_LA_BUSQUEDA = 5;
 

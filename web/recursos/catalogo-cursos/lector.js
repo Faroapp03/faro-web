@@ -38807,6 +38807,16 @@ function compararFechas(x, y) {
   }
   return x < y ? -1 : 1;
 }
+var POSICION_DEL_NIVEL = Object.freeze({ inicial: 0, intermedio: 1, avanzado: 2 });
+var SIN_NIVEL = 3;
+function compararNiveles(a, b) {
+  const posicion = (ficha) => POSICION_DEL_NIVEL[ficha.nivel.valor ?? ""] ?? SIN_NIVEL;
+  return posicion(a) - posicion(b);
+}
+function compararInicio(x, y, inverso) {
+  const resultado = compararFechas(x, y);
+  return inverso && x !== void 0 && y !== void 0 ? -resultado : resultado;
+}
 function consultarFichas(vigentes, filtros, ahora, contexto = CONTEXTO_POR_DEFECTO) {
   const palabras = palabrasBuscadas(filtros.texto);
   const filas = palabras.length ? vigentes.filter((fila) => {
@@ -38821,8 +38831,10 @@ function consultarFichas(vigentes, filtros, ahora, contexto = CONTEXTO_POR_DEFEC
   const ofertas = filas.filter((fila) => cumple(fila, filtros));
   const orden = new Intl.Collator(contexto.idioma, { sensitivity: "base", numeric: true });
   const fechas = filtros.orden === "nombre" ? void 0 : new Map(ofertas.map((o) => [o, diaDeCursado(o, ahora)]));
+  const porNivel = filtros.orden === "nivel";
+  const inverso = filtros.orden === "tarde";
   ofertas.sort(
-    (a, b) => fechas && compararFechas(fechas.get(a), fechas.get(b)) || orden.compare(a.titulo_programa, b.titulo_programa) || orden.compare(a.identidad, b.identidad)
+    (a, b) => porNivel && compararNiveles(a, b) || fechas && compararInicio(fechas.get(a), fechas.get(b), inverso) || orden.compare(a.titulo_programa, b.titulo_programa) || orden.compare(a.identidad, b.identidad)
   );
   return { ofertas, total: vigentes.length, cuentas: cuentasDe(filas, filtros) };
 }

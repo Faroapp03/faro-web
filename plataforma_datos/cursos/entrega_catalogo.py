@@ -52,6 +52,9 @@ LINAJE = "linaje-privado.json"
 CATEGORIA_CIBERNARIUM_STEAM_PER_INFANTS = "1907"
 MAX_NATURALEZAS = 128 * 1024 * 1024
 MAX_PUBLICO = 32 * 1024 * 1024
+# El linaje privado lleva el catálogo completo y la entrada admitida, no solo la selección pública: ya pasa de los
+# 32 MiB del artefacto público. Su cota deja varias veces ese tamaño de margen, lejos de la memoria del ejecutor.
+MAX_LINAJE = 256 * 1024 * 1024
 MAX_FILA = 4 * 1024 * 1024
 ESQUEMA = Path(__file__).with_name("esquemas") / "entrega_catalogo.json"
 CONTROLES = (
@@ -466,9 +469,11 @@ def _preparacion(solicitud: SolicitudEntrega) -> tuple[ObjetoJson, ObjetoJson]:
     privado, publico = _proyectar(solicitud)
     exigir(entrada == comprobar_entradas_de_entrega(solicitud), "Entradas cambiaron durante proyección")
     linaje = {"entrada": entrada, "catalogo_privado": privado}
+    tamano_publico, tamano_linaje = len(bytes_json(publico)), len(bytes_json(linaje))
     exigir(
-        len(bytes_json(publico)) <= MAX_PUBLICO and len(bytes_json(linaje)) <= MAX_PUBLICO,
-        "Proyección sobre el límite",
+        tamano_publico <= MAX_PUBLICO and tamano_linaje <= MAX_LINAJE,
+        f"Proyección sobre el límite: público {tamano_publico} bytes de {MAX_PUBLICO}, "
+        f"linaje {tamano_linaje} bytes de {MAX_LINAJE}",
     )
     return linaje, publico
 
@@ -507,10 +512,10 @@ def validar(solicitud: SolicitudEntrega) -> ObjetoJson:
     """
     linaje, publico = _preparacion(solicitud)
     preparado = solicitud.area / "preparado"
-    for nombre, esperado in ((PUBLICO, publico), (LINAJE, linaje)):
+    for nombre, esperado, limite in ((PUBLICO, publico, MAX_PUBLICO), (LINAJE, linaje, MAX_LINAJE)):
         frontera_de_entrega(solicitud).comprobar(preparado / nombre)
         exigir(
-            _leer_bytes(preparado / nombre, MAX_PUBLICO) == bytes_json(esperado),
+            _leer_bytes(preparado / nombre, limite) == bytes_json(esperado),
             "Preparado público o linaje alterado",
         )
     informe = _informe(linaje, publico)
@@ -536,7 +541,7 @@ def exportar(solicitud: SolicitudEntrega, *, destino: Path) -> Path:
     informe = exigir_admitido(CONJUNTO, ruta=area / "validacion.json")
     publico, linaje = (
         leer_json_de_entrega(area / PUBLICO, MAX_PUBLICO),
-        leer_json_de_entrega(area / LINAJE, MAX_PUBLICO),
+        leer_json_de_entrega(area / LINAJE, MAX_LINAJE),
     )
     contrato.validar_publico(publico)
     exigir(isinstance(linaje, dict) and set(linaje) == {"entrada", "catalogo_privado"}, "Linaje incompatible")

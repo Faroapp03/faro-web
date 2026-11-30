@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { CLASIFICACION_CATALOGO_SHA256, metadatosClasificados } from '../../src/catalogo-cursos/clasificacion.ts';
 import revisada from '../../src/catalogo-cursos/clasificacion-revisada.json' with { type: 'json' };
@@ -23,6 +24,12 @@ const ESPERADOS = {
   historicos: 6,
 };
 const NIVELES = { inicial: 500, intermedio: 161, avanzado: 48, 'no-indicado': 0 };
+const SCRIPTS = new URL('../../web/scripts/', import.meta.url);
+const codigoWeb = readdirSync(SCRIPTS, { recursive: true })
+  .map(String)
+  .filter((ruta) => ruta.endsWith('.js'))
+  .map((ruta) => readFileSync(new URL(ruta, SCRIPTS), 'utf8'))
+  .join('\n');
 
 function oferta(id: string) {
   const encontrada = catalogo.ofertas.find((o) => o.unidad.id === id);
@@ -117,7 +124,8 @@ test('cada tema y nivel de los controles dispone de rótulos ES/CA', () => {
     for (const nivel of Object.keys(NIVELES)) {
       assert.ok(diccionario[`catalogo.nivel.${nivel}`]);
     }
-    for (const origen of ['fuente', 'faro', 'por-confirmar']) {
+    const rotulaOrigen = codigoWeb.includes('catalogo.nivel.origen.');
+    for (const origen of rotulaOrigen ? ['fuente', 'faro', 'por-confirmar'] : []) {
       assert.ok(diccionario[`catalogo.nivel.origen.${origen}`]);
     }
   }

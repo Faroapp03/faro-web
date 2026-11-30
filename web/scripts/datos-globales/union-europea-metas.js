@@ -11,20 +11,16 @@ import { conPuntoYComa } from './comparacion.js';
 import { cifraDelBloque, MILES_DE_PERSONAS, serieDe, valorDe } from './datos.js';
 import { grafico, haciaMeta } from './dibujo.js';
 import { conTexto } from './ficha.js';
-import { figura, marcaDeIndicador } from './seccion.js';
+import { figura } from './seccion.js';
 import { figuraDeBarras, figuraDeLinea } from './union-europea-capitulos.js';
 import {
-  apartadoNoComparables,
   CODIGO_DE_LA_UE,
   capituloUe,
   comparar,
   entero,
   entre,
-  fichaUe,
   MITAD_PCT,
   millones,
-  noComparablesUe,
-  pct,
   ue,
 } from './union-europea-piezas.js';
 
@@ -162,7 +158,7 @@ export function capacidades(datos) {
     clave: 'capacidades',
     escala: ESCALA_PORCENTAJE,
   });
-  const { figura: barras, anio } = figuraDeCapacidades(datos);
+  const { figura: barras } = figuraDeCapacidades(datos);
   const cifra = ue(datos, 'capacidades-digitales-basicas');
   if (!linea || cifra === null) {
     return [];
@@ -186,10 +182,6 @@ export function capacidades(datos) {
     entradilla: entradillaDeCapacidades(datos, valores),
     figuras: [linea.figura, ...barras],
     lectura: lecturaDeCapacidades(datos, { primera, ultima, valores }),
-    ficha: fichaUe('capacidades', ['que-mide', 'niveles', 'base', 'anios', 'fuente', 'formacion'], {
-      valores: { anio: anio ?? '' },
-      tipo: marcaDeIndicador(datos, 'capacidades-digitales-basicas'),
-    }),
   });
 }
 
@@ -398,23 +390,6 @@ function figuraDeMetas(filas, anioDeLaMeta) {
   });
 }
 
-/** La ficha de 07: las metas con su texto literal y la versión 4 del índice de las pymes. @param {DatosGlobales} datos */
-function fichaDeMetas(datos) {
-  const version4 = valorDe(datos, CODIGO_DE_LA_UE, 'pymes-intensidad-digital-basica-v4');
-  return fichaUe('metas', ['metas', 'capacidades', 'especialistas', 'empresas', 'pymes'], {
-    valores: {
-      version4: version4
-        ? traducible('datos-globales.ue.metas.ficha.pymes.version4', {
-            cifra: pct(version4.valor),
-            anio: version4.anio,
-          })
-        : traducible('datos-globales.ue.metas.ficha.pymes.version4.sin-dato'),
-      textos: datos.metas.map(({ articulo, texto }) => `${articulo}: «${texto}»`).join('; '),
-    },
-    tipo: marcaDeIndicador(datos, 'capacidades-digitales-basicas'),
-  });
-}
-
 /** 07 · Metas para 2030. @param {DatosGlobales} datos @returns {HTMLElement[]} */
 export function metas(datos) {
   const filas = datos.metas.flatMap((meta) => filaDeMeta(datos, meta) ?? []);
@@ -439,7 +414,6 @@ export function metas(datos) {
     entradilla: entradillaDeMetas(filas),
     figuras: [figuraDeLasMetas],
     lectura: lecturaDeMetas(filas, datos),
-    ficha: fichaDeMetas(datos),
   });
 }
 
@@ -504,28 +478,9 @@ function lecturaDeEspecialistas(datos, { ultima, anterior, mitad }) {
   ];
 }
 
-/**
- * La ficha de 08: los años y, si la hay, la medición anterior de las vacantes.
- * @param {DatosGlobales} datos @param {number | null} anio @param {{ anio: number, valor: number } | undefined} anterior
- */
-function fichaDeEspecialistas(datos, anio, anterior) {
-  return fichaUe('especialistas', ['que-mide', 'base', 'anios', 'fuente'], {
-    valores: {
-      anio: anio ?? '',
-      anterior: anterior
-        ? traducible('datos-globales.ue.especialistas.ficha.anios.anterior', {
-            anio: anterior.anio,
-            cifra: pct(anterior.valor),
-          })
-        : traducible('datos-globales.ue.especialistas.ficha.anios.sin-dato'),
-    },
-    tipo: marcaDeIndicador(datos, 'empresas-especialistas-tic'),
-  });
-}
-
 /** 08 · Especialistas en TIC. @param {DatosGlobales} datos @returns {HTMLElement[]} */
 export function especialistas(datos) {
-  const { figura: figuras, anio } = figuraDeEspecialistas(datos);
+  const { figura: figuras } = figuraDeEspecialistas(datos);
   const recuento = datos.recuentos.find(({ id }) => id === 'especialistas-tic');
   const cuantos = recuento ? cifraDelBloque(datos, recuento, CODIGO_DE_LA_UE) : null;
   const serie = serieDe(datos, CODIGO_DE_LA_UE, 'vacantes-tic-dificiles-entre-las-que-buscaron');
@@ -556,7 +511,6 @@ export function especialistas(datos) {
           ],
     figuras,
     lectura: lecturaDeEspecialistas(datos, { ultima, anterior, mitad }),
-    ficha: fichaDeEspecialistas(datos, anio, anterior),
   });
 }
 
@@ -646,10 +600,5 @@ export function formacion(datos) {
     entradilla: [traducible('datos-globales.ue.formacion.entradilla')],
     figuras: [linea.figura, ...empresas],
     lectura: lecturaDeFormacion(datos, { primera, ultima, valores, anio }),
-    ficha: fichaUe(
-      'formacion',
-      ['que-mide', 'anios', ...apartadoNoComparables(noComparablesUe(datos, 'formacion-adultos')), 'fuente'],
-      { valores: {}, tipo: marcaDeIndicador(datos, 'formacion-adultos') },
-    ),
   });
 }

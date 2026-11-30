@@ -262,18 +262,15 @@ function consultaDelCenso(): string {
  * - dos notas del paquete de datos que el informe de ejemplo copia tal cual (datos/empresas.json y el censo), de
  *   plataforma_datos/mercado (empresas/piezas/cifras_empresas.py y censo/lector.py);
  * - textos de Biblioteca que vienen de su catálogo (plataforma_datos/biblioteca/fuentes/lecturas/catalogo.json, por
- *   datos/lecturas.json): «revisada el 7/10/2026» y «desde el 2/8/2026»;
+ *   datos/lecturas.json): «desde el 2/8/2026»;
  * - la cita literal de la licencia de acceso abierto de la OIT en Créditos («desde el 3/5/2023»), igual que en
  *   plataforma_datos/derivados/fuentes/datos_globales/piezas/constantes_datos_globales.py.
  */
 const FECHAS_AJENAS: readonly (readonly [string, string])[] = [
   ['web/informe-ejemplo.html', calendarioDeEmpresas()],
   ['web/informe-ejemplo.html', consultaDelCenso()],
-  ['web/idiomas/es/lecturas.js', 'revisada el 7/10/2026'],
   ['web/idiomas/es/lecturas.js', 'desde el 2/8/2026'],
-  ['web/idiomas/ca/lecturas.js', 'revisada el 7/10/2026'],
   ['web/idiomas/ca/lecturas.js', 'des del 2/8/2026'],
-  ['web/biblioteca.html', 'revisada el 7/10/2026'],
   ['web/biblioteca.html', 'desde el 2/8/2026'],
   ['web/creditos.html', 'desde el 3/5/2023'],
   ['web/idiomas/es/creditos-datos-globales.js', 'desde el 3/5/2023'],

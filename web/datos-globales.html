@@ -27,6 +27,8 @@
     <link rel="stylesheet" href="estilos/datos-globales-graficos.css" />
     <link rel="stylesheet" href="estilos/globo.css" />
     <link rel="stylesheet" href="estilos/datos-globales-paginas.css" />
+    <link rel="stylesheet" href="estilos/datos-globales-informe.css" />
+    <link rel="stylesheet" href="estilos/datos-globales-cataluna.css" />
     <script type="module" src="scripts/datos-globales.js"></script>
     <!-- Los textos se escriben en cuanto se ejecuta sitio.js: sus diccionarios se piden a la vez que él. -->
     <link rel="modulepreload" href="idiomas/cargar.js" />
@@ -40,7 +42,7 @@
     <link rel="modulepreload" href="scripts/datos-globales/ficha.js" />
     <link rel="modulepreload" href="scripts/datos-globales/pintar.js" />
   </head>
-  <body>
+  <body class="dg-informe dg-cataluna">
     <a class="salto" href="#contenido" data-texto="comun.saltar">Saltar al contenido</a>
     <header class="cabecera">
       <button
@@ -137,7 +139,9 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Faro</span></a></li
+          ><a href="que-es-faro.html"
+            ><span class="menu-destino" data-texto="comun.titulo.faro">Qué es Faro</span></a
+          ></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -170,49 +174,14 @@
       >
         <a href="datos-globales.html" aria-current="page" data-texto="datos-globales.pestanas.paises">Cataluña</a>
         <a href="datos-globales-ue.html" data-texto="datos-globales.pestanas.ue">Unión Europea</a>
-        <a href="datos-globales-mundo.html" data-texto="datos-globales.pestanas.mundo">El mundo</a>
       </nav>
       <header class="dg-portada dg-portada--sola">
         <div>
-          <p class="antetitulo" data-texto="datos-globales.antetitulo">Datos globales · La IA en el trabajo</p>
-          <h1 data-texto="datos-globales.titulo-principal">Cataluña frente a Europa</h1>
+          <p class="antetitulo" data-texto="datos-globales.antetitulo">Datos globales · Cataluña</p>
+          <h1 data-texto="datos-globales.titulo-principal">El trabajo y la IA en Cataluña</h1>
           <p class="entradilla" data-texto="datos-globales.entradilla"
-            >Cuántas empresas usan inteligencia artificial y cuánta gente usa IA generativa, según las estadísticas
-            oficiales. Cataluña, comparada con España, Alemania, Francia e Italia, y con la media de la UE como
-            referencia.</p
-          >
-          <p class="dg-prudencia"
-            ><strong data-texto="datos-globales.prudencia.titulo">Son datos de territorios, no de personas.</strong>
-            <span data-texto="datos-globales.prudencia.texto"
-              >Describen poblaciones enteras y no dicen nada del empleo de quien lee. Usar la IA, o estar expuesto a
-              ella, no equivale a perder el trabajo.</span
-            ></p
-          >
-          <ul
-            class="dg-clave-colores"
-            aria-label="Cómo se distinguen los territorios en los gráficos"
-            data-texto-aria-label="datos-globales.clave-colores.nombre"
-          >
-            <li
-              ><svg class="dg-muestra" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true" focusable="false"
-                ><rect class="m-cat" x="0" y="1" width="22" height="10" /></svg
-              ><span data-texto="datos-globales.clave-colores.cataluna">Cataluña</span></li
-            >
-            <li
-              ><svg class="dg-muestra" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true" focusable="false"
-                ><line class="m-ue" x1="0" x2="22" y1="6" y2="6" /></svg
-              ><span data-texto="datos-globales.clave-colores.ue">Media de la UE-27, como referencia</span></li
-            >
-            <li
-              ><svg class="dg-muestra" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true" focusable="false"
-                ><rect class="m-gris" x="0" y="1" width="22" height="10" /></svg
-              ><span data-texto="datos-globales.clave-colores.resto">España, Alemania, Francia e Italia</span></li
-            >
-          </ul>
-          <p class="dg-clave-nota" data-texto="datos-globales.clave-colores.nota"
-            >Se puede comparar porque son encuestas europeas armonizadas: mismas preguntas, mismas edades y mismo año.
-            Pero España incluye a Cataluña, y la media de la UE incluye a España: sirven de referencia, no son
-            rivales.</p
+            >Ocho preguntas para entender cómo es el trabajo en Cataluña y cómo está entrando en él la inteligencia
+            artificial. Estadísticas oficiales, cada cifra con su fuente y su año.</p
           >
           <p class="dg-aviso" id="datos-globales-muestra" hidden data-texto="datos-globales.muestra"
             >Cifras de muestra para probar la página: no son datos reales.</p
@@ -231,13 +200,15 @@
       </nav>
       <section class="dg-resumen" id="datos-globales-resumen" aria-labelledby="t-dg-resumen" hidden>
         <div class="dg-bloque-cabeza">
-          <h2 id="t-dg-resumen" data-texto="datos-globales.resumen.titulo">Lo esencial</h2>
-          <p data-texto="datos-globales.margen"
-            >La muestra de Cataluña es más pequeña que la de un país: diferencias de uno o dos puntos pueden no ser
-            reales.</p
-          >
+          <h2 class="dg-titulo-apartado" id="t-dg-resumen" tabindex="-1">
+            <span class="dg-capitulo-numero">00</span>
+            <span data-texto="datos-globales.resumen.titulo">Lo esencial</span>
+          </h2>
         </div>
-        <ol class="dg-esencial" id="datos-globales-claves"></ol>
+        <ol class="dg-esencial dg-esencial--informe" id="datos-globales-claves"></ol>
+        <ul class="dg-esencial-ampliacion dg-esencial--informe" id="datos-globales-ampliacion"></ul>
+        <template data-resumen-cursos></template>
+        <template data-resumen-trabajo></template>
       </section>
       <div id="datos-globales-capitulos" hidden></div>
       <nav
@@ -250,176 +221,15 @@
         <ol class="dg-paginas-lista" id="datos-globales-paginas-lista"></ol>
         <p class="solo-lectores" id="datos-globales-pagina-estado" role="status"></p>
       </nav>
-      <section
-        class="dg-capitulo dg-capitulo--plegable"
-        id="datos-globales-metodo"
-        aria-labelledby="t-dg-metodo"
-        hidden
-      >
-        <details class="dg-desplegable" id="datos-globales-metodo-desplegable">
-          <summary class="dg-desplegable-resumen"
-            ><h2 id="t-dg-metodo"><span data-texto="datos-globales.metodo.titulo">Cómo comparamos</span></h2></summary
-          >
-          <div class="dg-desplegable-cuerpo dg-dos-columnas">
-            <div>
-              <ol class="dg-reglas">
-                <li
-                  ><strong data-texto="datos-globales.metodo.misma.titulo">Lo mismo con lo mismo.</strong>
-                  <span data-texto="datos-globales.metodo.misma.texto"
-                    >Misma pregunta, mismas edades, misma base y mismo año en cada comparación. Lo que no se mide igual
-                    no se compara, y se dice. Por eso no está Estados Unidos.</span
-                  ></li
-                >
-                <li
-                  ><strong data-texto="datos-globales.metodo.comparable.titulo">Solo lo comparable.</strong>
-                  <span data-texto="datos-globales.metodo.comparable.texto"
-                    >Una cifra que la fuente marca como no comparable (otra definición o una ruptura de serie) no se
-                    muestra ni entra en ningún cálculo. Por eso la serie de empresas no incluye 2021: entonces se
-                    preguntaba por menos tecnologías. Cada ficha técnica dice qué se queda fuera.</span
-                  ></li
-                >
-                <li
-                  ><strong data-texto="datos-globales.metodo.orden.titulo">De mayor a menor.</strong>
-                  <span data-texto="datos-globales.metodo.orden.texto"
-                    >En cada gráfico, los territorios van de la cifra más alta a la más baja. En las tablas, siempre en
-                    el mismo orden: Cataluña, España (con Cataluña), Alemania, Francia e Italia, y la media de la UE al
-                    final.</span
-                  ></li
-                >
-                <li
-                  ><strong data-texto="datos-globales.metodo.ue.titulo">La media de la UE, como referencia.</strong>
-                  <span data-texto="datos-globales.metodo.ue.texto"
-                    >Es la cifra de los 27 países juntos e incluye a España, Alemania, Francia e Italia. Por eso va en
-                    naranja y discontinua, nunca como un país más. Sus propios capítulos están en la página «Unión
-                    Europea».</span
-                  ></li
-                >
-                <li
-                  ><strong data-texto="datos-globales.metodo.base.titulo">Personas: cada página, su base.</strong>
-                  <span data-texto="datos-globales.metodo.base.texto"
-                    >Aquí, las cifras de personas se cuentan sobre quienes usan internet; en la página «Unión Europea»,
-                    sobre toda la población de 16 a 74 años. Cada gráfico lo dice en su subtítulo.</span
-                  ></li
-                >
-                <li
-                  ><strong data-texto="datos-globales.metodo.margen.titulo">Un punto, como mínimo.</strong>
-                  <span data-texto="datos-globales.metodo.margen.texto"
-                    >La muestra de Cataluña es más pequeña que la de un país. No decimos que un territorio va por
-                    delante si no le saca al menos un punto al siguiente.</span
-                  ></li
-                >
-                <li
-                  ><strong data-texto="datos-globales.metodo.sin-cifra.titulo">Sin dato oficial, no hay cifra.</strong>
-                  <span data-texto="datos-globales.metodo.sin-cifra.texto">Lo decimos; no lo estimamos.</span></li
-                >
-                <li
-                  ><strong data-texto="datos-globales.metodo.medido.titulo"
-                    ><span aria-hidden="true">●</span>
-                    Medido</strong
-                  >
-                  <span data-texto="datos-globales.metodo.medido.texto"
-                    >quiere decir que sale de una encuesta oficial.</span
-                  >
-                  <span id="datos-globales-todas-medidas" data-texto="datos-globales.metodo.medido.todas" hidden
-                    >Todas las cifras de este dossier son medidas, salvo las de los capítulos de opinión, marcadas «<span
-                      aria-hidden="true"
-                      >○</span
-                    >
-                    Encuesta de opinión»: dicen lo que la gente cree, no lo que pasa. La de especialistas en TIC de la
-                    UE sale de la encuesta de población activa y Eurostat la marca como estimada («e»); lo dice su
-                    ficha.</span
-                  ></li
-                >
-              </ol>
-            </div>
-            <div class="dg-no-dicen">
-              <p class="dg-diferencia-titulo" data-texto="datos-globales.metodo.no-dicen.titulo"
-                >Lo que estos datos no dicen</p
-              >
-              <p data-texto="datos-globales.metodo.no-dicen.texto"
-                >Describen territorios. No dicen nada de una persona concreta, ni de su empleo, ni de lo que le va a
-                pasar. Usar la IA, o estar expuesto a ella, no equivale a perder el trabajo.</p
-              >
-            </div>
-          </div>
-        </details>
-      </section>
-      <section
-        class="dg-capitulo dg-capitulo--plegable"
-        id="datos-globales-fuentes"
-        aria-labelledby="t-dg-fuentes"
-        hidden
-      >
-        <details class="dg-desplegable" id="datos-globales-fuentes-desplegable">
-          <summary class="dg-desplegable-resumen"
-            ><h2 id="t-dg-fuentes"><span data-texto="datos-globales.fuentes.titulo">Fuentes</span></h2></summary
-          >
-          <div class="dg-desplegable-cuerpo">
-            <ol class="dg-fuentes">
-              <li data-texto="datos-globales.fuentes.eurostat"
-                >Eurostat. <cite lang="en">Artificial intelligence by size class of enterprise</cite> (<span
-                  >isoc_eb_ai</span
-                >). Actualización:
-                <time datetime="2026-06-15">15/06/2026</time>.</li
-              >
-              <li data-texto="datos-globales.fuentes.eurostat"
-                >Eurostat.
-                <cite lang="en">Artificial intelligence by NACE Rev. 2 activity and NUTS 2 region</cite>
-                (<span>isoc_r_eb_ain2</span>). Actualización:
-                <time datetime="2026-06-15">15/06/2026</time>.</li
-              >
-              <li data-texto="datos-globales.fuentes.eurostat"
-                >Eurostat. <cite lang="en">Individuals – use of generative AI tools</cite> (<span>isoc_ai_iaiu</span>).
-                Actualización:
-                <time datetime="2026-06-05">05/06/2026</time>.</li
-              >
-              <li data-texto="datos-globales.fuentes.eurostat"
-                >Eurostat.
-                <cite lang="en">Participation rate in education and training (last 4 weeks) by NUTS 2 region</cite>
-                (<span>trng_lfse_04</span>). Actualización:
-                <time datetime="2026-09-10">10/09/2026</time>.</li
-              >
-              <li data-texto="datos-globales.fuentes.eurobarometro"
-                >Comisión Europea.
-                <cite lang="en">Special Eurobarometer 554: Artificial Intelligence and the future of work</cite>
-                (oleada 101.4, abril y mayo de 2024), volumen A. Encuesta de opinión.</li
-              >
-              <li data-texto="datos-globales.fuentes.ceo"
-                >Centre d’Estudis d’Opinió. <cite lang="ca">Enquesta longitudinal (Panel Ciutadà), 3a onada, 2025</cite>
-                (REO 1151), pregunta P26. Encuesta de opinión.</li
-              >
-              <li data-texto="datos-globales.fuentes.tic-h"
-                >Idescat, a partir de la encuesta TIC-H del INE. <cite lang="ca">Enquesta TIC a les llars 2025</cite>,
-                tablas 3.4.1 y 3.4.2 («IA generativa»). Publicación: <time datetime="2026-01-30">30/01/2026</time>.</li
-              >
-              <li data-texto="datos-globales.fuentes.clima"
-                >Idescat. <cite lang="ca">Indicadors de clima empresarial</cite>, módulo «Intel·ligència artificial»,
-                2.º trimestre de 2024.</li
-              >
-            </ol>
-            <p class="dg-lateral-nota"
-              ><span id="datos-globales-consultadas"></span>
-              <span data-texto="datos-globales.fuentes.licencias"
-                >Eurostat y la Comisión Europea (Decisión 2011/833/UE) permiten reutilizar sus datos citando la fuente;
-                el Idescat, citando «Font: Idescat»; el CEO, con la Llicència oberta d’ús d’informació – Catalunya,
-                citándolo y enlazando con la licencia.</span
-              ></p
-            >
-          </div>
-        </details>
-      </section>
     </main>
 
     <footer class="pie">
       <div class="pie-fila"
         ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
-          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
-          ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Faro verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Faro</a
+          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Privacidad</a
           ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Equipo Faro</p></div
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Faro. Todos los derechos reservados.</p></div
       >
     </footer>
   </body>

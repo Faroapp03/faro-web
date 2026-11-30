@@ -1,0 +1,18 @@
+{
+  "fuente": "Eurostat, lfst_r_lfu3rt (tasa de paro por sexo, edad, estudios terminados y región NUTS 2), de 15 a 74 años",
+  "licencia": "Aviso de copyright de Eurostat: reutilización permitida citando la fuente",
+  "aviso": "Extracto provisional para la tarjeta de la 04: no ha pasado por la validación del paquete de datos (datos/).",
+  "descargado": "2026-11-29",
+  "cataluna": {
+    "anio": 2025,
+    "basicos": 13.5,
+    "medios": 9.5,
+    "superiores": 4.9
+  },
+  "ue": {
+    "anio": 2025,
+    "basicos": 12.1,
+    "medios": 5.6,
+    "superiores": 4.0
+  }
+}

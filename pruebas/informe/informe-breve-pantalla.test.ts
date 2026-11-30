@@ -1,7 +1,7 @@
 // El informe breve en pantalla (web/estilos/informe-breve.css): la hoja no es más ancha que la ventana, la letra del
-// cuerpo no baja de 14 px en una hoja estrecha, el folio del pie no se parte en dos líneas, solo el papel es claro en
-// el tema de noche y el rótulo del anillo cabe en su hueco. Lo impreso tiene sus propias pruebas
-// (informe-breve-impreso-completo.test.ts).
+// cuerpo no baja de 14 px en una hoja estrecha (también en las del origen de los datos, que crecen con su letra), el
+// folio del pie no se parte en dos líneas, solo el papel es claro en el tema de noche y el rótulo del anillo cabe en su
+// hueco. Lo impreso tiene sus propias pruebas (informe-breve-impreso-completo.test.ts).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -61,12 +61,20 @@ function reglas(css: string): Regla[] {
 
 const REGLAS = reglas(CSS);
 
-/** @returns los valores que da a una propiedad cada regla con esa condición de @media. */
-function valores(propiedad: string, medios: string): string[] {
-  return REGLAS.filter((regla) => regla.medios === medios && regla.declaraciones.has(propiedad)).map(
-    (regla) => regla.declaraciones.get(propiedad) ?? '',
-  );
+/** @returns los valores que da a una propiedad cada regla de un selector con esa condición de @media. */
+function valores(propiedad: string, medios: string, selector: string): string[] {
+  return REGLAS.filter(
+    (regla) => regla.medios === medios && regla.selector === selector && regla.declaraciones.has(propiedad),
+  ).map((regla) => regla.declaraciones.get(propiedad) ?? '');
 }
+
+/** La hoja del origen de los datos que se ve: la del documento, no la de medida, que conserva el reparto del A4. */
+const HOJA_DEL_ORIGEN = '.informe-breve [data-origen-documento] > .origen-datos-hoja';
+/** Cada tipo de hoja que se ve en pantalla: la regla que le da la escala de letra en pantalla y las medidas del cuerpo. */
+const LETRA_EN_PANTALLA = [
+  { hoja: '.informe-breve .hoja.ib', medidas: ['--t-xs', '--t-s', '--ib-s'] },
+  { hoja: HOJA_DEL_ORIGEN, medidas: ['--t-xs', '--t-s', '--t-m'] },
+];
 
 test('el ancho de la hoja nunca supera el de su contenedor', () => {
   const anchos = REGLAS.flatMap(({ medios, declaraciones }) =>
@@ -81,17 +89,48 @@ test('el ancho de la hoja nunca supera el de su contenedor', () => {
 
 test('en pantalla la letra del cuerpo no baja de 14 px aunque la hoja sea estrecha', () => {
   const MINIMO_PX = 14;
-  for (const propiedad of ['--t-xs', '--t-s', '--ib-s']) {
-    const enPantalla = valores(propiedad, 'screen');
-    assert.equal(enPantalla.length, 1, `${propiedad} tiene una medida de pantalla`);
-    const suelo = /^max\((\d+(?:\.\d+)?)px,\s*[\d.]+cqi\)$/u.exec(enPantalla[0] ?? '');
-    assert.ok(suelo && Number(suelo[1]) >= MINIMO_PX, `${propiedad}: ${enPantalla[0]}`);
-    // Ninguna regla de un ancho concreto la vuelve a fijar por debajo del suelo.
-    const porAncho = REGLAS.filter(
-      ({ medios, declaraciones }) => /^screen and/u.test(medios) && declaraciones.has(propiedad),
-    );
-    assert.deepEqual(porAncho, [], propiedad);
+  for (const { hoja, medidas } of LETRA_EN_PANTALLA) {
+    for (const propiedad of medidas) {
+      const enPantalla = valores(propiedad, 'screen', hoja);
+      assert.equal(enPantalla.length, 1, `${hoja}: ${propiedad} tiene una medida de pantalla`);
+      const suelo = /^max\((\d+(?:\.\d+)?)px,\s*[\d.]+cqi\)$/u.exec(enPantalla[0] ?? '');
+      assert.ok(suelo && Number(suelo[1]) >= MINIMO_PX, `${hoja}: ${propiedad}: ${enPantalla[0]}`);
+    }
   }
+  // Ninguna otra regla de pantalla, de un ancho concreto o no, vuelve a fijar esas medidas: solo las declara la regla
+  // de pantalla de cada tipo de hoja, con su suelo.
+  const medidas = new Set(LETRA_EN_PANTALLA.flatMap(({ medidas: propias }) => propias));
+  const hojas = new Set(LETRA_EN_PANTALLA.map(({ hoja }) => hoja));
+  const otras = REGLAS.filter(
+    ({ medios, selector, declaraciones }) =>
+      /^screen\b/u.test(medios) &&
+      !(medios === 'screen' && hojas.has(selector)) &&
+      [...declaraciones.keys()].some((propiedad) => medidas.has(propiedad)),
+  );
+  assert.deepEqual(otras, []);
+});
+
+test('en pantalla la hoja del origen de los datos crece con su letra: el pie va en el flujo y nada la recorta', () => {
+  // A cualquier ancho el pie va tras el cuerpo, no encima: en la pantalla ancha, al fondo si sobra sitio.
+  const pie = REGLAS.filter(
+    ({ selector, declaraciones }) =>
+      selector === '.informe-breve [data-origen-documento] .origen-datos-pie' && declaraciones.has('position'),
+  );
+  assert.deepEqual(
+    pie.map(({ medios, declaraciones }) => `${medios} → ${declaraciones.get('position')}`),
+    ['screen and (min-width: 760px) → static', 'screen and (max-width: 759px) → static'],
+  );
+  // Ninguna regla de pantalla le fija el alto, le pone un mínimo ni la recorta: la proporción A4 cede ante el texto.
+  const limites = REGLAS.filter(
+    ({ medios, selector }) =>
+      (medios === '' || /^screen\b/u.test(medios)) &&
+      [HOJA_DEL_ORIGEN, '.informe-breve .origen-datos-hoja'].includes(selector),
+  ).flatMap(({ medios, selector, declaraciones }) =>
+    ['height', 'min-height', 'max-height', 'overflow', 'overflow-y']
+      .filter((propiedad) => !/^(?:auto|none|visible)$/u.test(declaraciones.get(propiedad) ?? 'auto'))
+      .map((propiedad) => `${medios || 'todas'} ${selector} → ${propiedad}: ${declaraciones.get(propiedad)}`),
+  );
+  assert.deepEqual(limites, []);
 });
 
 test('en pantalla el folio del pie no se parte en dos líneas', () => {

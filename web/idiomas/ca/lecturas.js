@@ -9,8 +9,6 @@
 export const TEXTOS_LECTURAS = {
   // ---------- Guías y Biblioteca: lo escribe herramientas/web/lecturas.ts ----------
   'biblioteca.antetitulo': 'Lectures i informes',
-  'biblioteca.aviso':
-    'Selecció de l’Equip Faro, revisada el 7/10/2026. Cap d’aquestes entitats no ha revisat Faro ni l’avala. Els resums són nostres: davant de qualsevol dubte, val el document original.',
   'biblioteca.comprobado': 'Comprovat: {fecha}',
   'biblioteca.comprobado-con-incidencia':
     'Comprovat: {fecha}. A la darrera revisió, aquest enllaç no va respondre com s’esperava. Si no s’obre, cerca el document pel seu títol al web de la font.',
@@ -33,8 +31,6 @@ export const TEXTOS_LECTURAS = {
   'biblioteca.tipos.nota': 'Notes',
   'biblioteca.titulo': 'Biblioteca · Faro',
   'biblioteca.todos': 'Tots',
-  'guias.aviso':
-    'Selecció de l’Equip Faro, revisada el 7/10/2026. Cap de les entitats citades no ha revisat Faro ni l’avala. Les guies donen informació general: no són assessorament jurídic.',
   'lecturas.abre.pagina-faro': 'Pàgina de Faro',
   'lecturas.adopcion-ia-empresas-espanolas-banco-espana.interes':
     'Dona la visió de les empreses, útil per contrastar-la amb la de les persones treballadores. Fa servir vocabulari econòmic.',

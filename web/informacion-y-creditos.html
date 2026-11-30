@@ -13,7 +13,7 @@
     <!-- En iPhone y iPad instalada: barra de estado opaca y negra, como el modo noche con el que abre Faro (el
          sistema no admite una por tema; donde lo admite, el color lo pone el theme-color de arriba). -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <title data-texto="informacion-y-creditos.titulo">Tus datos · Faro</title>
+    <title data-texto="informacion-y-creditos.titulo">Privacidad · Faro</title>
     <link rel="icon" href="imagenes/identidad/faro-editorial-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="imagenes/identidad/icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
@@ -128,7 +128,9 @@
           ></li
         >
         <li
-          ><a href="que-es-faro.html"><span class="menu-destino">Faro</span></a></li
+          ><a href="que-es-faro.html"
+            ><span class="menu-destino" data-texto="comun.titulo.faro">Qué es Faro</span></a
+          ></li
         >
         <li
           ><a href="recorrido.html"><span class="menu-destino" data-texto="comun.seccion.empezar">Empezar</span></a></li
@@ -153,13 +155,12 @@
         >
       </ul>
     </nav>
-    <main id="contenido" class="pagina">
+    <main id="contenido" class="pagina pagina--lectura">
       <header class="seccion-cabecera seccion-cabecera--sin-foto"
-        ><p class="antetitulo" data-texto="informacion-y-creditos.rotulo">Privacidad</p>
-        <h1 data-texto="informacion-y-creditos.titulo-principal">Tus datos</h1>
+        ><p class="antetitulo" data-texto="informacion-y-creditos.rotulo">Faro · Protección de datos</p>
+        <h1 data-texto="informacion-y-creditos.titulo-principal">Privacidad</h1>
         <p class="entradilla" data-texto="informacion-y-creditos.intro"
-          >Qué pasa con lo que escribes en Faro y cómo borrarlo. De dónde salen los datos y con qué licencia, en
-          <a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a>.</p
+          >Qué pasa con lo que escribes en Faro y cómo borrarlo.</p
         ></header
       >
 
@@ -175,9 +176,9 @@
             dispositivo y copias de páginas y datos públicos para usarlos sin conexión.</li
           >
           <li data-texto="informacion-y-creditos.datos.local"
-            >Faro procesa lo que escribes en este dispositivo. El filtro quita los datos personales que reconoce. Puede
-            no reconocerlos todos: no escribas tu nombre, el de tu empresa, datos de salud ni datos de otras
-            personas.</li
+            >Faro procesa lo que escribes en este dispositivo y retira los datos personales que reconoce, aunque puede
+            no reconocerlos todos. Para contar a qué te dedicas no hacen falta el DNI, el NIE o el pasaporte, el
+            teléfono o el correo, los datos bancarios ni los de salud.</li
           >
           <li data-texto="informacion-y-creditos.datos.5"
             >Faro no guarda tu informe ni lo comparte con empresas ni con servicios públicos: lo ves tú y, si quieres,
@@ -274,12 +275,9 @@
       <div class="pie-fila"
         ><nav aria-label="Información y ayuda" data-texto-aria-label="comun.pie.nombre"
           ><a href="creditos.html" data-texto="comun.pie.creditos">Créditos</a
-          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Tus datos</a
-          ><a href="accesibilidad.html" data-texto="comun.pie.accesibilidad">Accesibilidad</a
-          ><a href="verificable.html" data-texto="comun.pie.verificable">Faro verificable</a
-          ><a class="pie-doctor" href="doctor.html" data-texto="comun.pie.doctor">Comprobar Faro</a
+          ><a href="informacion-y-creditos.html#t-datos" data-texto="comun.pie.datos">Privacidad</a
           ><a class="pie-instalar" href="instalar.html" data-texto="comun.pie.instalar">Instalar Faro</a></nav
-        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Equipo Faro</p></div
+        ><p class="pie-derechos" data-texto="comun.pie.derechos">© 2026 Faro. Todos los derechos reservados.</p></div
       >
     </footer>
   </body>

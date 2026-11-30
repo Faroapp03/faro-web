@@ -23,6 +23,24 @@ const conCambio = (cambiada: Lectura) => ({
 const externa = registro.lecturas.find((lectura) => lectura.enlace?.startsWith('https://'));
 assert.ok(externa);
 
+/**
+ * La ficha entera de una lectura en el HTML generado, de su `<li>` a su cierre: la banda lleva su propia lista
+ * («Gratuito»), así que el primer `</li>` no es el de la ficha.
+ */
+function fichaDe(html: string, id: string): string {
+  const desde = html.lastIndexOf('<li', html.indexOf(`data-lectura="${id}"`));
+  const etiquetas = /<li\b|<\/li>/g;
+  etiquetas.lastIndex = desde;
+  let abiertas = 0;
+  for (let etiqueta = etiquetas.exec(html); etiqueta; etiqueta = etiquetas.exec(html)) {
+    abiertas += etiqueta[0] === '</li>' ? -1 : 1;
+    if (abiertas === 0) {
+      return html.slice(desde, etiquetas.lastIndex);
+    }
+  }
+  return assert.fail(`la ficha ${id} no se cierra`);
+}
+
 test('el registro reproduce exactamente las páginas y los diccionarios existentes', () => {
   assert.deepEqual(desactualizados(), []);
   const { diccionarios } = generar(registro);
@@ -304,8 +322,7 @@ test('el HTML sin JavaScript no enlaza un destino no seguro y conserva todas las
   };
   const html = generar(registro, [proyeccion]).paginas['biblioteca.html'];
   assert.ok(html);
-  const desde = html.indexOf(`data-lectura="${lectura.id}"`);
-  const ficha = html.slice(desde, html.indexOf('</li>', desde));
+  const ficha = fichaDe(html, lectura.id);
   assert.match(ficha, /<a aria-disabled="true" data-enlace-es=/);
   assert.match(ficha, /data-abrir-es="false"/);
   assert.match(ficha, /data-abrir-ca="true"/);
@@ -372,8 +389,7 @@ test('la proyección real de confirmado y después 404 genera la fecha, la incid
   assert.equal(objetivos[0]?.estado, 'comprobado_antes_con_evidencia_contraria');
   const html = generar(registro, objetivos).paginas['biblioteca.html'];
   assert.ok(html);
-  const desde = html.indexOf(`data-lectura="${lectura.id}"`);
-  const ficha = html.slice(desde, html.indexOf('</li>', desde));
+  const ficha = fichaDe(html, lectura.id);
   assert.match(ficha, /data-comprobado-es="2026-10-20T08:00:00Z"/);
   assert.match(ficha, /data-incidencia-es="2026-10-22T08:00:00Z"/);
   assert.match(ficha, /<a href="/);

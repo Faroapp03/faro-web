@@ -34,8 +34,13 @@ function resaltar(nodo, titulo, consulta) {
 function conocido(hecho) {
   return hecho.motivo === 'conocido' && hecho.valor !== null;
 }
-/** @param {string} clave @param {string | null} valor @param {string} [nota] */
-function dato(clave, valor, nota) {
+/** Cuántas barras del nivel van pintadas: una, dos o las tres. @type {Readonly<Record<string, number>>} */
+const BARRAS_DEL_NIVEL = Object.freeze({ inicial: 1, intermedio: 2, avanzado: 3 });
+/**
+ * Un dato de la franja; el nivel lleva además sus tres barras, con `llenas` pintadas.
+ * @param {string} clave @param {string | null} valor @param {string} [nota] @param {number} [llenas]
+ */
+function dato(clave, valor, nota, llenas = 0) {
   const bloque = document.createElement('div');
   const etiqueta = valor ?? texto(clave === 'nivel' ? 'catalogo.nivel.no-indicado' : 'catalogo.desconocido');
   const contenido = elemento('dd', valor === null ? 'cursos-no-indicado' : '', etiqueta);
@@ -43,7 +48,11 @@ function dato(clave, valor, nota) {
     const nivel = elemento('span', 'lecturas-nivel');
     const barras = elemento('span', 'lecturas-barras');
     barras.setAttribute('aria-hidden', 'true');
-    barras.append(...Array.from({ length: NUMERO_BARRAS }, () => elemento('span', 'lecturas-barra')));
+    barras.append(
+      ...Array.from({ length: NUMERO_BARRAS }, (_, i) =>
+        elemento('span', i < llenas ? 'lecturas-barra lecturas-barra--llena' : 'lecturas-barra'),
+      ),
+    );
     nivel.append(barras, document.createTextNode(etiqueta));
     contenido.replaceChildren(nivel);
   }
@@ -129,17 +138,11 @@ function fechasYDestinatarios(oferta) {
   }
   return filas;
 }
-/** @param {FichaListado['nivel']} nivel */
+/** El nivel, con sus barras y sin nota: la ficha dice el nivel, no de dónde sale. @param {FichaListado['nivel']} nivel */
 function datoNivel(nivel) {
   const etiqueta = nivel.valor ? texto(`catalogo.nivel.${nivel.valor}`) : null;
-  const motivo = nivel.motivo[idiomaActual()];
-  if (!etiqueta) {
-    return dato('nivel', null, motivo);
-  }
-  const origen = texto(`catalogo.nivel.origen.${nivel.origen}`);
-  const literal =
-    nivel.origen === 'fuente' && nivel.literal && nivel.literal !== etiqueta ? ` («${nivel.literal}»)` : '';
-  return dato('nivel', etiqueta, motivo.startsWith(origen) ? motivo : `${origen}${literal}. ${motivo}`);
+  const llenas = nivel.valor ? (BARRAS_DEL_NIVEL[nivel.valor] ?? 0) : 0;
+  return dato('nivel', etiqueta, undefined, llenas);
 }
 /** @param {FichaListado} oferta */
 function vistazo(oferta) {
@@ -189,16 +192,23 @@ function etiquetas(oferta) {
   }
   return lista;
 }
+/**
+ * La banda oscura de arriba: el tema con su icono y las etiquetas del precio y del certificado.
+ * @param {FichaListado} oferta @param {Parameters<typeof iconoTema>[0]} tema @param {string} nombres
+ */
+function banda(oferta, tema, nombres) {
+  const asunto = elemento('span', 'lecturas-ficha-banda-tipo');
+  asunto.append(iconoTema(tema), elemento('span', 'lecturas-ficha-banda-rotulo', nombres));
+  const franja = elemento('div', 'lecturas-ficha-banda');
+  franja.append(asunto, etiquetas(oferta));
+  return franja;
+}
 /** @param {FichaListado} oferta @param {string} proveedor @param {string} consulta */
 function tarjeta(oferta, proveedor, consulta) {
   const temas = oferta.temas;
   const tema = temas[0] ?? 'no-indicado';
+  const nombres = temas.map((materia) => texto(`catalogo.icono.${materia}`)).join(' · ');
   const articulo = elemento('li', 'lecturas-ficha cursos-ficha');
-  const tipo = elemento('div', 'lecturas-ficha-tipo');
-  tipo.append(
-    iconoTema(tema),
-    elemento('span', 'lecturas-ficha-rotulo', temas.map((materia) => texto(`catalogo.icono.${materia}`)).join(' · ')),
-  );
   const cuerpo = elemento('div', 'lecturas-ficha-cuerpo');
   const titulo = elemento('h3', 'lecturas-ficha-titulo');
   const enlace = document.createElement('a');
@@ -213,8 +223,8 @@ function tarjeta(oferta, proveedor, consulta) {
   if (oferta.incidencia_enlace_el !== null) {
     cuerpo.append(elemento('p', 'lecturas-aviso', texto('catalogo.aviso-enlace')));
   }
-  cuerpo.append(etiquetas(oferta), vistazo(oferta));
-  articulo.append(tipo, cuerpo);
+  cuerpo.append(vistazo(oferta));
+  articulo.append(banda(oferta, tema, nombres), cuerpo);
   return articulo;
 }
 /** @type {WeakMap<HTMLElement,{ofertas: readonly FichaListado[], consulta:string, idioma:string}>} */

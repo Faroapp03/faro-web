@@ -1,6 +1,6 @@
 // Las piezas de página de «Datos globales» (datos-globales.html y datos-globales-ue.html), comunes a sus capítulos:
-// - el capítulo: a la izquierda, su número y su tema; a la derecha, la pregunta en pequeño, el titular que la responde,
-//   la entradilla, las figuras, la lectura de tres frases, la ficha técnica plegada y «Volver a las preguntas»;
+// - el capítulo: el encabezado numerado, la pregunta, el titular que la responde,
+//   la entradilla, las figuras, la lectura de tres frases y «Volver a las preguntas»;
 // - la figura delimitada: título (qué se mide), subtítulo (unidad, población y año), el gráfico, su alternativa en
 //   texto para lectores de pantalla y el pie (fuente y nota);
 // - la tarjeta de «Lo esencial» y el índice de preguntas, cuyos enlaces llevan el foco al titular, sin animación.
@@ -21,8 +21,7 @@ import { conTexto, marcaDeNaturaleza } from './ficha.js';
  *   alternativa: Parte[], fuente: Parte, notas: Parte[] }} Figura `marca`, la de las encuestas de opinión;
  *   `alternativa`, lo que dice el gráfico en texto, para lectores de pantalla
  * @typedef {[titulo: Parte, texto: Parte]} Frase una frase de la lectura: su titular en palabras y su texto
- * @typedef {Cabecera & { entradilla: Parte[], figuras: HTMLElement[], lectura: Frase[],
- *   ficha: HTMLDetailsElement }} Capitulo
+ * @typedef {Cabecera & { entradilla: Parte[], figuras: HTMLElement[], lectura: Frase[] }} Capitulo
  */
 
 /** El id del título del índice de preguntas: a él vuelve cada capítulo. */
@@ -49,30 +48,29 @@ function volver() {
 }
 
 /**
- * Una sección de capítulo: a la izquierda, su número y su tema; a la derecha, la pregunta, el titular que la responde
- * (se puede enfocar: a él lleva el índice), el contenido y «Volver a las preguntas».
+ * Una sección con el encabezado numerado al que lleva el índice, la pregunta, su respuesta y «Volver a las preguntas».
  * @param {Cabecera} cabecera @param {Node[]} contenido @returns {HTMLElement}
  */
 export function seccion({ id, numero, tema, pregunta, titular }, contenido) {
   const seccionDelCapitulo = crear('section', { className: 'dg-capitulo', id: `dg-${id}` });
   seccionDelCapitulo.setAttribute('aria-labelledby', `dg-${id}-titulo`);
-  const rail = crear(
-    'div',
-    { className: 'dg-capitulo-rail' },
-    crear('p', { className: 'dg-capitulo-numero', textContent: numero }),
-    conTexto('p', { className: 'dg-capitulo-tema' }, tema),
+  const titulo = crear(
+    'h2',
+    { id: `dg-${id}-titulo`, className: 'dg-titulo-apartado' },
+    crear('span', { className: 'dg-capitulo-numero', textContent: numero }),
+    ' ',
+    conTexto('span', {}, tema),
   );
-  const titulo = conTexto('h2', { id: `dg-${id}-titulo` }, titular);
   titulo.setAttribute('tabindex', '-1');
   const texto = crear(
     'div',
     { className: 'dg-capitulo-texto' },
     conTexto('p', { className: 'dg-pregunta' }, pregunta),
-    titulo,
+    conTexto('p', { className: 'dg-titular' }, titular),
     ...contenido,
     volver(),
   );
-  seccionDelCapitulo.append(rail, texto);
+  seccionDelCapitulo.append(titulo, texto);
   return seccionDelCapitulo;
 }
 
@@ -91,15 +89,14 @@ function lectura(frases) {
 }
 
 /**
- * Un capítulo con datos: la entradilla, sus figuras, la lectura y la ficha técnica (solo el método).
+ * Un capítulo con datos: la entradilla, sus figuras, la lectura.
  * @param {Capitulo} capitulo @returns {HTMLElement}
  */
-export function capitulo({ entradilla, figuras, lectura: frases, ficha, ...cabecera }) {
+export function capitulo({ entradilla, figuras, lectura: frases, ...cabecera }) {
   return seccion(cabecera, [
     parrafo('dg-entradilla', entradilla),
     ...figuras,
     ...(frases.length ? [lectura(frases)] : []),
-    ficha,
   ]);
 }
 
@@ -210,24 +207,31 @@ export function interruptor({ nombre, opciones, elegida, alElegir }) {
   return grupo;
 }
 
-/**
- * Una cifra clave de «Lo esencial»: el tema y el año, la cifra con su unidad, su significado en una frase, la
- * comparación (un título y su gráfico mínimo) y el pie, con la fuente o la definición que haga falta.
- * @param {{ tema: Parte, cifra: string, unidad: Parte, significado: Parte, comparacion: Parte, grafico: HTMLElement,
- *   pie: Parte, ue: boolean }} tarjeta `ue`, si la cifra es de la UE (va en su color)
- * @returns {HTMLLIElement}
+/** Dos columnas consecutivas de la misma altura, incluso si faltan capítulos.
+ * @param {HTMLOListElement} indice @param {HTMLLIElement[]} entradas
  */
-export function tarjetaEsencial({ tema, cifra, unidad, significado, comparacion, grafico, pie, ue }) {
-  return crear(
-    'li',
-    { className: `dg-esencial-tarjeta${ue ? ' dg-esencial-tarjeta--ue' : ''}` },
-    conTexto('p', { className: 'dg-esencial-tema' }, tema),
-    crear('p', { className: 'dg-esencial-cifra' }, cifra, conTexto('small', {}, unidad)),
-    conTexto('p', { className: 'dg-esencial-significado' }, significado),
-    conTexto('p', { className: 'dg-esencial-comparacion' }, comparacion),
-    grafico,
-    conTexto('p', { className: 'dg-esencial-pie' }, pie),
+export function pintarIndice(indice, entradas) {
+  indice.replaceChildren(...entradas);
+  const filas = Math.ceil(entradas.length / 2);
+  indice.style.setProperty('--dg-filas-indice', String(Math.max(1, filas)));
+  if (entradas.length % 2 === 1) {
+    entradas.at(-1)?.classList.add('dg-indice-cierre');
+  } else {
+    entradas[filas - 1]?.classList.add('dg-indice-fin-columna');
+  }
+}
+
+/** @param {string} numero @param {string} clave @param {string} id */
+export function entradaDelIndice(numero, clave, id) {
+  const enlace = crear(
+    'a',
+    {},
+    crear('span', { className: 'dg-indice-numero', textContent: numero }),
+    conTexto('span', { className: 'dg-indice-pregunta' }, traducible(clave)),
   );
+  enlace.setAttribute('href', `#${id}`);
+  enlace.dataset.dgSalto = '';
+  return crear('li', {}, enlace);
 }
 
 /**
@@ -244,15 +248,7 @@ export function entradasDelIndice(capitulos) {
     if (!clave || !titulo) {
       return [];
     }
-    const enlace = crear(
-      'a',
-      {},
-      crear('span', { className: 'dg-indice-numero', textContent: numero }),
-      conTexto('span', { className: 'dg-indice-pregunta' }, traducible(clave)),
-    );
-    enlace.setAttribute('href', `#${titulo.id}`);
-    enlace.dataset.dgSalto = '';
-    return [crear('li', {}, enlace)];
+    return [entradaDelIndice(numero, clave, titulo.id)];
   });
 }
 
@@ -264,6 +260,9 @@ export function entradasDelIndice(capitulos) {
  */
 export function saltosConFoco(raiz, abrir = () => {}) {
   raiz.addEventListener('click', (evento) => {
+    if (evento.ctrlKey || evento.metaKey || evento.altKey || evento.shiftKey || evento.button > 0) {
+      return;
+    }
     const objetivo = evento.target;
     const enlace = objetivo instanceof Element ? objetivo.closest('a[data-dg-salto]') : null;
     const destino = enlace ? document.getElementById(enlace.getAttribute('href')?.slice(1) ?? '') : null;
@@ -271,8 +270,9 @@ export function saltosConFoco(raiz, abrir = () => {}) {
       return;
     }
     evento.preventDefault();
+    destino.closest('details')?.setAttribute('open', '');
     abrir(destino);
-    (destino.closest('section') ?? destino).scrollIntoView({ block: 'start', behavior: 'instant' });
+    (destino.closest('section, nav') ?? destino).scrollIntoView({ block: 'start', behavior: 'instant' });
     destino.focus({ preventScroll: true });
     history.replaceState(null, '', enlace.getAttribute('href'));
   });

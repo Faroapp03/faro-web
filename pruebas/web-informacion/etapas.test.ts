@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { type TestContext, test } from 'node:test';
+import { registerHooks } from 'node:module';
+import { after, type TestContext, test } from 'node:test';
 import ca from '../../web/idiomas/ca.js';
 import es from '../../web/idiomas/es.js';
 import { fijarIdioma, registrarDiccionario } from '../../web/scripts/textos.js';
@@ -15,6 +16,17 @@ const HOJA = readFileSync(new URL('../../web/estilos/etapas.css', import.meta.ur
   '',
 );
 const ETAPAS = new URL('../../web/scripts/etapas.js', import.meta.url);
+// El panel de páginas (scripts/etapas-paginas.js) carga sitio.js, que arranca la cabecera del sitio: fuera de esta prueba.
+const SITIO = new URL('../../web/scripts/sitio.js', import.meta.url);
+const hooks = registerHooks({
+  load(url, contexto, siguiente) {
+    if (url === SITIO.href) {
+      return { format: 'module', source: '', shortCircuit: true };
+    }
+    return siguiente(url, contexto);
+  },
+});
+after(() => hooks.deregister());
 /** Las secciones de cada parte aprobada de la guía, por su encabezado. */
 const GRUPOS = [
   ['ia-que-es'],
@@ -42,6 +54,10 @@ const lineaDe = (diccionario: Record<string, string>, numero: number) =>
   `${numero} de ${TOTAL} · ${diccionario[`entender-ia.etapa.${numero}`]}`;
 /** Lo más que dura una transición de la hoja, en segundos. */
 const MAXIMO_DE_TRANSICION = 0.25;
+/** Las animaciones de una sola vez de la hoja: la mano del gesto (va y viene, entra y sale) y el fundido de la parte. */
+const ANIMACIONES = ['gesto-desliza', 'gesto-entra', 'gesto-sale', 'etapa-funde'];
+/** La hoja sin la mano que enseña a deslizar ni sus animaciones: lo único que lleva sombra o se desplaza. */
+const HOJA_SIN_GESTO = HOJA.replace(/@keyframes [\w-]+ \{[\s\S]*?\n\}\n/g, '').replace(/\.etapas-gesto \{[^}]*\}/, '');
 
 /** El primer grupo de una regla buscada en la hoja; falla la prueba si la regla no está. */
 function cuerpoDe(regla: RegExpMatchArray | null): string {
@@ -65,6 +81,9 @@ const controles = ({ etapas }: Pagina, posicion: number) =>
 const anuncio = ({ contenedor }: Pagina) => contenedor.querySelector('[aria-live]');
 /** Pulsa un enlace como una persona: un clic cancelable. Devuelve false si el módulo cancela el salto del enlace. */
 const pulsarEnlace = (enlace: Pieza | undefined) => enlace?.dispatchEvent(new Event('click', { cancelable: true }));
+/** Activa un enlace con el teclado: el clic que da el navegador al pulsar Intro lleva `detail` 0. */
+const pulsarConTeclado = (enlace: Pieza | undefined) =>
+  enlace?.dispatchEvent(new CustomEvent('click', { cancelable: true, detail: 0 }));
 /** El rótulo «Recorrido · Paso N de 5» de la barra. */
 const rotulo = ({ contenedor }: Pagina) => contenedor.querySelector('[data-etapas-rotulo]')?.textContent;
 /** La posición de la etapa visible, comprobando que hay una sola y que su paso es el único actual. */
@@ -94,10 +113,10 @@ test('el HTML agrupa la guía en siete partes con barra y controles ocultos de p
     IDS,
   );
   assert.ok(pagina.porId('paso-3').contains(pagina.porId('ejemplo')));
-  // Las referencias y la sección siguiente quedan fuera de las partes: se ven debajo de cualquiera.
-  for (const fuera of [pagina.raiz.querySelector('.referencias'), pagina.raiz.querySelector('.seccion-siguiente')]) {
-    assert.ok(fuera && !pagina.contenedor.contains(fuera as Pieza));
-  }
+  // Las referencias quedan fuera de las partes: se ven debajo de cualquiera.
+  const referencias = pagina.raiz.querySelector('.referencias');
+  assert.ok(referencias && !pagina.contenedor.contains(referencias as Pieza));
+  assert.equal(pagina.raiz.querySelector('.seccion-siguiente'), null, 'la última parte ya lleva a seguir');
   assert.ok(!pagina.contenedor.contains(pagina.raiz.querySelector('h1') as Pieza));
   const ocultos = pagina.contenedor
     .querySelectorAll('*')
@@ -160,7 +179,18 @@ test('sin iniciar no se oculta nada y la hoja solo oculta en pantalla con la cla
     '.etapas-estado',
     '.etapas-rotulo',
     '.etapas-barra,\n  .etapas-controles',
+    '.etapas--paginadas [data-etapas-controles],\n.etapas-paginas--arriba',
+    '.etapas--paginadas .etapas-barra > ol',
+    '.etapas-paginas,\n  .etapas-gesto',
+    '.etapas--archivador.etapas--paginadas .etapas-paginas--arriba',
+    '.etapas.etapas--archivador.etapas--paginadas .etapas-paginas--arriba li:has(.etapas-pagina)',
+    '.etapas.etapas--archivador.etapas--paginadas .etapas-barra > ol > li:not(:has(> a[aria-current]))',
   ]);
+  // Lo que oculta la paginación cuelga de .etapas--paginadas, que pone el guion, o de piezas que crea él.
+  for (const nombre of ['entender-ia.html', 'que-es-faro.html', 'faro-por-dentro.html']) {
+    const html = readFileSync(new URL(`../../web/${nombre}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(html, /class="[^"]*(?:etapas--paginadas|etapas-paginas|etapas-gesto)/, nombre);
+  }
   assert.match(HOJA, /@media screen \{\s*\.etapas--activas > \.etapa:not\(\.etapa--actual\)/);
   assert.match(HOJA, /@media print \{\s*\.etapas-barra,\s*\.etapas-controles \{\s*display: none;/);
 });
@@ -256,11 +286,11 @@ test('un fragmento escrito a mano o un enlace cambia de etapa, lleva la vista al
 test('pulsar un paso de la barra cambia solo el contenido: cancela el salto, apunta la historia y deja la vista y el foco', async (t) => {
   const pagina = abrir(t);
   await cargar();
-  assert.equal(pulsarEnlace(pagina.enlaces[1]), false, 'el salto nativo al ancla se cancela');
+  assert.equal(pulsarConTeclado(pagina.enlaces[1]), false, 'el salto nativo al ancla se cancela');
   assert.deepEqual(pagina.apuntadas, ['#paso-2']);
   assert.equal(actual(pagina), 1);
   assert.deepEqual(Pieza.desplazadas, [], 'sin scrollIntoView');
-  assert.equal(Pieza.enfocado?.pieza, pagina.enlaces[1], 'el foco se queda en la pestaña');
+  assert.equal(Pieza.enfocado?.pieza, pagina.enlaces[1], 'con el teclado, el foco se queda en la pestaña');
   assert.equal(estado(pagina), lineaDe(es, 2));
   assert.equal(anuncio(pagina)?.getAttribute('aria-live'), 'polite');
   assert.equal(anuncio(pagina)?.textContent, lineaDe(es, 2));
@@ -269,6 +299,7 @@ test('pulsar un paso de la barra cambia solo el contenido: cancela el salto, apu
   assert.deepEqual(pagina.apuntadas, ['#paso-2', '#paso-4']);
   assert.equal(actual(pagina), CUARTA);
   assert.deepEqual(Pieza.desplazadas, []);
+  assert.equal(Pieza.enfocado?.pieza, pagina.enlaces[1], 'con el ratón, el foco no se fuerza');
 });
 
 test('pulsar el paso que ya se ve no hace nada: ni historia, ni vista, ni foco, ni anuncio', async (t) => {
@@ -357,7 +388,7 @@ test('la barra marca el paso actual y los ya vistos, también para lectores, en 
   const avisos = () => pagina.enlaces.map((enlace) => enlace.children.at(-1));
   assert.deepEqual(vistos(), [true, false, true, false, false, false, false]);
   assert.equal(estado(pagina), lineaDe(es, 2));
-  assert.equal(rotulo(pagina), 'Guía de Faro · 2 de 7');
+  assert.equal(rotulo(pagina), 'Qué es la IA · 2 de 7');
   assert.deepEqual(
     avisos().map((aviso) => (aviso?.hidden ? null : aviso?.textContent)),
     [es['comun.etapas.vista'], null, es['comun.etapas.vista'], null, null, null, null],
@@ -369,7 +400,7 @@ test('la barra marca el paso actual y los ya vistos, también para lectores, en 
   assert.equal(avisos()[0]?.textContent, ca['comun.etapas.vista']);
   assert.equal(pagina.enlaces[1]?.querySelector('.etapas-nombre')?.textContent, ca['entender-ia.etapa.2']);
   assert.equal(estado(pagina), lineaDe(ca, 2));
-  assert.equal(rotulo(pagina), 'Guia de Faro · 2 de 7');
+  assert.equal(rotulo(pagina), 'Què és la IA · 2 de 7');
   fijarIdioma('es');
 });
 
@@ -400,8 +431,13 @@ test('el título que el guion enfoca al cambiar de etapa no lleva contorno; el f
   assert.doesNotMatch(selector, /focus-visible|\ba\b|button/);
 });
 
-test('la hoja no mueve nada: sin animaciones, con transiciones únicas de 250 ms como mucho', () => {
-  assert.doesNotMatch(HOJA, /@keyframes|animation|scroll-behavior/);
+test('la hoja se mueve poco: sin bucles, sin desplazamiento suave y con transiciones de 250 ms como mucho', () => {
+  assert.doesNotMatch(HOJA, /\binfinite\b|scroll-behavior/);
+  assert.deepEqual(
+    [...HOJA.matchAll(/@keyframes ([\w-]+)/g)].map(([, nombre]) => nombre),
+    ANIMACIONES,
+    'solo la mano que enseña a deslizar y el fundido al cambiar de parte',
+  );
   const duraciones = [...HOJA.matchAll(/transition:([^;]*);/g)].flatMap(([, valor]) =>
     [...(valor ?? '').matchAll(/(\d*\.?\d+)s\b/g)].map(([, segundos]) => Number(segundos)),
   );
@@ -422,7 +458,7 @@ test('pestañas de texto: sin círculos, sin línea entre pasos y con el paso ac
   const barra = cuerpoDe(HOJA.match(/\.etapas-barra ol \{([^}]*)\}/));
   assert.match(barra, /border-radius: 10px;/);
   assert.doesNotMatch(HOJA, /\.etapas-barra[^{]*::(?:before|after)|\.etapas-numero[^{]*::(?:before|after)/);
-  assert.doesNotMatch(HOJA, /box-shadow|text-shadow|backdrop-filter|(?<![-\w])filter:|(?<![-\w])transform:/);
+  assert.doesNotMatch(HOJA_SIN_GESTO, /box-shadow|text-shadow|backdrop-filter|(?<![-\w])filter:|(?<![-\w])transform:/);
   // Un solo selector para el paso de un recorrido (aria-current="step") y el apartado de unos segmentos ("true").
   const actual = cuerpoDe(HOJA.match(/\.etapas \.etapas-barra a\[aria-current\] \{([^}]*)\}/));
   assert.match(actual, /color: var\(--color-panel\);/);
@@ -452,6 +488,7 @@ test('con colores forzados el paso actual usa los colores de selección del sist
 test('prefers-reduced-motion anula las transiciones de la hoja en toda la página', () => {
   const base = readFileSync(new URL('../../web/estilos/base-adaptaciones.css', import.meta.url), 'utf8');
   assert.match(base, /@media \(prefers-reduced-motion: reduce\) \{[^@]*transition: none !important;/);
+  assert.match(base, /@media \(prefers-reduced-motion: reduce\) \{[^@]*animation: none !important;/);
 });
 
 /** Las direcciones antiguas de la página y la parte que abren hoy (su posición). */

@@ -1,5 +1,6 @@
-// La guía «Qué es la IA»: el desafío (scripts/desafio-ia.js), el glosario por temas (scripts/glosario.js) y sus textos
-// en castellano y catalán. Se prueban con la página real convertida al doble de etapas-doble.ts; sitio.js no se carga.
+// La guía «Qué es la IA»: el desafío (scripts/desafio-ia.js y su pantalla final, scripts/desafio-resultado.js), el
+// glosario (scripts/glosario.js) y sus textos en castellano y catalán. Se prueban con la página real convertida al doble
+// de etapas-doble.ts; sitio.js no se carga.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -13,7 +14,9 @@ import { abrirEtapas, Pieza } from './etapas-doble.ts';
 const WEB = new URL('../../web/', import.meta.url);
 const PAGINA = readFileSync(new URL('entender-ia.html', WEB), 'utf8');
 const DESAFIO = new URL('scripts/desafio-ia.js', WEB);
+const RESULTADO = new URL('scripts/desafio-resultado.js', WEB);
 const GLOSARIO = new URL('scripts/glosario.js', WEB);
+const ETAPAS = new URL('scripts/etapas.js', WEB);
 const SITIO = new URL('scripts/sitio.js', WEB);
 const hooks = registerHooks({
   load(url, contexto, siguiente) {
@@ -79,18 +82,40 @@ const FALLOS_UNA_POR_PARTE = '·x······x··x';
 const FALLOS_DE_DOS_PARTES = 'xxxx········';
 const FALLOS_DOS = 'x···x·······';
 const FALLO_UNO = '··x·········';
+const FALLOS_SIETE = 'xxxxxxx·····';
 /** Si la pregunta de esa posición se falla en la partida. */
 const seFalla = (partida: string, posicion: number) => partida[posicion] === 'x';
+/** Las posiciones de las preguntas que la partida falla. */
+const falladas = (partida: string) => [...partida].flatMap((marca, posicion) => (marca === 'x' ? [posicion] : []));
 
 let instancia = 0;
 /** Lo que el desafío ha tocado de almacenamiento o cookies: debe quedar vacío. */
 let accesos: string[] = [];
+/** Los fotogramas pedidos con requestAnimationFrame: se pintan cuando la prueba lo dice. */
+let fotogramas: ((ahora: number) => void)[] = [];
+/** Un instante en que las animaciones del resultado ya han terminado, contado desde ahora. */
+const ACABADAS_MS = 5000;
 
-/** La página en el doble, con almacenamiento y cookies vigilados, y el desafío cargado. */
-async function abrirDesafio(t: TestContext, html = PAGINA) {
-  fijarIdioma('es');
-  const pagina = abrirEtapas(t, html);
-  accesos = [];
+/** Pinta los fotogramas pendientes, y los que estos pidan, cuando las animaciones ya han terminado. */
+function pintarFotogramas() {
+  while (fotogramas.length > 0) {
+    const pendientes = fotogramas;
+    fotogramas = [];
+    for (const fotograma of pendientes) {
+      fotograma(performance.now() + ACABADAS_MS);
+    }
+  }
+}
+
+/** Un botón del doble que también se pulsa con click(), como lo pulsa el desafío al elegir con el teclado. */
+class Boton extends Pieza {
+  click() {
+    this.dispatchEvent(new Event('click', { cancelable: true }));
+  }
+}
+
+/** Almacenamiento y cookies que apuntan en `accesos` cualquier uso. */
+function vigilarAlmacenes(t: TestContext) {
   const vigilado = (nombre: string) =>
     new Proxy(
       {},
@@ -101,8 +126,7 @@ async function abrirDesafio(t: TestContext, html = PAGINA) {
         },
       },
     );
-  const documento = globalThis.document;
-  Object.defineProperty(documento, 'cookie', {
+  Object.defineProperty(globalThis.document, 'cookie', {
     configurable: true,
     get: () => {
       accesos.push('cookie');
@@ -115,6 +139,41 @@ async function abrirDesafio(t: TestContext, html = PAGINA) {
     sessionStorage: vigilado('sessionStorage'),
     indexedDB: vigilado('indexedDB'),
   });
+}
+
+/**
+ * Lo que el desafío pide al doble además de la página: botones que se pulsan también con click(), piezas con style
+ * (las del confeti llevan ahí sus variables), SVG para el anillo, fotogramas y lo que el sistema responde a
+ * prefers-reduced-motion.
+ */
+function prepararDibujo(t: TestContext, ventana: EventTarget, menosMovimiento: boolean) {
+  const estilo = () => {
+    const variables = new Map<string, string>();
+    return { variables, setProperty: (nombre: string, valor: string) => variables.set(nombre, valor) };
+  };
+  Object.assign(globalThis.document, {
+    createElement: (etiqueta: string) =>
+      Object.assign(etiqueta === 'button' ? new Boton(etiqueta) : new Pieza(etiqueta), { style: estilo() }),
+    createElementNS: (_espacio: string, etiqueta: string) => new Pieza(etiqueta),
+  });
+  Object.assign(ventana, { matchMedia: () => ({ matches: menosMovimiento }) });
+  navegador(t, {
+    HTMLButtonElement: Boton,
+    requestAnimationFrame: (fotograma: (ahora: number) => void) => fotogramas.push(fotograma),
+  });
+}
+
+/**
+ * La página en el doble, con almacenamiento y cookies vigilados, y el desafío cargado. `menosMovimiento` es lo que
+ * responde el sistema a prefers-reduced-motion.
+ */
+async function abrirDesafio(t: TestContext, { menosMovimiento = false } = {}) {
+  fijarIdioma('es');
+  const pagina = abrirEtapas(t, PAGINA);
+  accesos = [];
+  fotogramas = [];
+  vigilarAlmacenes(t);
+  prepararDibujo(t, pagina.ventana, menosMovimiento);
   await import(`${DESAFIO.href}?guia=${++instancia}`);
   const juego = pagina.raiz.querySelector('[data-desafio-juego]') as Pieza;
   const lista = pagina.raiz.querySelector('[data-desafio-lista]') as Pieza;
@@ -140,6 +199,47 @@ function jugar(desafio: Desafio, partida = '') {
     pulsar(desafio.boton(seFalla(partida, posicion) ? otraLetra(correcta) : correcta));
     pulsar(desafio.siguiente());
   }
+}
+
+type Enlace = Pieza & { href?: string };
+/** El nombre de una parte de la guía por su id, como se lee: el de su pestaña. */
+const nombreDe = (id: string) => es[`entender-ia.etapa.${PARTES.indexOf(id) + 1}`];
+
+/**
+ * Las filas de «Por partes de la guía», cada una en una línea: su enlace y su nombre, un punto por pregunta (✓ acertada,
+ * ✗ fallada; adorno, oculto a los lectores), cuántas se acertaron y «Repasar» con su enlace o ✓ si no hubo fallos.
+ */
+function filasPorParte(desafio: Desafio): string[] {
+  return desafio.de('.desafio-partes').children.map((fila) => {
+    const nombre = fila.querySelector('.desafio-parte-nombre') as Enlace;
+    const puntos = fila.querySelector('.desafio-puntos') as Pieza;
+    assert.equal(puntos.getAttribute('aria-hidden'), 'true');
+    const marcas = puntos.children.map((punto) => (punto.classList.contains('es-acierto') ? '✓' : '✗')).join('');
+    const cuenta = fila.querySelector('.desafio-parte-cuenta')?.textContent;
+    const repasar = fila.querySelector('.desafio-repasar') as Enlace | null;
+    const final = repasar
+      ? `${repasar.textContent} ${repasar.href}`
+      : fila.querySelector('.desafio-parte-bien')?.textContent;
+    return `${nombre.href} ${nombre.textContent} · ${marcas} · ${cuenta} · ${final}`;
+  });
+}
+
+/** Cada pregunta fallada de la revisión: el enunciado, la respuesta elegida, la correcta y su porqué. */
+function revisadas(desafio: Desafio): string[][] {
+  const lista = desafio.de('.desafio-revision ol');
+  return lista.children.map((fila) => fila.children.map((linea) => linea.textContent));
+}
+
+/** Lo que la revisión dice de una pregunta fallada eligiendo otraLetra(correcta). */
+function revisionDe(posicion: number): string[] {
+  const numero = posicion + 1;
+  const correcta = CORRECTAS[posicion] ?? '';
+  return [
+    es[`entender-ia.desafio.${numero}.pregunta`] ?? '',
+    `${es['entender-ia.desafio.marca.tuya']}: ${es[`entender-ia.desafio.${numero}.${otraLetra(correcta)}`]}`,
+    `${es['entender-ia.desafio.marca.correcta']}: ${es[`entender-ia.desafio.${numero}.${correcta}`]}`,
+    es[`entender-ia.desafio.${numero}.${correcta}.porque`] ?? '',
+  ];
 }
 
 test('el HTML trae doce situaciones con tres opciones, una sola correcta, su porqué y la parte que repasar', () => {
@@ -188,13 +288,69 @@ test('con JavaScript, el desafío sustituye a la lista: un fieldset con botones,
   assert.equal(juego.hidden, false);
   assert.equal(de('.desafio-progreso').textContent, 'Pregunta 1 de 12');
   assert.equal(de('fieldset legend h3').textContent, es['entender-ia.desafio.1.pregunta']);
+  // Las opciones salen barajadas: la letra que se ve es la de su posición; cada botón, el texto de su opción.
   assert.deepEqual(
-    botones().map((boton) => [boton.tagName, (boton as unknown as { type: string }).type, boton.textContent]),
-    ['a', 'b', 'c'].map((letra) => ['BUTTON', 'button', es[`entender-ia.desafio.1.${letra}`]]),
+    botones().map((boton) => boton.dataset.letra),
+    LETRAS,
+  );
+  const porOpcion = (una: Pieza, otra: Pieza) => (una.dataset.opcion ?? '').localeCompare(otra.dataset.opcion ?? '');
+  assert.deepEqual(
+    [...botones()]
+      .sort(porOpcion)
+      .map((boton) => [
+        boton.tagName,
+        (boton as unknown as { type: string }).type,
+        boton.dataset.opcion,
+        boton.textContent,
+      ]),
+    LETRAS.map((letra) => ['BUTTON', 'button', letra, es[`entender-ia.desafio.1.${letra}`]]),
   );
   assert.equal(de('.desafio-explicacion').getAttribute('aria-live'), 'polite');
   assert.equal(de('.desafio-explicacion').children.length, 0);
   assert.equal(siguiente().hidden, true);
+});
+
+test('las opciones salen barajadas; A, B y C (o 1, 2 y 3) eligen por posición y el foco pasa a «Siguiente»', async (t) => {
+  // Con este azar, el barajado (Fisher-Yates) deja las opciones de cada pregunta como «b», «c» y «a».
+  t.mock.method(Math, 'random', () => 0);
+  const desafio = await abrirDesafio(t);
+  assert.deepEqual(
+    desafio.botones().map((boton) => boton.dataset.opcion),
+    ['b', 'c', 'a'],
+  );
+  assert.deepEqual(
+    desafio.botones().map((boton) => boton.dataset.letra),
+    LETRAS,
+  );
+  const tecla = (key: string, modificadores = {}) => {
+    const evento = Object.assign(new Event('keydown', { cancelable: true }), { key, ...modificadores });
+    desafio.juego.dispatchEvent(evento);
+    return evento.defaultPrevented;
+  };
+  // Con Ctrl, Alt o Cmd la tecla sigue siendo del navegador.
+  assert.equal(tecla('a', { ctrlKey: true }), false);
+  assert.equal(
+    desafio.botones().some((boton) => boton.hasAttribute('aria-disabled')),
+    false,
+  );
+  // «C» es la tercera posición: la opción «a», la correcta de la pregunta 1.
+  assert.equal(tecla('C'), true);
+  assert.ok(desafio.boton('a').classList.contains('es-correcta'));
+  assert.ok(
+    desafio
+      .boton('a')
+      .querySelectorAll('.solo-lectores')
+      .some((pieza) => pieza.textContent === 'Tu respuesta'),
+  );
+  assert.equal(Pieza.enfocado?.pieza, desafio.siguiente(), 'al responder, el foco va a «Siguiente»');
+  assert.deepEqual(Pieza.enfocado?.opciones, { preventScroll: true });
+  // Respondida, las teclas ya no eligen.
+  assert.equal(tecla('1'), false);
+  pulsar(desafio.siguiente());
+  // «2» es la segunda posición: la opción «c», que no es la correcta de la pregunta 2.
+  assert.equal(tecla('2'), true);
+  assert.ok(desafio.boton('c').classList.contains('es-incorrecta'));
+  assert.ok(desafio.boton('b').classList.contains('es-correcta'));
 });
 
 test('al acertar, la opción se pinta en verde con ✓, se explica por qué y las opciones quedan bloqueadas', async (t) => {
@@ -262,7 +418,10 @@ test('«Siguiente pregunta» solo avanza tras responder, lleva el foco al enunci
   assert.equal(siguiente().hidden, true);
 });
 
-test('al final: «N de 12», qué releer con su enlace y cuántas preguntas; el foco va al resultado', async (t) => {
+/** El resultado como lo leen los lectores de pantalla: «N de 12». El anillo y su cifra son adorno, ocultos a ellos. */
+const cifraLeida = (desafio: Desafio) => desafio.de('.desafio-resultado-texto .solo-lectores').textContent;
+
+test('al final: «N de 12», cada parte con sus aciertos y qué releer con su enlace; el foco va al resultado', async (t) => {
   const desafio = await abrirDesafio(t);
   for (const [posicion, correcta] of CORRECTAS.entries()) {
     pulsar(desafio.boton(seFalla(FALLOS_UNA_POR_PARTE, posicion) ? otraLetra(correcta) : correcta));
@@ -274,38 +433,74 @@ test('al final: «N de 12», qué releer con su enlace y cuántas preguntas; el 
   const resultado = desafio.de('.desafio-resultado');
   assert.equal(resultado.hidden, false);
   assert.equal(desafio.de('.desafio-pregunta').hidden, true);
-  assert.equal(desafio.de('.desafio-cifra').textContent, '9 de 12');
+  assert.equal(desafio.de('.desafio-resultado-titulo').textContent, es['entender-ia.desafio.resultado.titulo']);
+  assert.equal(cifraLeida(desafio), '9 de 12');
+  assert.equal(desafio.de('.desafio-anillo').getAttribute('aria-hidden'), 'true');
+  assert.equal(desafio.de('.desafio-titular').textContent, es['entender-ia.desafio.titular.alto']);
   assert.equal(desafio.de('.desafio-valoracion').textContent, es['entender-ia.desafio.bien']);
-  const filas = desafio.de('.desafio-repaso').children;
   assert.deepEqual(
-    filas.map((fila) => {
-      const enlace = fila.querySelector('a') as Pieza & { href?: string };
-      return [enlace.href, fila.textContent];
-    }),
+    desafio.de('.desafio-cifras').children.map((cifra) => cifra.children.map((pieza) => pieza.textContent)),
     [
-      ['#paso-1', `${es['entender-ia.etapa.1']} (1 pregunta)`],
-      ['#paso-4', `${es['entender-ia.etapa.4']} (1 pregunta)`],
-      ['#glosario', `${es['entender-ia.etapa.6']} (1 pregunta)`],
+      ['9', 'Aciertos'],
+      ['3', 'Fallos'],
+      // Entre la cifra y «%», un espacio que no se parte.
+      ['75 %', 'Porcentaje'],
     ],
   );
+  assert.deepEqual(filasPorParte(desafio), [
+    `#paso-1 ${nombreDe('paso-1')} · ✓✗✓ · 2 de 3 · Repasar #paso-1`,
+    `#paso-2 ${nombreDe('paso-2')} · ✓✓ · 2 de 2 · ✓`,
+    `#paso-3 ${nombreDe('paso-3')} · ✓✓ · 2 de 2 · ✓`,
+    `#paso-4 ${nombreDe('paso-4')} · ✓✗✓ · 2 de 3 · Repasar #paso-4`,
+    `#paso-5 ${nombreDe('paso-5')} · ✓ · 1 de 1 · ✓`,
+    `#glosario ${nombreDe('glosario')} · ✗ · 0 de 1 · Repasar #glosario`,
+  ]);
+  const revision = desafio.de('.desafio-revision');
+  assert.equal(revision.hidden, false);
+  assert.equal(revision.querySelector('summary')?.textContent, `${es['entender-ia.desafio.revision']} (3 preguntas)`);
+  assert.deepEqual(revisadas(desafio), falladas(FALLOS_UNA_POR_PARTE).map(revisionDe));
   assert.equal(Pieza.enfocado?.pieza, resultado);
+  // Con movimiento, el anillo se llena y su cifra cuenta hasta los aciertos; sin pleno no hay confeti.
+  pintarFotogramas();
+  assert.equal(desafio.de('.desafio-anillo-numero').textContent, '9');
+  assert.equal(desafio.de('.desafio-anillo-parte').getAttribute('stroke-dasharray'), '75 25');
+  assert.equal(desafio.de('.desafio-confeti').children.length, 0);
 });
 
-test('el recuento agrupa las preguntas de una misma parte y cambia la valoración', async (t) => {
+test('el recuento agrupa las preguntas de una misma parte y cambia el titular y la valoración', async (t) => {
   const desafio = await abrirDesafio(t);
   jugar(desafio, FALLOS_DE_DOS_PARTES);
-  assert.equal(desafio.de('.desafio-cifra').textContent, '8 de 12');
+  assert.equal(cifraLeida(desafio), '8 de 12');
+  assert.equal(desafio.de('.desafio-titular').textContent, es['entender-ia.desafio.titular.medio']);
   assert.equal(desafio.de('.desafio-valoracion').textContent, es['entender-ia.desafio.repasar']);
-  assert.deepEqual(
-    desafio.de('.desafio-repaso').children.map((fila) => fila.textContent),
-    [`${es['entender-ia.etapa.1']} (3 preguntas)`, `${es['entender-ia.etapa.2']} (1 pregunta)`],
+  assert.deepEqual(filasPorParte(desafio), [
+    `#paso-1 ${nombreDe('paso-1')} · ✗✗✗ · 0 de 3 · Repasar #paso-1`,
+    `#paso-2 ${nombreDe('paso-2')} · ✗✓ · 1 de 2 · Repasar #paso-2`,
+    `#paso-3 ${nombreDe('paso-3')} · ✓✓ · 2 de 2 · ✓`,
+    `#paso-4 ${nombreDe('paso-4')} · ✓✓✓ · 3 de 3 · ✓`,
+    `#paso-5 ${nombreDe('paso-5')} · ✓ · 1 de 1 · ✓`,
+    `#glosario ${nombreDe('glosario')} · ✓ · 1 de 1 · ✓`,
+  ]);
+  assert.equal(
+    desafio.de('.desafio-revision summary').textContent,
+    `${es['entender-ia.desafio.revision']} (4 preguntas)`,
   );
+  // Por debajo de la mitad, otro titular y la misma invitación a releer.
+  pulsar(desafio.repetir());
+  jugar(desafio, FALLOS_SIETE);
+  assert.equal(cifraLeida(desafio), '5 de 12');
+  assert.equal(desafio.de('.desafio-titular').textContent, es['entender-ia.desafio.titular.bajo']);
+  assert.equal(desafio.de('.desafio-valoracion').textContent, es['entender-ia.desafio.repasar']);
 });
 
 test('«Volver a empezar» reinicia: pregunta 1, sin aciertos ni fallos; y con todas bien no hay nada que releer', async (t) => {
-  const desafio = await abrirDesafio(t);
+  const desafio = await abrirDesafio(t, { menosMovimiento: true });
   jugar(desafio, FALLOS_DOS);
-  assert.equal(desafio.de('.desafio-cifra').textContent, '10 de 12');
+  assert.equal(cifraLeida(desafio), '10 de 12');
+  assert.equal(
+    desafio.de('.desafio-revision summary').textContent,
+    `${es['entender-ia.desafio.revision']} (2 preguntas)`,
+  );
   pulsar(desafio.repetir());
   assert.equal(desafio.de('.desafio-resultado').hidden, true);
   assert.equal(desafio.de('.desafio-pregunta').hidden, false);
@@ -313,10 +508,30 @@ test('«Volver a empezar» reinicia: pregunta 1, sin aciertos ni fallos; y con t
   assert.ok(desafio.botones().every((boton) => !boton.hasAttribute('aria-disabled')));
   assert.equal(Pieza.enfocado?.pieza, desafio.de('fieldset legend h3'));
   jugar(desafio);
-  assert.equal(desafio.de('.desafio-cifra').textContent, '12 de 12');
+  assert.equal(cifraLeida(desafio), '12 de 12');
+  assert.ok(desafio.de('.desafio-resultado').classList.contains('es-pleno'));
+  assert.equal(desafio.de('.desafio-titular').textContent, es['entender-ia.desafio.titular.pleno']);
   assert.equal(desafio.de('.desafio-valoracion').textContent, es['entender-ia.desafio.todas']);
-  assert.equal(desafio.de('.desafio-repaso').children.length, 0);
-  assert.equal(desafio.de('.desafio-repaso').hidden, true);
+  assert.equal(desafio.de('.desafio-repasar'), null);
+  assert.ok(filasPorParte(desafio).every((fila) => fila.endsWith(' · ✓')));
+  assert.equal(desafio.de('.desafio-revision').hidden, true);
+  assert.deepEqual(revisadas(desafio), []);
+  // Si el sistema pide menos movimiento, la cifra sale ya contada y el pleno no lanza confeti.
+  pintarFotogramas();
+  assert.equal(desafio.de('.desafio-anillo-numero').textContent, '12');
+  assert.equal(desafio.de('.desafio-anillo-parte').getAttribute('stroke-dasharray'), '100 0');
+  assert.equal(desafio.de('.desafio-confeti').children.length, 0);
+});
+
+test('con un pleno y movimiento, la cifra cuenta hasta 12 y sale el confeti', async (t) => {
+  const desafio = await abrirDesafio(t);
+  jugar(desafio);
+  assert.equal(desafio.de('.desafio-confeti').children.length, 0, 'antes del primer fotograma, nada');
+  pintarFotogramas();
+  assert.equal(desafio.de('.desafio-anillo-numero').textContent, '12');
+  assert.ok(desafio.de('.desafio-confeti').children.length > 0);
+  // Es adorno: va dentro del anillo, oculto a los lectores de pantalla.
+  assert.equal(desafio.de('.desafio-confeti').closest('.desafio-anillo')?.getAttribute('aria-hidden'), 'true');
 });
 
 test('no guarda nada: ni localStorage, ni sessionStorage, ni IndexedDB, ni cookies, ni red', async (t) => {
@@ -324,12 +539,16 @@ test('no guarda nada: ni localStorage, ni sessionStorage, ni IndexedDB, ni cooki
   jugar(desafio, FALLO_UNO);
   pulsar(desafio.repetir());
   jugar(desafio);
+  pintarFotogramas();
   assert.deepEqual(accesos, []);
-  const codigo = readFileSync(DESAFIO, 'utf8').replace(/^\s*\/\/.*$/gm, '');
-  assert.doesNotMatch(
-    codigo,
-    /localStorage|sessionStorage|indexedDB|cookie|fetch\(|XMLHttpRequest|sendBeacon|setTimeout|setInterval/,
-  );
+  for (const guion of [DESAFIO, RESULTADO]) {
+    const codigo = readFileSync(guion, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(
+      codigo,
+      /localStorage|sessionStorage|indexedDB|cookie|fetch\(|XMLHttpRequest|sendBeacon|setTimeout|setInterval/,
+      guion.pathname,
+    );
+  }
 });
 
 test('el desafío ya pintado cambia de idioma con la página', async (t) => {
@@ -354,6 +573,13 @@ test('una situación sin respuesta correcta no cumple el contrato: falla y la li
   await assert.rejects(import(`${DESAFIO.href}?guia=${++instancia}`), PaginaIncompleta);
   assert.equal((pagina.raiz.querySelector('[data-desafio-lista]') as Pieza).hidden, false);
   assert.equal((pagina.raiz.querySelector('[data-desafio-juego]') as Pieza).hidden, true);
+});
+
+test('etapas.js en la guía: un data-etapas-inicial que no es de ninguna etapa no cumple el contrato y deja la página entera', async (t) => {
+  const { contenedor } = abrirEtapas(t, PAGINA);
+  contenedor.dataset.etapasInicial = 'ninguna';
+  await assert.rejects(import(`${ETAPAS.href}?inicial=${++instancia}`), { name: 'PaginaIncompleta' });
+  assert.equal(contenedor.classList.contains('etapas--activas'), false);
 });
 
 // ---------- Glosario ----------
@@ -388,10 +614,16 @@ test('el glosario es una pestaña con una sola lista de 28 términos de la jerga
     assert.match(claves[1] ?? '', /\.ejemplo$/, entrada.id);
     assert.ok(es[claves[1] ?? '']?.startsWith('Ejemplo: '), entrada.id);
     assert.ok(ca[claves[1] ?? '']?.startsWith('Exemple: '), entrada.id);
-    const explicado = entrada.querySelector('.glosario-explicado a');
-    if (explicado) {
-      assert.match(explicado.getAttribute('href') ?? '', /^#paso-[1-5]$/, entrada.id);
-    }
+    // Sin «Lo explicamos en» ni otros enlaces: la entrada es la que se copia en la ficha de un término.
+    assert.equal(entrada.querySelectorAll('a').length, 0, entrada.id);
+  }
+  // Cada término subrayado en el texto de la guía lleva a una entrada que existe: la de su ficha.
+  const enlazados = (raiz.querySelectorAll('a') as Pieza[])
+    .map((enlace) => enlace.getAttribute('href') ?? '')
+    .filter((destino) => destino.startsWith('#termino-'));
+  assert.ok(enlazados.length > 0);
+  for (const destino of enlazados) {
+    assert.ok(entradas.includes(destino.slice(1)), destino);
   }
   // El inglés, marcado con su idioma, como se oye.
   const ingles = glosario.querySelectorAll('dt [lang="en"], dt[lang="en"]').map((pieza) => pieza.textContent);
@@ -433,7 +665,12 @@ test('en castellano el HTML ya está en orden alfabético; en catalán se reorde
 /** Las claves que la página o sus guiones usan, sin las de los valores de los marcadores. */
 function clavesUsadas(): Set<string> {
   const usadas = new Set([...PAGINA.matchAll(/data-texto(?:-[\w-]+)?="([^"]+)"/g)].map(([, clave]) => clave ?? ''));
-  for (const archivo of ['scripts/desafio-ia.js', 'scripts/ejemplo-ia.js', 'scripts/etapas.js']) {
+  for (const archivo of [
+    'scripts/desafio-ia.js',
+    'scripts/desafio-resultado.js',
+    'scripts/ejemplo-ia.js',
+    'scripts/etapas.js',
+  ]) {
     for (const [, clave] of readFileSync(new URL(archivo, WEB), 'utf8').matchAll(/'(entender-ia\.[\w.-]+)'/g)) {
       usadas.add(clave ?? '');
     }

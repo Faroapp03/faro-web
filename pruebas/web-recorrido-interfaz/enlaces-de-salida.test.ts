@@ -72,7 +72,7 @@ async function preparar(t: TestContext) {
     marca: enlace('inicio.html'),
     menu: enlace('entender-ia.html'),
     empezar: enlace('recorrido.html'),
-    resultados: enlace('que-es-faro.html#resultados'),
+    resultados: enlace('faro-por-dentro.html#resultados'),
     descrito: enlace('creditos.html'),
     externo: enlace('https://www.ilo.org/'),
     telefono: enlace('tel:024'),
@@ -109,7 +109,7 @@ test('la cabecera del recorrido es la común: menú con su botón, marca y sin �
   assert.ok(destinosDelMenu(recorrido).length > 0);
   assert.doesNotMatch(recorrido, /FARO APP<|aviso-prototipo/);
   assert.match(recorrido, new RegExp(`<p id="${AVISO}" hidden inert data-texto="recorrido\\.abre-en-otra-pestana"`));
-  assert.match(recorrido, /href="que-es-faro\.html#resultados" data-texto="que-es-faro\.enlace\.informe"/);
+  assert.match(recorrido, /href="faro-por-dentro\.html#resultados" data-texto="que-es-faro\.enlace\.informe"/);
   for (const idioma of ['es', 'ca']) {
     const textos = leer(`idiomas/${idioma}/recorrido.js`);
     assert.doesNotMatch(textos, /'recorrido\.aviso\.(?:texto|titulo)'/, idioma);
@@ -223,14 +223,17 @@ test('la guía no lleva bloque de pie, y el diálogo «1 / 4» ofrece cada uno d
   const dialogo =
     /<nav class="rc-dialogo-enlaces"[\s\S]*?<\/nav\s*>/.exec(recorrido)?.[0] ?? assert.fail('sin diálogo');
   for (const destino of [
-    'que-es-faro.html#como-funciona',
-    'que-es-faro.html#resultados',
+    'faro-por-dentro.html#como-funciona',
+    'faro-por-dentro.html#resultados',
     'doctor.html',
     'creditos.html',
     'informacion-y-creditos.html#t-datos',
     'accesibilidad.html',
   ]) {
     assert.ok(dialogo.includes(`href="${destino}"`), destino);
+    // Un enlace a un apartado lleva a uno que existe en su página.
+    const [pagina = '', ancla] = destino.split('#');
+    assert.ok(ancla === undefined || leer(pagina).includes(`id="${ancla}"`), `${destino}: el apartado existe`);
   }
 });
 

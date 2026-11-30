@@ -21,7 +21,6 @@ import {
 import { distanciaEscrita, numeroEscrito, resta, veces, vecesEscritas } from './cifras.js';
 import {
   anioDeLaComparacion,
-  apartadosDeMetodo,
   CON_LA_UE,
   cifraDelAnio,
   detalleDe,
@@ -33,8 +32,8 @@ import {
   papelDe,
 } from './comparacion.js';
 import { grafico, pesas } from './dibujo.js';
-import { fichaTecnica } from './ficha.js';
-import { capitulo, figura, interruptor, marcaDeIndicador } from './seccion.js';
+import { desgloseRegional } from './region.js';
+import { capitulo, figura, interruptor } from './seccion.js';
 
 /**
  * El último año en que Francia publicó el corte por ocupación manual y no manual de la encuesta: un hecho de la fuente,
@@ -45,7 +44,6 @@ const ULTIMO_ANIO_DEL_CORTE_EN_FRANCIA = 2024;
 /**
  * @import { DatosGlobales } from './datos.js'
  * @import { FilaDePesas } from './dibujo.js'
- * @import { Apartado } from './ficha.js'
  * @import { Parte } from '../textos.js'
  * @import { Frase } from './seccion.js'
  * @typedef {{ codigo: string, a: number, b: number }} Par
@@ -281,14 +279,6 @@ export function capituloGenero(datos, variante) {
       entradilla: entradillaDeGenero({ todo, trabajo }),
       figuras: [figuraDeGenero(datos, { todo, trabajo, sinCifra, anio }, dibujo)],
       lectura: lecturaDeGenero({ todo, trabajo }),
-      ficha: fichaTecnica([
-        ['que-mide', traducible('datos-globales.genero.ficha.que-mide')],
-        ['diferencia', traducible('datos-globales.genero.ficha.diferencia')],
-        ['base', traducible('datos-globales.genero.ficha.base')],
-        ...apartadosDeMetodo(null),
-        ['fuente', traducible('datos-globales.genero.ficha.fuente')],
-        ['tipo', marcaDeIndicador(datos, INDICADORES.mujeres)],
-      ]),
     }),
   ];
 }
@@ -370,45 +360,6 @@ function dibujoDeOcupacion(datos, pares) {
 }
 
 /**
- * La ficha técnica de 04: el método, cuántas veces más en Cataluña y, si falta, el último año de Francia.
- * @param {DatosGlobales} datos @param {{ propio: Par | undefined, franciaFalta: boolean, anio: number }} ficha
- * @returns {HTMLDetailsElement}
- */
-function fichaDeOcupacion(datos, { propio, franciaFalta, anio }) {
-  return fichaTecnica([
-    ['que-mide', traducible('datos-globales.ocupacion.ficha.que-mide')],
-    ['grupos', traducible('datos-globales.ocupacion.ficha.grupos')],
-    ...(propio
-      ? /** @type {[Apartado, Parte][]} */ ([
-          [
-            'veces',
-            traducible('datos-globales.ocupacion.ficha.veces', {
-              noManual: numeroEscrito(propio.b),
-              manual: numeroEscrito(propio.a),
-              veces: numeroEscrito(veces(propio.b, propio.a) ?? 0),
-            }),
-          ],
-        ])
-      : []),
-    ['base', traducible('datos-globales.ocupacion.ficha.base')],
-    ...apartadosDeMetodo(null),
-    ...(franciaFalta
-      ? /** @type {[Apartado, Parte][]} */ ([
-          [
-            'francia',
-            traducible('datos-globales.ocupacion.ficha.francia', {
-              anio,
-              anterior: ULTIMO_ANIO_DEL_CORTE_EN_FRANCIA,
-            }),
-          ],
-        ])
-      : []),
-    ['fuente', traducible('datos-globales.ocupacion.ficha.fuente')],
-    ['tipo', marcaDeIndicador(datos, INDICADORES.noManual)],
-  ]);
-}
-
-/**
  * 04 · Tipo de trabajo: ocupaciones manuales y no manuales.
  * @param {DatosGlobales} datos @param {string} variante La del titular (variantesDelTitular).
  * @returns {HTMLElement[]} La sección del capítulo, o ninguna sin cifras.
@@ -424,7 +375,6 @@ export function capituloOcupacion(datos, variante) {
   const dibujo = dibujoDeOcupacion(datos, pares);
   const propio = pares.find(({ codigo }) => codigo === CODIGO_PROPIO);
   const todos = pares.every(({ a, b }) => (veces(b, a) ?? 0) >= DOBLE);
-  const franciaFalta = sinCifra.includes(CODIGO_DE_FRANCIA);
   return [
     capitulo({
       id: 'ocupacion',
@@ -449,9 +399,10 @@ export function capituloOcupacion(datos, variante) {
           fuente: traducible('datos-globales.personas.fuente'),
           notas: notasDeOcupacion(datos, sinCifra, anio),
         }),
+        ...desgloseRegional(datos, 'tic'),
+        ...desgloseRegional(datos, 'barreras'),
       ],
       lectura: lecturaDeOcupacion(datos, pares, anio),
-      ficha: fichaDeOcupacion(datos, { propio, franciaFalta, anio }),
     }),
   ];
 }

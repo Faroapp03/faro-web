@@ -28,50 +28,88 @@
 
 /* ---------- Glosario ---------- */
 
+/* Cada término en una tarjeta como las del informe de Datos globales: beige con su borde fino; el término en la letra
+   de los títulos, arriba, con un filete debajo a la altura de dos líneas (los filetes de una fila quedan a la misma
+   altura aunque un término ocupe una sola línea); la definición, y el ejemplo tras otro filete. El mismo aire arriba
+   y abajo. Tres columnas en pantalla ancha, dos en mediana y una en el móvil; las tarjetas de una fila miden lo
+   mismo. */
 .guia-ia .glosario {
-  margin: 0 0 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: none;
+  gap: 16px;
+  margin: 8px 0;
 }
 
 .guia-ia .glosario .glosario-entrada {
-  padding: 14px 0;
-  border-bottom: 1px solid var(--color-linea);
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: var(--tarjeta-informe-fondo);
+  border: 1px solid var(--tarjeta-informe-borde);
+  border-radius: 10px;
   scroll-margin-top: 24px;
 }
 
 .guia-ia .glosario dt {
-  font-size: 1.02rem;
+  min-height: calc(2.64em + 14px);
+  margin: 0;
+  padding: 0 0 11px;
+  font: 500 1.2rem / 1.32 var(--fuente-marca);
+  letter-spacing: -0.01em;
+  border-bottom: 1px solid var(--tarjeta-informe-borde);
+  align-content: start;
+}
+
+.guia-ia .glosario dd {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
 }
 
 .guia-ia .glosario dd p {
-  margin: 4px 0 0;
-  font-size: 0.95rem;
-  line-height: 1.65;
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.guia-ia .glosario dd > p:first-child {
+  padding: 14px 0;
 }
 
 .guia-ia .glosario dd .glosario-ejemplo {
+  padding: 12px 0 0;
   color: var(--color-tenue);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  border-top: 1px solid var(--tarjeta-informe-borde);
 }
 
-.guia-ia .glosario dd .glosario-explicado {
-  color: var(--color-tenue);
-  font-size: 0.875rem;
+.guia-ia .glosario dd > p:last-child {
+  padding-bottom: 0;
 }
 
-/* El término al que lleva un enlace: su nombre, subrayado, sin color nuevo ni movimiento */
-.guia-ia .glosario-entrada:target dt {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+/* El término al que lleva un enlace: su tarjeta, con el borde en el azul de los datos. */
+.guia-ia .glosario-entrada:target {
+  border-color: var(--color-tinta);
+  box-shadow: 0 0 0 1px var(--color-tinta);
 }
 
-@media (width >= 900px) {
+@media (width < 1100px) {
   .guia-ia .glosario {
-    columns: 2;
-    column-gap: 48px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* En una columna no hay fila que igualar: el término, con su alto. */
+@media (width < 600px) {
+  .guia-ia .glosario {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .guia-ia .glosario .glosario-entrada {
-    break-inside: avoid;
+  .guia-ia .glosario dt {
+    min-height: 0;
   }
 }
 
@@ -81,9 +119,9 @@
   margin-top: 22px;
 }
 
-/* Las referencias, fuera de las partes: un poco de aire tras la tarjeta «Siguiente». */
+/* Las referencias, fuera de las partes: tras el paso de páginas, con el mismo aire que hay sobre él. */
 .guia-ia > .referencias {
-  margin-top: 56px;
+  margin-top: 48px;
 }
 
 .desafio-progreso {
@@ -245,23 +283,6 @@
   text-transform: uppercase;
 }
 
-.guia-ia .bloque p.desafio-cifra {
-  margin: 0 0 12px;
-  font-size: 1.9rem;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.guia-ia .desafio-repaso {
-  margin: 0 0 22px;
-  padding-left: 20px;
-}
-
-.guia-ia .desafio-repaso li {
-  margin-bottom: 6px;
-  line-height: 1.7;
-}
-
 /* Sin JavaScript: el desafío como lista, con la respuesta en un desplegable */
 .desafio-lista {
   margin: 8px 0 0;
@@ -334,4 +355,847 @@
   .desafio-lista[hidden] {
     display: block;
   }
+}
+
+/* ——— Con la estética de Datos globales (tokens.css): la caja de las pestañas, la tarjeta del ejemplo y el desafío, en
+   el fondo de las tarjetas del informe, con esquinas redondeadas, y lo activo (pestañas y botones) en tinta, como en
+   toda la web; el azul queda para los datos. Solo en esta
+   guía: etapas.css y contenidos.css siguen igual para las demás páginas. ——— */
+
+/* El ejemplo de la palabra siguiente, como una tarjeta del informe. */
+.guia-ia .ejemplo {
+  background: var(--tarjeta-informe-fondo);
+  border-radius: 16px;
+}
+
+.guia-ia .ejemplo-opcion,
+.guia-ia .ejemplo-mas {
+  background: var(--color-panel);
+  border-radius: 12px;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    transform 0.15s;
+}
+
+.guia-ia .ejemplo-opcion:hover,
+.guia-ia .ejemplo-mas:hover {
+  border-color: var(--color-tinta);
+}
+
+.guia-ia .ejemplo-opcion[aria-pressed="true"] {
+  color: var(--color-sobre-marca);
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+}
+
+/* El título de la tarjeta, como los del informe: más grande y con su raya debajo. */
+.guia-ia .bloque .ejemplo-titulo {
+  padding: 0 0 14px;
+  color: var(--color-tinta);
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  border-bottom: 1px solid var(--color-linea);
+}
+
+.guia-ia .ejemplo-opciones {
+  margin-top: 18px;
+}
+
+/* La frase elegida ya se ve en su botón: aquí solo la leen los lectores de pantalla, que oyen el cambio. Sin la raya
+   de encima, el gráfico sigue a los botones. */
+.guia-ia .bloque .ejemplo-frase {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.guia-ia .ejemplo-grafico {
+  margin-top: 26px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.guia-ia .bloque .ejemplo-cabecera {
+  margin: 0 0 16px;
+  font-family: var(--fuente-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Las filas: la palabra más probable, en negrita y con la barra en azul pleno; las demás, en un azul más suave. Las
+   barras crecen desde cero al cambiar de frase. */
+.guia-ia .ejemplo-lista {
+  gap: 12px;
+}
+
+.guia-ia .ejemplo-lista li {
+  font-size: 0.95rem;
+}
+
+.guia-ia .ejemplo-lista .barra {
+  height: 0.5rem;
+}
+
+.guia-ia .ejemplo-lista .barra i {
+  background: color-mix(in srgb, var(--dato-cataluna) 55%, var(--tarjeta-informe-pista));
+  animation: ejemplo-crece 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.guia-ia .ejemplo-lista li:first-child .palabra {
+  font-weight: 600;
+}
+
+.guia-ia .ejemplo-lista li:first-child .barra i {
+  background: var(--dato-cataluna);
+}
+
+@keyframes ejemplo-crece {
+  from {
+    width: 0;
+  }
+}
+
+.guia-ia .ejemplo-lista .porcentaje {
+  color: var(--color-tinta);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* «Ver 15 palabras más», como un enlace en píldora, en azul. */
+.guia-ia .ejemplo-mas {
+  min-height: 38px;
+  margin-top: 18px;
+  padding: 6px 16px;
+  color: var(--color-tinta);
+  font-weight: 600;
+  background: transparent;
+  border-color: color-mix(in srgb, var(--color-tinta) 35%, transparent);
+  border-radius: 999px;
+}
+
+.guia-ia .ejemplo-mas::after {
+  color: inherit;
+}
+
+.guia-ia .ejemplo-mas:hover,
+.guia-ia .ejemplo-mas:focus-visible {
+  color: var(--color-sobre-marca);
+  background: var(--color-tinta);
+}
+
+/* La explicación de los porcentajes: un recuadro azul muy suave, con todas las esquinas redondeadas. */
+.guia-ia .bloque .ejemplo-resumen {
+  margin-top: 20px;
+  padding: 16px 20px;
+  color: var(--color-tinta);
+  line-height: 1.6;
+  background: color-mix(in srgb, var(--dato-cataluna) 7%, var(--color-panel));
+  border: 1px solid color-mix(in srgb, var(--dato-cataluna) 18%, transparent);
+  border-left: 3px solid var(--dato-cataluna);
+  border-radius: 12px;
+}
+
+/* El desafío, en una tarjeta. Encima de la pregunta, el progreso y el marcador; debajo, la barra de tramos. */
+.guia-ia .desafio-juego {
+  padding: clamp(18px, 3vw, 30px);
+  background: var(--tarjeta-informe-fondo);
+  border: 1px solid var(--color-linea);
+  border-radius: 16px;
+}
+
+.desafio-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+
+.guia-ia .desafio-progreso,
+.guia-ia .bloque .desafio-marcador {
+  margin: 0;
+}
+
+.guia-ia .bloque .desafio-marcador {
+  display: flex;
+  gap: 14px;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.desafio-marcador .es-acierto {
+  color: var(--color-acierto);
+}
+
+.desafio-marcador .es-fallo {
+  color: var(--color-fallo);
+}
+
+.desafio-tramos {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 0 0 22px;
+}
+
+.desafio-tramos span {
+  height: 6px;
+  background: var(--tarjeta-informe-pista);
+  border-radius: 3px;
+  transition: background-color 0.3s;
+}
+
+.desafio-tramos .es-actual {
+  background: color-mix(in srgb, var(--color-tinta) 40%, var(--tarjeta-informe-pista));
+}
+
+.desafio-tramos .es-acierto {
+  background: var(--color-acierto);
+}
+
+.desafio-tramos .es-fallo {
+  background: var(--color-fallo);
+}
+
+/* Las opciones: botones grandes con su letra en una insignia (A, B, C), que se levantan al pasar por encima. Acertada
+   en verde y fallada en rojo, como antes, con la letra rellena; las demás quedan apagadas. */
+.guia-ia .desafio-opcion,
+.guia-ia .desafio-opcion.es-correcta,
+.guia-ia .desafio-opcion.es-incorrecta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  min-height: 58px;
+  padding: 11px 14px;
+  background: var(--color-panel);
+  border: 1.5px solid var(--color-linea);
+  border-radius: 14px;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    transform 0.15s,
+    box-shadow 0.2s;
+}
+
+.guia-ia .desafio-opcion::before {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--color-tinta);
+  font-family: var(--fuente-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  content: attr(data-letra);
+  background: var(--tarjeta-informe-fondo);
+  border: 1.5px solid var(--color-linea);
+  border-radius: 10px;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.guia-ia .desafio-opcion:hover:not([aria-disabled="true"]) {
+  border-color: var(--color-tinta);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -20px rgb(0 0 0 / 0.55);
+}
+
+.guia-ia .desafio-opcion:hover:not([aria-disabled="true"])::before {
+  color: var(--color-sobre-marca);
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+}
+
+.guia-ia .desafio-opcion.es-correcta::before {
+  color: var(--color-sobre-marca);
+  background: var(--color-acierto);
+  border-color: var(--color-acierto);
+}
+
+.guia-ia .desafio-opcion:focus-visible {
+  outline-color: var(--color-tinta);
+}
+
+.guia-ia .desafio-opcion.es-correcta {
+  background: var(--color-acierto-fondo);
+  border-color: var(--color-acierto);
+}
+
+.guia-ia .desafio-opcion.es-incorrecta {
+  background: var(--color-fallo-fondo);
+  border-color: var(--color-fallo);
+}
+
+.guia-ia .desafio-opcion.es-incorrecta::before {
+  color: var(--color-sobre-marca);
+  background: var(--color-fallo);
+  border-color: var(--color-fallo);
+}
+
+.guia-ia .desafio-opcion[aria-disabled="true"]:not(.es-correcta, .es-incorrecta) {
+  opacity: 0.5;
+}
+
+.guia-ia .es-correcta .desafio-marca {
+  background: var(--color-acierto);
+  border-radius: 50%;
+}
+
+.guia-ia .es-incorrecta .desafio-marca {
+  background: var(--color-fallo);
+  border-radius: 50%;
+}
+
+/* La explicación, como una nota de la tarjeta, con el color de la respuesta. */
+.guia-ia .bloque .desafio-explicacion p {
+  padding: 12px 16px;
+  border-radius: 0 12px 12px 0;
+}
+
+.guia-ia .bloque .desafio-explicacion p.es-correcta {
+  background: var(--color-acierto-fondo);
+  border-left-color: var(--color-acierto);
+}
+
+.guia-ia .bloque .desafio-explicacion p.es-incorrecta {
+  background: var(--color-fallo-fondo);
+  border-left-color: var(--color-fallo);
+}
+
+/* «Siguiente pregunta», «Ver el resultado» y «Volver a empezar», en el azul de Datos globales. */
+.guia-ia .boton-accion {
+  color: var(--color-sobre-marca);
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  border-radius: 12px;
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s;
+}
+
+.guia-ia .boton-accion:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -18px rgb(0 0 0 / 0.55);
+}
+
+.guia-ia .boton-accion:focus-visible {
+  outline-color: var(--color-tinta);
+}
+
+/* ---------- El resultado ----------
+   Arriba, el anillo (la cifra cuenta hasta los aciertos) y, a su lado, el titular, la valoración y tres cifras. Debajo,
+   una fila por parte de la guía con un punto por pregunta, verde o rojo, y «Repasar»; después, la revisión de las
+   falladas en un desplegable. Las piezas entran una tras otra, de abajo arriba. */
+.guia-ia .desafio-resultado > * {
+  animation: desafio-entra 0.5s ease both;
+}
+
+.guia-ia .desafio-resultado > :nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.guia-ia .desafio-resultado > :nth-child(3) {
+  animation-delay: 0.35s;
+}
+
+.guia-ia .desafio-resultado > :nth-child(n + 4) {
+  animation-delay: 0.45s;
+}
+
+@keyframes desafio-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.guia-ia .desafio-resultado-cabeza {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+  margin: 0 0 28px;
+}
+
+.guia-ia .desafio-anillo {
+  position: relative;
+  width: 11rem;
+  height: 11rem;
+}
+
+.guia-ia .desafio-anillo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.guia-ia .desafio-anillo circle {
+  fill: none;
+  stroke-width: 4.5;
+}
+
+.guia-ia .desafio-anillo-pista {
+  stroke: var(--tarjeta-informe-pista);
+}
+
+.guia-ia .desafio-anillo-parte {
+  stroke: var(--dato-cataluna);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.guia-ia .es-pleno .desafio-anillo-parte {
+  stroke: var(--color-acierto);
+}
+
+.guia-ia .desafio-anillo-centro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.guia-ia .desafio-anillo-numero {
+  font-size: 3.2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.guia-ia .desafio-anillo-de {
+  margin-top: 6px;
+  color: var(--color-tenue);
+  font-size: 0.9rem;
+}
+
+/* La salva de un pleno: cada pieza sale del centro hacia su lado y se apaga. */
+.guia-ia .desafio-confeti {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+
+.guia-ia .desafio-confeti span {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  background: var(--color);
+  border-radius: 2px;
+  opacity: 0;
+  animation: desafio-confeti 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.6s;
+}
+
+@keyframes desafio-confeti {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.4);
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) - 50%), calc(var(--dy) - 50%)) rotate(var(--giro)) scale(1);
+  }
+}
+
+.guia-ia .bloque .desafio-resultado-titulo {
+  margin: 0 0 10px;
+}
+
+.guia-ia .bloque p.desafio-titular {
+  margin: 0 0 8px;
+  font-size: 1.85rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.guia-ia .bloque p.desafio-valoracion {
+  max-width: 38rem;
+  margin: 0 0 20px;
+  color: var(--color-tenue);
+  line-height: 1.6;
+}
+
+.guia-ia .desafio-cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guia-ia .desafio-cifras li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 26px;
+  border-left: 1px solid var(--color-linea);
+}
+
+.guia-ia .desafio-cifras li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.guia-ia .desafio-cifras strong {
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.guia-ia .desafio-cifras span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--color-tenue);
+  font-size: 0.85rem;
+}
+
+.guia-ia .desafio-cifras span::before {
+  width: 8px;
+  height: 8px;
+  background: var(--dato-cataluna);
+  border-radius: 50%;
+  content: "";
+}
+
+.guia-ia .desafio-cifras .es-acierto span::before {
+  background: var(--color-acierto);
+}
+
+.guia-ia .desafio-cifras .es-fallo span::before {
+  background: var(--color-fallo);
+}
+
+/* Cada parte de la guía: nombre, un punto por pregunta, «2 de 3» y «Repasar» (o ✓ si se acertaron todas). */
+.guia-ia .bloque p.desafio-partes-titulo {
+  margin: 0;
+  padding: 18px 0 10px;
+  color: var(--color-tenue);
+  font-family: var(--fuente-mono);
+  font-size: var(--texto-minimo);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-top: 1px solid var(--color-linea);
+}
+
+.guia-ia .desafio-partes {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.guia-ia .desafio-partes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.4rem 6.5rem;
+  gap: 18px;
+  align-items: center;
+  min-height: 52px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-linea);
+}
+
+.guia-ia .desafio-parte-nombre {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.guia-ia .desafio-parte-nombre:hover {
+  color: var(--color-tinta);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.guia-ia .desafio-puntos {
+  display: flex;
+  gap: 6px;
+}
+
+.guia-ia .desafio-puntos span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.guia-ia .desafio-puntos .es-acierto {
+  background: var(--color-acierto);
+}
+
+.guia-ia .desafio-puntos .es-fallo {
+  background: var(--color-fallo);
+}
+
+.guia-ia .desafio-parte-cuenta {
+  color: var(--color-tenue);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.guia-ia .desafio-repasar,
+.guia-ia .desafio-parte-bien {
+  justify-self: end;
+}
+
+.guia-ia .desafio-repasar {
+  padding: 6px 14px;
+  color: var(--color-tinta);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--color-tinta);
+  border-radius: 999px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.guia-ia .desafio-repasar::after {
+  content: " →";
+}
+
+.guia-ia .desafio-repasar:hover,
+.guia-ia .desafio-repasar:focus-visible {
+  color: var(--color-sobre-marca);
+  background: var(--color-tinta);
+}
+
+.guia-ia .desafio-parte-bien {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  margin-right: 8px;
+  place-items: center;
+  color: var(--color-sobre-marca);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--color-acierto);
+  border-radius: 50%;
+}
+
+/* La revisión de las falladas: la respuesta elegida en rojo, la correcta en verde, y su porqué. */
+.guia-ia .desafio-revision {
+  margin: 0 0 24px;
+  background: var(--color-fondo);
+  border: 1px solid var(--color-linea);
+  border-radius: 12px;
+}
+
+.guia-ia .desafio-revision summary {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 14px 18px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.guia-ia .desafio-revision summary::-webkit-details-marker {
+  display: none;
+}
+
+.guia-ia .desafio-revision summary::after {
+  margin-left: auto;
+  color: var(--color-tenue);
+  content: "+";
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.guia-ia .desafio-revision[open] summary::after {
+  content: "−";
+}
+
+.guia-ia .desafio-revision summary:hover {
+  color: var(--color-tinta);
+}
+
+.guia-ia .desafio-revision ol {
+  margin: 0;
+  padding: 0 18px 6px;
+  list-style: none;
+}
+
+.guia-ia .desafio-revision li {
+  padding: 14px 0;
+  border-top: 1px solid var(--color-linea);
+}
+
+.guia-ia .bloque .desafio-revision p {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.guia-ia .bloque .desafio-revision p.desafio-revision-enunciado {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.guia-ia .bloque .desafio-revision p.es-tuya,
+.guia-ia .bloque .desafio-revision p.es-buena {
+  padding: 6px 12px;
+  border-left: 3px solid;
+  border-radius: 0 8px 8px 0;
+}
+
+.guia-ia .bloque .desafio-revision p.es-tuya {
+  background: var(--color-fallo-fondo);
+  border-left-color: var(--color-fallo);
+}
+
+.guia-ia .bloque .desafio-revision p.es-buena {
+  background: var(--color-acierto-fondo);
+  border-left-color: var(--color-acierto);
+}
+
+.guia-ia .bloque .desafio-revision p.desafio-revision-porque {
+  margin: 8px 0 0;
+  color: var(--color-tenue);
+}
+
+@media (width < 640px) {
+  .guia-ia .desafio-resultado-cabeza {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .guia-ia .desafio-cifras {
+    justify-content: center;
+  }
+
+  .guia-ia .desafio-partes li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 12px 0;
+  }
+
+  .guia-ia .desafio-parte-cuenta {
+    text-align: left;
+  }
+}
+
+/* La parte nueva entra con un fundido corto mientras la vista sube hasta las pestañas. */
+.guia-ia .etapas--activas .etapa--actual {
+  animation: etapa-entra 0.4s ease both;
+}
+
+@keyframes etapa-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guia-ia .desafio-opcion,
+  .guia-ia .boton-accion,
+  .guia-ia .desafio-anillo-parte,
+  .desafio-tramos span,
+  .guia-ia .desafio-repasar {
+    transition: none;
+  }
+
+  .guia-ia .desafio-resultado > *,
+  .guia-ia .etapas--activas .etapa--actual,
+  .guia-ia .desafio-confeti span,
+  .guia-ia .ejemplo-lista .barra i {
+    animation: none;
+  }
+
+  .guia-ia .desafio-opcion:hover:not([aria-disabled="true"]),
+  .guia-ia .boton-accion:hover {
+    transform: none;
+  }
+}
+
+/* La ficha de un término (scripts/glosario.js): al pulsarlo en el texto, su tarjeta del glosario sobre la página, con
+   el velo del buscador y la (x) arriba a la derecha para cerrarla y seguir leyendo. */
+.glosario-ficha {
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100svh - 48px);
+  padding: 0;
+  overflow-y: auto;
+  color: var(--color-tinta);
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--sombra-buscador);
+}
+
+.glosario-ficha::backdrop {
+  background: var(--velo-buscador);
+}
+
+.guia-ia .glosario-ficha .glosario {
+  display: block;
+  margin: 0;
+}
+
+.guia-ia .glosario-ficha .glosario-entrada {
+  padding: 22px 24px 18px;
+  border-radius: 12px;
+}
+
+.guia-ia .glosario-ficha dt {
+  min-height: 0;
+  padding-right: 48px;
+}
+
+.glosario-ficha-cerrar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-tinta);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.glosario-ficha-cerrar:hover {
+  background: color-mix(in srgb, var(--color-tinta) 8%, transparent);
+}
+
+.glosario-ficha-cerrar:focus-visible {
+  outline: var(--foco);
+  outline-offset: -2px;
+}
+
+.guia-ia .glosario-ficha-cerrar svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }

@@ -90,21 +90,7 @@
   text-wrap: pretty;
 }
 
-/* Tres hechos breves, separados solo por un hueco: los que no caben pasan enteros a la línea siguiente y ninguna
-   línea empieza con un signo de separación. Cuántas líneas ocupan depende del ancho y del idioma. */
-.apertura-hechos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 1.5em;
-  margin: 18px 0 0;
-  padding: 0;
-  color: var(--foto-texto);
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  list-style: none;
-}
-
-/* «Empezar» y el informe de ejemplo. */
+/* «Empezar» y «Ver vídeo de presentación». */
 .apertura-acciones {
   display: flex;
   flex-wrap: wrap;

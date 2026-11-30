@@ -27,7 +27,7 @@ export interface DatosConfirmacion {
   /** El título de la ocupación ESCO, si la eligió. */
   tituloEsco: string | null;
   palabra: string | null;
-  /** El grupo lo propuso la IA de Faro y la persona lo confirmó. */
+  /** El grupo lo propuso Faro IA y la persona lo confirmó. */
   propuestoPorIa: boolean;
 }
 
@@ -172,7 +172,7 @@ function concordancia(secundario: GrupoNombrado | null, tituloEsco: string | nul
 /**
  * Cómo confirmó la persona su ocupación, en una frase: «Grupo 7512 · Panaderos, pasteleros y confiteros, confirmado
  * por ti a partir de «heladero»». Con un segundo grupo se nombran los dos; con ocupación ESCO, también ella. Si el
- * grupo lo propuso la IA, la frase habla del grupo, que es lo único que propuso: «Grupo …, propuesto por la IA de Faro
+ * grupo lo propuso la IA, la frase habla del grupo, que es lo único que propuso: «Grupo …, propuesto por Faro IA
  * y confirmado por ti», y la ocupación ESCO, si la hay, va detrás como elegida por la persona.
  */
 function textoConfirmacion({ grupo, secundario, tituloEsco, palabra, propuestoPorIa }: DatosConfirmacion): string {
@@ -183,7 +183,7 @@ function textoConfirmacion({ grupo, secundario, tituloEsco, palabra, propuestoPo
   if (propuestoPorIa) {
     const final = concordancia(secundario, null);
     const esco = tituloEsco ? ` · Ocupación «${tituloEsco}», elegida por ti` : '';
-    return `${grupos}, propuest${final} por la IA de Faro y confirmad${final} por ti${origen}${esco}`;
+    return `${grupos}, propuest${final} por Faro IA y confirmad${final} por ti${origen}${esco}`;
   }
   const sujeto = tituloEsco ? `Ocupación «${tituloEsco}» · ${grupos}` : grupos;
   return `${sujeto}, confirmad${concordancia(secundario, tituloEsco)} por ti${origen}`;

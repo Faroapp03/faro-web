@@ -1,0 +1,2596 @@
+{
+  "fuente": "Eurostat, base de datos de difusión (API pública)",
+  "licencia": "Aviso de copyright de Eurostat: reutilización permitida citando la fuente",
+  "descargado": "2026-11-29",
+  "geo": "EU27_2020",
+  "aviso": "Extracto provisional para el dossier de la UE: no ha pasado por la validación del paquete de datos (datos/).",
+  "tablas": {
+    "lfsa_egais": {
+      "actualizada": "2026-10-30T11:00:00+0100",
+      "filtro": {
+        "time": ["2024", "2025"]
+      },
+      "registros": [
+        {
+          "sex": "F",
+          "isco08": "NRP",
+          "time": "2024",
+          "valor": 460.0
+        },
+        {
+          "sex": "F",
+          "isco08": "NRP",
+          "time": "2025",
+          "valor": 411.3
+        },
+        {
+          "sex": "F",
+          "isco08": "OC0",
+          "time": "2024",
+          "valor": 151.0
+        },
+        {
+          "sex": "F",
+          "isco08": "OC0",
+          "time": "2025",
+          "valor": 167.0
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1",
+          "time": "2024",
+          "valor": 3855.4
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1",
+          "time": "2025",
+          "valor": 4051.8
+        },
+        {
+          "sex": "F",
+          "isco08": "OC2",
+          "time": "2024",
+          "valor": 25338.2
+        },
+        {
+          "sex": "F",
+          "isco08": "OC2",
+          "time": "2025",
+          "valor": 26181.2
+        },
+        {
+          "sex": "F",
+          "isco08": "OC3",
+          "time": "2024",
+          "valor": 16471.2
+        },
+        {
+          "sex": "F",
+          "isco08": "OC3",
+          "time": "2025",
+          "valor": 16675.0
+        },
+        {
+          "sex": "F",
+          "isco08": "OC4",
+          "time": "2024",
+          "valor": 13077.3
+        },
+        {
+          "sex": "F",
+          "isco08": "OC4",
+          "time": "2025",
+          "valor": 12943.5
+        },
+        {
+          "sex": "F",
+          "isco08": "OC5",
+          "time": "2024",
+          "valor": 20918.0
+        },
+        {
+          "sex": "F",
+          "isco08": "OC5",
+          "time": "2025",
+          "valor": 20997.8
+        },
+        {
+          "sex": "F",
+          "isco08": "OC6",
+          "time": "2024",
+          "valor": 1492.1
+        },
+        {
+          "sex": "F",
+          "isco08": "OC6",
+          "time": "2025",
+          "valor": 1393.3
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7",
+          "time": "2024",
+          "valor": 2473.0
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7",
+          "time": "2025",
+          "valor": 2508.7
+        },
+        {
+          "sex": "F",
+          "isco08": "OC8",
+          "time": "2024",
+          "valor": 2605.2
+        },
+        {
+          "sex": "F",
+          "isco08": "OC8",
+          "time": "2025",
+          "valor": 2459.3
+        },
+        {
+          "sex": "F",
+          "isco08": "OC9",
+          "time": "2024",
+          "valor": 9095.5
+        },
+        {
+          "sex": "F",
+          "isco08": "OC9",
+          "time": "2025",
+          "valor": 9039.4
+        },
+        {
+          "sex": "F",
+          "isco08": "TOTAL",
+          "time": "2024",
+          "valor": 95936.8
+        },
+        {
+          "sex": "F",
+          "isco08": "TOTAL",
+          "time": "2025",
+          "valor": 96828.3
+        },
+        {
+          "sex": "M",
+          "isco08": "NRP",
+          "time": "2024",
+          "valor": 514.0
+        },
+        {
+          "sex": "M",
+          "isco08": "NRP",
+          "time": "2025",
+          "valor": 387.0
+        },
+        {
+          "sex": "M",
+          "isco08": "OC0",
+          "time": "2024",
+          "valor": 1073.7
+        },
+        {
+          "sex": "M",
+          "isco08": "OC0",
+          "time": "2025",
+          "valor": 1069.7
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1",
+          "time": "2024",
+          "valor": 7067.7
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1",
+          "time": "2025",
+          "valor": 7193.6
+        },
+        {
+          "sex": "M",
+          "isco08": "OC2",
+          "time": "2024",
+          "valor": 21659.5
+        },
+        {
+          "sex": "M",
+          "isco08": "OC2",
+          "time": "2025",
+          "valor": 22266.5
+        },
+        {
+          "sex": "M",
+          "isco08": "OC3",
+          "time": "2024",
+          "valor": 16482.9
+        },
+        {
+          "sex": "M",
+          "isco08": "OC3",
+          "time": "2025",
+          "valor": 16520.4
+        },
+        {
+          "sex": "M",
+          "isco08": "OC4",
+          "time": "2024",
+          "valor": 6712.3
+        },
+        {
+          "sex": "M",
+          "isco08": "OC4",
+          "time": "2025",
+          "valor": 6568.2
+        },
+        {
+          "sex": "M",
+          "isco08": "OC5",
+          "time": "2024",
+          "valor": 12075.8
+        },
+        {
+          "sex": "M",
+          "isco08": "OC5",
+          "time": "2025",
+          "valor": 12232.4
+        },
+        {
+          "sex": "M",
+          "isco08": "OC6",
+          "time": "2024",
+          "valor": 3872.5
+        },
+        {
+          "sex": "M",
+          "isco08": "OC6",
+          "time": "2025",
+          "valor": 3751.5
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7",
+          "time": "2024",
+          "valor": 20713.3
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7",
+          "time": "2025",
+          "valor": 20803.1
+        },
+        {
+          "sex": "M",
+          "isco08": "OC8",
+          "time": "2024",
+          "valor": 12395.5
+        },
+        {
+          "sex": "M",
+          "isco08": "OC8",
+          "time": "2025",
+          "valor": 12119.2
+        },
+        {
+          "sex": "M",
+          "isco08": "OC9",
+          "time": "2024",
+          "valor": 7945.6
+        },
+        {
+          "sex": "M",
+          "isco08": "OC9",
+          "time": "2025",
+          "valor": 8102.1
+        },
+        {
+          "sex": "M",
+          "isco08": "TOTAL",
+          "time": "2024",
+          "valor": 110512.8
+        },
+        {
+          "sex": "M",
+          "isco08": "TOTAL",
+          "time": "2025",
+          "valor": 111013.6
+        },
+        {
+          "sex": "T",
+          "isco08": "NRP",
+          "time": "2024",
+          "valor": 974.0
+        },
+        {
+          "sex": "T",
+          "isco08": "NRP",
+          "time": "2025",
+          "valor": 798.3
+        },
+        {
+          "sex": "T",
+          "isco08": "OC0",
+          "time": "2024",
+          "valor": 1224.7
+        },
+        {
+          "sex": "T",
+          "isco08": "OC0",
+          "time": "2025",
+          "valor": 1236.7
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1",
+          "time": "2024",
+          "valor": 10923.1
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1",
+          "time": "2025",
+          "valor": 11245.4
+        },
+        {
+          "sex": "T",
+          "isco08": "OC2",
+          "time": "2024",
+          "valor": 46997.6
+        },
+        {
+          "sex": "T",
+          "isco08": "OC2",
+          "time": "2025",
+          "valor": 48447.7
+        },
+        {
+          "sex": "T",
+          "isco08": "OC3",
+          "time": "2024",
+          "valor": 32954.1
+        },
+        {
+          "sex": "T",
+          "isco08": "OC3",
+          "time": "2025",
+          "valor": 33195.4
+        },
+        {
+          "sex": "T",
+          "isco08": "OC4",
+          "time": "2024",
+          "valor": 19789.6
+        },
+        {
+          "sex": "T",
+          "isco08": "OC4",
+          "time": "2025",
+          "valor": 19511.7
+        },
+        {
+          "sex": "T",
+          "isco08": "OC5",
+          "time": "2024",
+          "valor": 32993.8
+        },
+        {
+          "sex": "T",
+          "isco08": "OC5",
+          "time": "2025",
+          "valor": 33230.2
+        },
+        {
+          "sex": "T",
+          "isco08": "OC6",
+          "time": "2024",
+          "valor": 5364.6
+        },
+        {
+          "sex": "T",
+          "isco08": "OC6",
+          "time": "2025",
+          "valor": 5144.8
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7",
+          "time": "2024",
+          "valor": 23186.3
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7",
+          "time": "2025",
+          "valor": 23311.8
+        },
+        {
+          "sex": "T",
+          "isco08": "OC8",
+          "time": "2024",
+          "valor": 15000.7
+        },
+        {
+          "sex": "T",
+          "isco08": "OC8",
+          "time": "2025",
+          "valor": 14578.5
+        },
+        {
+          "sex": "T",
+          "isco08": "OC9",
+          "time": "2024",
+          "valor": 17041.1
+        },
+        {
+          "sex": "T",
+          "isco08": "OC9",
+          "time": "2025",
+          "valor": 17141.5
+        },
+        {
+          "sex": "T",
+          "isco08": "TOTAL",
+          "time": "2024",
+          "valor": 206449.6
+        },
+        {
+          "sex": "T",
+          "isco08": "TOTAL",
+          "time": "2025",
+          "valor": 207841.9
+        }
+      ]
+    },
+    "lfsa_egaed": {
+      "actualizada": "2026-10-30T11:00:00+0100",
+      "filtro": {
+        "time": ["2025"]
+      },
+      "registros": [
+        {
+          "isced11": "ED0-2",
+          "time": "2025",
+          "valor": 31484.2
+        },
+        {
+          "isced11": "ED34_44",
+          "time": "2025",
+          "valor": 21591.8
+        },
+        {
+          "isced11": "ED35_45",
+          "time": "2025",
+          "valor": 72409.7
+        },
+        {
+          "isced11": "ED3_4",
+          "time": "2025",
+          "valor": 94060.7
+        },
+        {
+          "isced11": "ED5-8",
+          "time": "2025",
+          "valor": 82026.0
+        },
+        {
+          "isced11": "NRP",
+          "time": "2025",
+          "valor": 271.0
+        },
+        {
+          "isced11": "TOTAL",
+          "time": "2025",
+          "valor": 207841.9
+        }
+      ]
+    },
+    "lfsa_etpgan": {
+      "actualizada": "2026-10-30T11:00:00+0100",
+      "filtro": {
+        "time": ["2025"],
+        "age": ["Y15-74", "Y15-24", "Y25-54", "Y55-64"]
+      },
+      "registros": [
+        {
+          "age": "Y15-24",
+          "time": "2025",
+          "valor": 47.2
+        },
+        {
+          "age": "Y15-74",
+          "time": "2025",
+          "valor": 12.7
+        },
+        {
+          "age": "Y25-54",
+          "time": "2025",
+          "valor": 10.3
+        },
+        {
+          "age": "Y55-64",
+          "time": "2025",
+          "valor": 5.5
+        }
+      ]
+    },
+    "lfsa_eppga": {
+      "actualizada": "2026-10-30T11:00:00+0100",
+      "filtro": {
+        "time": ["2025"],
+        "sex": ["T"]
+      },
+      "registros": [
+        {
+          "sex": "T",
+          "time": "2025",
+          "valor": 18.6
+        }
+      ]
+    },
+    "lfsa_etgadc": {
+      "actualizada": "2026-10-30T11:00:00+0100",
+      "filtro": {},
+      "registros": [
+        {
+          "duration": "M1-2",
+          "time": "2025",
+          "valor": 1597.9
+        },
+        {
+          "duration": "M12-17",
+          "time": "2025",
+          "valor": 4079.1
+        },
+        {
+          "duration": "M18-23",
+          "time": "2025",
+          "valor": 999.8
+        },
+        {
+          "duration": "M24-35",
+          "time": "2025",
+          "valor": 1505.1
+        },
+        {
+          "duration": "M3-5",
+          "time": "2025",
+          "valor": 2389.6
+        },
+        {
+          "duration": "M6-11",
+          "time": "2025",
+          "valor": 5352.6
+        },
+        {
+          "duration": "M_GE36",
+          "time": "2025",
+          "valor": 2959.3
+        },
+        {
+          "duration": "M_LT1",
+          "time": "2025",
+          "valor": 975.0
+        },
+        {
+          "duration": "NRP",
+          "time": "2025",
+          "valor": 2790.9
+        },
+        {
+          "duration": "TOTAL",
+          "time": "2025",
+          "valor": 22649.3
+        }
+      ]
+    },
+    "lfsa_eegais": {
+      "actualizada": "2026-10-30T11:00:00+0100",
+      "filtro": {},
+      "registros": [
+        {
+          "isco08": "NRP",
+          "time": "2025",
+          "valor": 710.8
+        },
+        {
+          "isco08": "OC0",
+          "time": "2025",
+          "valor": 1233.9
+        },
+        {
+          "isco08": "OC1",
+          "time": "2025",
+          "valor": 7814.7
+        },
+        {
+          "isco08": "OC2",
+          "time": "2025",
+          "valor": 41306.1
+        },
+        {
+          "isco08": "OC3",
+          "time": "2025",
+          "valor": 29340.8
+        },
+        {
+          "isco08": "OC4",
+          "time": "2025",
+          "valor": 19013.4
+        },
+        {
+          "isco08": "OC5",
+          "time": "2025",
+          "valor": 28612.9
+        },
+        {
+          "isco08": "OC6",
+          "time": "2025",
+          "valor": 1498.9
+        },
+        {
+          "isco08": "OC7",
+          "time": "2025",
+          "valor": 19082.7
+        },
+        {
+          "isco08": "OC8",
+          "time": "2025",
+          "valor": 13583.9
+        },
+        {
+          "isco08": "OC9",
+          "time": "2025",
+          "valor": 16319.3
+        },
+        {
+          "isco08": "TOTAL",
+          "time": "2025",
+          "valor": 178517.5
+        }
+      ]
+    },
+    "lfsa_etgais": {
+      "actualizada": "2026-10-30T11:00:00+0100",
+      "filtro": {},
+      "registros": [
+        {
+          "isco08": "NRP",
+          "time": "2025",
+          "valor": 151.9
+        },
+        {
+          "isco08": "OC0",
+          "time": "2025",
+          "valor": 181.3
+        },
+        {
+          "isco08": "OC1",
+          "time": "2025",
+          "valor": 380.1
+        },
+        {
+          "isco08": "OC2",
+          "time": "2025",
+          "valor": 4871.5
+        },
+        {
+          "isco08": "OC3",
+          "time": "2025",
+          "valor": 2930.3
+        },
+        {
+          "isco08": "OC4",
+          "time": "2025",
+          "valor": 2050.4
+        },
+        {
+          "isco08": "OC5",
+          "time": "2025",
+          "valor": 4842.9
+        },
+        {
+          "isco08": "OC6",
+          "time": "2025",
+          "valor": 330.5
+        },
+        {
+          "isco08": "OC7",
+          "time": "2025",
+          "valor": 2173.6
+        },
+        {
+          "isco08": "OC8",
+          "time": "2025",
+          "valor": 1284.0
+        },
+        {
+          "isco08": "OC9",
+          "time": "2025",
+          "valor": 3452.9
+        },
+        {
+          "isco08": "TOTAL",
+          "time": "2025",
+          "valor": 22649.3
+        }
+      ]
+    },
+    "lfsa_egai2d": {
+      "actualizada": "2026-10-30T11:00:00+0100",
+      "filtro": {},
+      "registros": [
+        {
+          "isco08": "NRP",
+          "time": "2025",
+          "valor": 798.3
+        },
+        {
+          "isco08": "OC0",
+          "time": "2025",
+          "valor": 1236.7
+        },
+        {
+          "isco08": "OC01",
+          "time": "2025",
+          "valor": 272.8
+        },
+        {
+          "isco08": "OC02",
+          "time": "2025",
+          "valor": 385.0
+        },
+        {
+          "isco08": "OC03",
+          "time": "2025",
+          "valor": 569.0
+        },
+        {
+          "isco08": "OC1",
+          "time": "2025",
+          "valor": 11245.4
+        },
+        {
+          "isco08": "OC11",
+          "time": "2025",
+          "valor": 1720.1
+        },
+        {
+          "isco08": "OC12",
+          "time": "2025",
+          "valor": 3014.8
+        },
+        {
+          "isco08": "OC13",
+          "time": "2025",
+          "valor": 3853.1
+        },
+        {
+          "isco08": "OC14",
+          "time": "2025",
+          "valor": 2616.1
+        },
+        {
+          "isco08": "OC2",
+          "time": "2025",
+          "valor": 48447.7
+        },
+        {
+          "isco08": "OC21",
+          "time": "2025",
+          "valor": 8125.4
+        },
+        {
+          "isco08": "OC22",
+          "time": "2025",
+          "valor": 6602.0
+        },
+        {
+          "isco08": "OC23",
+          "time": "2025",
+          "valor": 11289.8
+        },
+        {
+          "isco08": "OC24",
+          "time": "2025",
+          "valor": 10335.3
+        },
+        {
+          "isco08": "OC25",
+          "time": "2025",
+          "valor": 5484.6
+        },
+        {
+          "isco08": "OC26",
+          "time": "2025",
+          "valor": 6489.2
+        },
+        {
+          "isco08": "OC3",
+          "time": "2025",
+          "valor": 33195.4
+        },
+        {
+          "isco08": "OC31",
+          "time": "2025",
+          "valor": 7081.6
+        },
+        {
+          "isco08": "OC32",
+          "time": "2025",
+          "valor": 6349.4
+        },
+        {
+          "isco08": "OC33",
+          "time": "2025",
+          "valor": 13751.7
+        },
+        {
+          "isco08": "OC34",
+          "time": "2025",
+          "valor": 3958.2
+        },
+        {
+          "isco08": "OC35",
+          "time": "2025",
+          "valor": 2042.1
+        },
+        {
+          "isco08": "OC4",
+          "time": "2025",
+          "valor": 19511.7
+        },
+        {
+          "isco08": "OC41",
+          "time": "2025",
+          "valor": 8151.5
+        },
+        {
+          "isco08": "OC42",
+          "time": "2025",
+          "valor": 3606.1
+        },
+        {
+          "isco08": "OC43",
+          "time": "2025",
+          "valor": 6130.6
+        },
+        {
+          "isco08": "OC44",
+          "time": "2025",
+          "valor": 1608.0
+        },
+        {
+          "isco08": "OC5",
+          "time": "2025",
+          "valor": 33230.2
+        },
+        {
+          "isco08": "OC51",
+          "time": "2025",
+          "valor": 9287.2
+        },
+        {
+          "isco08": "OC52",
+          "time": "2025",
+          "valor": 13808.7
+        },
+        {
+          "isco08": "OC53",
+          "time": "2025",
+          "valor": 6906.4
+        },
+        {
+          "isco08": "OC54",
+          "time": "2025",
+          "valor": 3227.4
+        },
+        {
+          "isco08": "OC6",
+          "time": "2025",
+          "valor": 5144.8
+        },
+        {
+          "isco08": "OC61",
+          "time": "2025",
+          "valor": 4861.1
+        },
+        {
+          "isco08": "OC62",
+          "time": "2025",
+          "valor": 274.2
+        },
+        {
+          "isco08": "OC7",
+          "time": "2025",
+          "valor": 23311.8
+        },
+        {
+          "isco08": "OC71",
+          "time": "2025",
+          "valor": 7691.2
+        },
+        {
+          "isco08": "OC72",
+          "time": "2025",
+          "valor": 7594.8
+        },
+        {
+          "isco08": "OC73",
+          "time": "2025",
+          "valor": 947.5
+        },
+        {
+          "isco08": "OC74",
+          "time": "2025",
+          "valor": 3224.7
+        },
+        {
+          "isco08": "OC75",
+          "time": "2025",
+          "valor": 3826.5
+        },
+        {
+          "isco08": "OC8",
+          "time": "2025",
+          "valor": 14578.5
+        },
+        {
+          "isco08": "OC81",
+          "time": "2025",
+          "valor": 4451.2
+        },
+        {
+          "isco08": "OC82",
+          "time": "2025",
+          "valor": 1453.7
+        },
+        {
+          "isco08": "OC83",
+          "time": "2025",
+          "valor": 8665.4
+        },
+        {
+          "isco08": "OC9",
+          "time": "2025",
+          "valor": 17141.5
+        },
+        {
+          "isco08": "OC91",
+          "time": "2025",
+          "valor": 6749.0
+        },
+        {
+          "isco08": "OC92",
+          "time": "2025",
+          "valor": 1467.2
+        },
+        {
+          "isco08": "OC93",
+          "time": "2025",
+          "valor": 5332.2
+        },
+        {
+          "isco08": "OC94",
+          "time": "2025",
+          "valor": 1541.5
+        },
+        {
+          "isco08": "OC95",
+          "time": "2025",
+          "valor": 109.6
+        },
+        {
+          "isco08": "OC96",
+          "time": "2025",
+          "valor": 1928.3
+        },
+        {
+          "isco08": "TOTAL",
+          "time": "2025",
+          "valor": 207841.9
+        }
+      ]
+    },
+    "earn_ses22_28": {
+      "actualizada": "2026-02-09T23:00:00+0100",
+      "filtro": {
+        "indic_se": ["ERN"],
+        "unit": ["EUR"],
+        "sizeclas": ["GE10"]
+      },
+      "registros": [
+        {
+          "sex": "F",
+          "isco08": "OC0",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 44246
+        },
+        {
+          "sex": "F",
+          "isco08": "OC0",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 49021
+        },
+        {
+          "sex": "F",
+          "isco08": "OC0",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 43181
+        },
+        {
+          "sex": "F",
+          "isco08": "OC0",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 39052
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 57931
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 55869
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 65224
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 36308
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1-5",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 37824
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1-5",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 37998
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1-5",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 41412
+        },
+        {
+          "sex": "F",
+          "isco08": "OC1-5",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 29487
+        },
+        {
+          "sex": "F",
+          "isco08": "OC2",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 44265
+        },
+        {
+          "sex": "F",
+          "isco08": "OC2",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 44077
+        },
+        {
+          "sex": "F",
+          "isco08": "OC2",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 48592
+        },
+        {
+          "sex": "F",
+          "isco08": "OC2",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 33839
+        },
+        {
+          "sex": "F",
+          "isco08": "OC3",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 39392
+        },
+        {
+          "sex": "F",
+          "isco08": "OC3",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 39527
+        },
+        {
+          "sex": "F",
+          "isco08": "OC3",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 43719
+        },
+        {
+          "sex": "F",
+          "isco08": "OC3",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 31201
+        },
+        {
+          "sex": "F",
+          "isco08": "OC4",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 33592
+        },
+        {
+          "sex": "F",
+          "isco08": "OC4",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 32559
+        },
+        {
+          "sex": "F",
+          "isco08": "OC4",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 37756
+        },
+        {
+          "sex": "F",
+          "isco08": "OC4",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 26675
+        },
+        {
+          "sex": "F",
+          "isco08": "OC5",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 27571
+        },
+        {
+          "sex": "F",
+          "isco08": "OC5",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 26901
+        },
+        {
+          "sex": "F",
+          "isco08": "OC5",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 29290
+        },
+        {
+          "sex": "F",
+          "isco08": "OC5",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 26008
+        },
+        {
+          "sex": "F",
+          "isco08": "OC6",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 31559
+        },
+        {
+          "sex": "F",
+          "isco08": "OC6",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 31707
+        },
+        {
+          "sex": "F",
+          "isco08": "OC6",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 31842
+        },
+        {
+          "sex": "F",
+          "isco08": "OC6",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 30698
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 23510
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 23008
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 23820
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 24224
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7-9",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 23043
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7-9",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 22368
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7-9",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 23504
+        },
+        {
+          "sex": "F",
+          "isco08": "OC7-9",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 23626
+        },
+        {
+          "sex": "F",
+          "isco08": "OC8",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 23508
+        },
+        {
+          "sex": "F",
+          "isco08": "OC8",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 22760
+        },
+        {
+          "sex": "F",
+          "isco08": "OC8",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 24425
+        },
+        {
+          "sex": "F",
+          "isco08": "OC8",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 23333
+        },
+        {
+          "sex": "F",
+          "isco08": "OC9",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 22789
+        },
+        {
+          "sex": "F",
+          "isco08": "OC9",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 22040
+        },
+        {
+          "sex": "F",
+          "isco08": "OC9",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 23204
+        },
+        {
+          "sex": "F",
+          "isco08": "OC9",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 23529
+        },
+        {
+          "sex": "F",
+          "isco08": "TOTAL",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 35128
+        },
+        {
+          "sex": "F",
+          "isco08": "TOTAL",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 35524
+        },
+        {
+          "sex": "F",
+          "isco08": "TOTAL",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 37336
+        },
+        {
+          "sex": "F",
+          "isco08": "TOTAL",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 28613
+        },
+        {
+          "sex": "M",
+          "isco08": "OC0",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 58478
+        },
+        {
+          "sex": "M",
+          "isco08": "OC0",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 69154
+        },
+        {
+          "sex": "M",
+          "isco08": "OC0",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 61483
+        },
+        {
+          "sex": "M",
+          "isco08": "OC0",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 40188
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 85240
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 74496
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 102816
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 42334
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1-5",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 51156
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1-5",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 50043
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1-5",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 61457
+        },
+        {
+          "sex": "M",
+          "isco08": "OC1-5",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 32169
+        },
+        {
+          "sex": "M",
+          "isco08": "OC2",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 60364
+        },
+        {
+          "sex": "M",
+          "isco08": "OC2",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 58434
+        },
+        {
+          "sex": "M",
+          "isco08": "OC2",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 72427
+        },
+        {
+          "sex": "M",
+          "isco08": "OC2",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 38643
+        },
+        {
+          "sex": "M",
+          "isco08": "OC3",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 48489
+        },
+        {
+          "sex": "M",
+          "isco08": "OC3",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 47619
+        },
+        {
+          "sex": "M",
+          "isco08": "OC3",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 56672
+        },
+        {
+          "sex": "M",
+          "isco08": "OC3",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 33337
+        },
+        {
+          "sex": "M",
+          "isco08": "OC4",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 38039
+        },
+        {
+          "sex": "M",
+          "isco08": "OC4",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 37695
+        },
+        {
+          "sex": "M",
+          "isco08": "OC4",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 44661
+        },
+        {
+          "sex": "M",
+          "isco08": "OC4",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 27722
+        },
+        {
+          "sex": "M",
+          "isco08": "OC5",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 29279
+        },
+        {
+          "sex": "M",
+          "isco08": "OC5",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 29714
+        },
+        {
+          "sex": "M",
+          "isco08": "OC5",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 30659
+        },
+        {
+          "sex": "M",
+          "isco08": "OC5",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 26474
+        },
+        {
+          "sex": "M",
+          "isco08": "OC6",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 30295
+        },
+        {
+          "sex": "M",
+          "isco08": "OC6",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 30881
+        },
+        {
+          "sex": "M",
+          "isco08": "OC6",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 32396
+        },
+        {
+          "sex": "M",
+          "isco08": "OC6",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 25880
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 32863
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 33376
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 34992
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 27583
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7-9",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 30428
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7-9",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 30554
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7-9",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 32281
+        },
+        {
+          "sex": "M",
+          "isco08": "OC7-9",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 26236
+        },
+        {
+          "sex": "M",
+          "isco08": "OC8",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 30791
+        },
+        {
+          "sex": "M",
+          "isco08": "OC8",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 30273
+        },
+        {
+          "sex": "M",
+          "isco08": "OC8",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 32383
+        },
+        {
+          "sex": "M",
+          "isco08": "OC8",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 27369
+        },
+        {
+          "sex": "M",
+          "isco08": "OC9",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 25587
+        },
+        {
+          "sex": "M",
+          "isco08": "OC9",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 25747
+        },
+        {
+          "sex": "M",
+          "isco08": "OC9",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 26866
+        },
+        {
+          "sex": "M",
+          "isco08": "OC9",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 23560
+        },
+        {
+          "sex": "M",
+          "isco08": "TOTAL",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 42610
+        },
+        {
+          "sex": "M",
+          "isco08": "TOTAL",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 42524
+        },
+        {
+          "sex": "M",
+          "isco08": "TOTAL",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 48831
+        },
+        {
+          "sex": "M",
+          "isco08": "TOTAL",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 29512
+        },
+        {
+          "sex": "T",
+          "isco08": "OC0",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 53997
+        },
+        {
+          "sex": "T",
+          "isco08": "OC0",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 63069
+        },
+        {
+          "sex": "T",
+          "isco08": "OC0",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 55331
+        },
+        {
+          "sex": "T",
+          "isco08": "OC0",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 39838
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 74626
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 66897
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 89641
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 39429
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1-5",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 43737
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1-5",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 43422
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1-5",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 50187
+        },
+        {
+          "sex": "T",
+          "isco08": "OC1-5",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 30651
+        },
+        {
+          "sex": "T",
+          "isco08": "OC2",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 51477
+        },
+        {
+          "sex": "T",
+          "isco08": "OC2",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 50579
+        },
+        {
+          "sex": "T",
+          "isco08": "OC2",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 59069
+        },
+        {
+          "sex": "T",
+          "isco08": "OC2",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 35990
+        },
+        {
+          "sex": "T",
+          "isco08": "OC3",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 43974
+        },
+        {
+          "sex": "T",
+          "isco08": "OC3",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 43664
+        },
+        {
+          "sex": "T",
+          "isco08": "OC3",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 50363
+        },
+        {
+          "sex": "T",
+          "isco08": "OC3",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 32189
+        },
+        {
+          "sex": "T",
+          "isco08": "OC4",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 35388
+        },
+        {
+          "sex": "T",
+          "isco08": "OC4",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 34637
+        },
+        {
+          "sex": "T",
+          "isco08": "OC4",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 40345
+        },
+        {
+          "sex": "T",
+          "isco08": "OC4",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 27159
+        },
+        {
+          "sex": "T",
+          "isco08": "OC5",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 28155
+        },
+        {
+          "sex": "T",
+          "isco08": "OC5",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 27878
+        },
+        {
+          "sex": "T",
+          "isco08": "OC5",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 29725
+        },
+        {
+          "sex": "T",
+          "isco08": "OC5",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 26180
+        },
+        {
+          "sex": "T",
+          "isco08": "OC6",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 30738
+        },
+        {
+          "sex": "T",
+          "isco08": "OC6",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 31178
+        },
+        {
+          "sex": "T",
+          "isco08": "OC6",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 32197
+        },
+        {
+          "sex": "T",
+          "isco08": "OC6",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 27415
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 31598
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 31983
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 33316
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 27220
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7-9",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 28311
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7-9",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 28355
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7-9",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 29358
+        },
+        {
+          "sex": "T",
+          "isco08": "OC7-9",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 25650
+        },
+        {
+          "sex": "T",
+          "isco08": "OC8",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 29469
+        },
+        {
+          "sex": "T",
+          "isco08": "OC8",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 28899
+        },
+        {
+          "sex": "T",
+          "isco08": "OC8",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 30925
+        },
+        {
+          "sex": "T",
+          "isco08": "OC8",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 26681
+        },
+        {
+          "sex": "T",
+          "isco08": "OC9",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 24121
+        },
+        {
+          "sex": "T",
+          "isco08": "OC9",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 23900
+        },
+        {
+          "sex": "T",
+          "isco08": "OC9",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 24599
+        },
+        {
+          "sex": "T",
+          "isco08": "OC9",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 23548
+        },
+        {
+          "sex": "T",
+          "isco08": "TOTAL",
+          "age": "TOTAL",
+          "time": "2022",
+          "valor": 39058
+        },
+        {
+          "sex": "T",
+          "isco08": "TOTAL",
+          "age": "Y30-49",
+          "time": "2022",
+          "valor": 39224
+        },
+        {
+          "sex": "T",
+          "isco08": "TOTAL",
+          "age": "Y_GE50",
+          "time": "2022",
+          "valor": 43246
+        },
+        {
+          "sex": "T",
+          "isco08": "TOTAL",
+          "age": "Y_LT30",
+          "time": "2022",
+          "valor": 29099
+        }
+      ]
+    },
+    "earn_ses22_30": {
+      "actualizada": "2026-02-09T23:00:00+0100",
+      "filtro": {
+        "indic_se": ["ERN"],
+        "unit": ["EUR"],
+        "sizeclas": ["GE10"],
+        "nace_r2": ["B-S_X_O"],
+        "sex": ["T"]
+      },
+      "registros": [
+        {
+          "isced11": "ED0-2",
+          "time": "2022",
+          "valor": 27165
+        },
+        {
+          "isced11": "ED3_4",
+          "time": "2022",
+          "valor": 34282
+        },
+        {
+          "isced11": "ED5-8",
+          "time": "2022",
+          "valor": 50948
+        },
+        {
+          "isced11": "TOTAL",
+          "time": "2022",
+          "valor": 39058
+        }
+      ]
+    },
+    "lfsi_emp_a": {
+      "actualizada": "2026-11-06T23:00:00+0100",
+      "filtro": {
+        "time": ["2025"]
+      },
+      "registros": [
+        {
+          "sex": "F",
+          "time": "2025",
+          "valor": 71.3
+        },
+        {
+          "sex": "M",
+          "time": "2025",
+          "valor": 80.9
+        },
+        {
+          "sex": "T",
+          "time": "2025",
+          "valor": 76.1
+        }
+      ]
+    },
+    "lfsi_emp_q": {
+      "actualizada": "2026-11-06T23:00:00+0100",
+      "filtro": {},
+      "registros": [
+        {
+          "time": "2020-Q1",
+          "valor": 197259
+        },
+        {
+          "time": "2020-Q2",
+          "valor": 191790
+        },
+        {
+          "time": "2020-Q3",
+          "valor": 193746
+        },
+        {
+          "time": "2020-Q4",
+          "valor": 194703
+        },
+        {
+          "time": "2021-Q1",
+          "valor": 194496
+        },
+        {
+          "time": "2021-Q2",
+          "valor": 196698
+        },
+        {
+          "time": "2021-Q3",
+          "valor": 198910
+        },
+        {
+          "time": "2021-Q4",
+          "valor": 200055
+        },
+        {
+          "time": "2022-Q1",
+          "valor": 201033
+        },
+        {
+          "time": "2022-Q2",
+          "valor": 202230
+        },
+        {
+          "time": "2022-Q3",
+          "valor": 202455
+        },
+        {
+          "time": "2022-Q4",
+          "valor": 203320
+        },
+        {
+          "time": "2023-Q1",
+          "valor": 204091
+        },
+        {
+          "time": "2023-Q2",
+          "valor": 204627
+        },
+        {
+          "time": "2023-Q3",
+          "valor": 204770
+        },
+        {
+          "time": "2023-Q4",
+          "valor": 205538
+        },
+        {
+          "time": "2024-Q1",
+          "valor": 206022
+        },
+        {
+          "time": "2024-Q2",
+          "valor": 206438
+        },
+        {
+          "time": "2024-Q3",
+          "valor": 206559
+        },
+        {
+          "time": "2024-Q4",
+          "valor": 206789
+        },
+        {
+          "time": "2025-Q1",
+          "valor": 207323
+        },
+        {
+          "time": "2025-Q2",
+          "valor": 207800
+        },
+        {
+          "time": "2025-Q3",
+          "valor": 207908
+        },
+        {
+          "time": "2025-Q4",
+          "valor": 208340
+        },
+        {
+          "time": "2026-Q1",
+          "valor": 208516
+        },
+        {
+          "time": "2026-Q2",
+          "valor": 208610
+        }
+      ]
+    },
+    "une_rt_m_personas": {
+      "actualizada": "2026-11-24T11:00:00+0100",
+      "filtro": {},
+      "registros": [
+        {
+          "time": "2020-01",
+          "valor": 14259
+        },
+        {
+          "time": "2020-02",
+          "valor": 14002
+        },
+        {
+          "time": "2020-03",
+          "valor": 13548
+        },
+        {
+          "time": "2020-04",
+          "valor": 14062
+        },
+        {
+          "time": "2020-05",
+          "valor": 14529
+        },
+        {
+          "time": "2020-06",
+          "valor": 15385
+        },
+        {
+          "time": "2020-07",
+          "valor": 16172
+        },
+        {
+          "time": "2020-08",
+          "valor": 16462
+        },
+        {
+          "time": "2020-09",
+          "valor": 16332
+        },
+        {
+          "time": "2020-10",
+          "valor": 16000
+        },
+        {
+          "time": "2020-11",
+          "valor": 15676
+        },
+        {
+          "time": "2020-12",
+          "valor": 15740
+        },
+        {
+          "time": "2021-01",
+          "valor": 15830
+        },
+        {
+          "time": "2021-02",
+          "valor": 15889
+        },
+        {
+          "time": "2021-03",
+          "valor": 15852
+        },
+        {
+          "time": "2021-04",
+          "valor": 15943
+        },
+        {
+          "time": "2021-05",
+          "valor": 15638
+        },
+        {
+          "time": "2021-06",
+          "valor": 15281
+        },
+        {
+          "time": "2021-07",
+          "valor": 14872
+        },
+        {
+          "time": "2021-08",
+          "valor": 14731
+        },
+        {
+          "time": "2021-09",
+          "valor": 14387
+        },
+        {
+          "time": "2021-10",
+          "valor": 14173
+        },
+        {
+          "time": "2021-11",
+          "valor": 13955
+        },
+        {
+          "time": "2021-12",
+          "valor": 13809
+        },
+        {
+          "time": "2022-01",
+          "valor": 13622
+        },
+        {
+          "time": "2022-02",
+          "valor": 13474
+        },
+        {
+          "time": "2022-03",
+          "valor": 13429
+        },
+        {
+          "time": "2022-04",
+          "valor": 13389
+        },
+        {
+          "time": "2022-05",
+          "valor": 13342
+        },
+        {
+          "time": "2022-06",
+          "valor": 13336
+        },
+        {
+          "time": "2022-07",
+          "valor": 13239
+        },
+        {
+          "time": "2022-08",
+          "valor": 13281
+        },
+        {
+          "time": "2022-09",
+          "valor": 13261
+        },
+        {
+          "time": "2022-10",
+          "valor": 13245
+        },
+        {
+          "time": "2022-11",
+          "valor": 13362
+        },
+        {
+          "time": "2022-12",
+          "valor": 13381
+        },
+        {
+          "time": "2023-01",
+          "valor": 13262
+        },
+        {
+          "time": "2023-02",
+          "valor": 13217
+        },
+        {
+          "time": "2023-03",
+          "valor": 13132
+        },
+        {
+          "time": "2023-04",
+          "valor": 13101
+        },
+        {
+          "time": "2023-05",
+          "valor": 13080
+        },
+        {
+          "time": "2023-06",
+          "valor": 13090
+        },
+        {
+          "time": "2023-07",
+          "valor": 13217
+        },
+        {
+          "time": "2023-08",
+          "valor": 13195
+        },
+        {
+          "time": "2023-09",
+          "valor": 13291
+        },
+        {
+          "time": "2023-10",
+          "valor": 13420
+        },
+        {
+          "time": "2023-11",
+          "valor": 13338
+        },
+        {
+          "time": "2023-12",
+          "valor": 13328
+        },
+        {
+          "time": "2024-01",
+          "valor": 13360
+        },
+        {
+          "time": "2024-02",
+          "valor": 13300
+        },
+        {
+          "time": "2024-03",
+          "valor": 13192
+        },
+        {
+          "time": "2024-04",
+          "valor": 13160
+        },
+        {
+          "time": "2024-05",
+          "valor": 13078
+        },
+        {
+          "time": "2024-06",
+          "valor": 13101
+        },
+        {
+          "time": "2024-07",
+          "valor": 13132
+        },
+        {
+          "time": "2024-08",
+          "valor": 13044
+        },
+        {
+          "time": "2024-09",
+          "valor": 12997
+        },
+        {
+          "time": "2024-10",
+          "valor": 12825
+        },
+        {
+          "time": "2024-11",
+          "valor": 12850
+        },
+        {
+          "time": "2024-12",
+          "valor": 12971
+        },
+        {
+          "time": "2025-01",
+          "valor": 13211
+        },
+        {
+          "time": "2025-02",
+          "valor": 13155
+        },
+        {
+          "time": "2025-03",
+          "valor": 13270
+        },
+        {
+          "time": "2025-04",
+          "valor": 13163
+        },
+        {
+          "time": "2025-05",
+          "valor": 13213
+        },
+        {
+          "time": "2025-06",
+          "valor": 13200
+        },
+        {
+          "time": "2025-07",
+          "valor": 13236
+        },
+        {
+          "time": "2025-08",
+          "valor": 13273
+        },
+        {
+          "time": "2025-09",
+          "valor": 13302
+        },
+        {
+          "time": "2025-10",
+          "valor": 13377
+        },
+        {
+          "time": "2025-11",
+          "valor": 13297
+        },
+        {
+          "time": "2025-12",
+          "valor": 13246
+        },
+        {
+          "time": "2026-01",
+          "valor": 13260
+        },
+        {
+          "time": "2026-02",
+          "valor": 13480
+        },
+        {
+          "time": "2026-03",
+          "valor": 13553
+        },
+        {
+          "time": "2026-04",
+          "valor": 13548
+        },
+        {
+          "time": "2026-05",
+          "valor": 13529
+        },
+        {
+          "time": "2026-06",
+          "valor": 13664
+        },
+        {
+          "time": "2026-07",
+          "valor": 13655
+        },
+        {
+          "time": "2026-08",
+          "valor": 13668
+        },
+        {
+          "time": "2026-09",
+          "valor": 13773
+        }
+      ]
+    }
+  }
+}

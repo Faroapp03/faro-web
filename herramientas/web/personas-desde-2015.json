@@ -1,0 +1,18 @@
+{
+  "fuente": "Eurostat, lfst_r_lfe2emp (personas con empleo) y lfst_r_lfu3pers (personas en paro), por región NUTS 2, de 15 a 74 años, en miles",
+  "licencia": "Aviso de copyright de Eurostat: reutilización permitida citando la fuente",
+  "aviso": "Extracto provisional para la tarjeta de la 04: no ha pasado por la validación del paquete de datos (datos/).",
+  "descargado": "2026-11-29",
+  "cataluna": {
+    "anios": [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    "empleo_miles": [3076.4, 3182.3, 3273.8, 3360.0, 3438.3, 3332.0, 3487.1, 3590.1, 3729.7, 3819.8, 3909.5],
+    "paro_miles": [703.1, 593.6, 507.2, 436.4, 426.4, 482.3, 462.1, 398.0, 384.4, 373.6, 357.0]
+  },
+  "ue": {
+    "anios": [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    "empleo_miles": [
+      189271.8, 192136.0, 195099.4, 197169.8, 199406.2, 196370.0, 197198.9, 201977.2, 204429.0, 206449.6, 207841.9
+    ],
+    "paro_miles": [21166.6, 19340.7, 17341.0, 15491.5, 14335.5, 14995.9, 14986.6, 13317.8, 13185.0, 13097.2, 13319.6]
+  }
+}

@@ -1,10 +1,11 @@
-// Interacción del informe: impresión o PDF, compartir, escuchar y borrar.
+// Interacción del informe: impresión o PDF, el informe de fuentes («Origen de los datos»), compartir, escuchar y borrar.
 // Lo usan la página de ejemplo (informe-ejemplo.js) y el recorrido (recorrido/paso-informe.js), cada vez que pinta un
 // informe. El HTML lo pinta el motor; aquí se aplican medidas por CSSOM y se preparan controles.
 
 import { prepararCompartir } from './compartir-informe.js';
 import { prepararEscucha } from './escuchar-informe.js';
 import { escribir } from './idioma.js';
+import { prepararFuentes } from './informe-fuentes.js';
 import { prepararImpresion } from './pdf/impresion.js';
 import { traducible } from './textos.js';
 
@@ -70,6 +71,7 @@ export function prepararInforme(raiz, { alBorrar } = {}) {
   aplicarMedidas(raiz);
   prepararImpresion(raiz, signal);
   prepararBotones(raiz, alBorrar, signal);
+  prepararFuentes(raiz, signal);
   // Los controles de compartir y escuchar pertenecen al informe presentado.
   prepararCompartir(raiz, signal);
   prepararEscucha(raiz, signal);

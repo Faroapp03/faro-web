@@ -108,7 +108,30 @@ function compararFechas(x: string | undefined, y: string | undefined): number {
   }
   return x < y ? -1 : 1;
 }
-/** También sirve a la consulta del catálogo completo. El orden y los recuentos tienen una sola implementación. */
+/** El orden de los niveles: de Inicial a Avanzado; sin nivel, al final. */
+const POSICION_DEL_NIVEL: Readonly<Record<string, number>> = Object.freeze({ inicial: 0, intermedio: 1, avanzado: 2 });
+const SIN_NIVEL = 3;
+
+/** Compara por nivel, de Inicial a Avanzado; los que no lo tienen van al final. */
+function compararNiveles(a: FichaListado, b: FichaListado): number {
+  const posicion = (ficha: FichaListado) => POSICION_DEL_NIVEL[ficha.nivel.valor ?? ''] ?? SIN_NIVEL;
+  return posicion(a) - posicion(b);
+}
+
+/**
+ * Compara por la fecha de inicio: «tarde» invierte el orden, pero lo que no tiene fecha sigue al final en los dos.
+ * @param inverso Si van primero los que empiezan más tarde.
+ */
+function compararInicio(x: string | undefined, y: string | undefined, inverso: boolean): number {
+  const resultado = compararFechas(x, y);
+  return inverso && x !== undefined && y !== undefined ? -resultado : resultado;
+}
+
+/**
+ * También sirve a la consulta del catálogo completo. El orden y los recuentos tienen una sola implementación. Órdenes:
+ * «proximos» (empiezan antes), «tarde» (empiezan más tarde), «nivel» (de Inicial a Avanzado y, en cada nivel, los que
+ * empiezan antes) y «nombre». Al final, siempre, el nombre y la identidad.
+ */
 export function consultarFichas(
   vigentes: readonly FichaListado[],
   filtros: FiltrosCatalogo,
@@ -130,9 +153,12 @@ export function consultarFichas(
   const ofertas = filas.filter((fila) => cumple(fila, filtros));
   const orden = new Intl.Collator(contexto.idioma, { sensitivity: 'base', numeric: true });
   const fechas = filtros.orden === 'nombre' ? undefined : new Map(ofertas.map((o) => [o, diaDeCursado(o, ahora)]));
+  const porNivel = filtros.orden === 'nivel';
+  const inverso = filtros.orden === 'tarde';
   ofertas.sort(
     (a, b) =>
-      (fechas && compararFechas(fechas.get(a), fechas.get(b))) ||
+      (porNivel && compararNiveles(a, b)) ||
+      (fechas && compararInicio(fechas.get(a), fechas.get(b), inverso)) ||
       orden.compare(a.titulo_programa, b.titulo_programa) ||
       orden.compare(a.identidad, b.identidad),
   );
