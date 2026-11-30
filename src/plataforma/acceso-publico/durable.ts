@@ -146,6 +146,7 @@ import {
   MAX_RESPUESTA,
   PLAZO_CLIENTE_MS,
   PLAZO_LECTURA_MS,
+  plazoDeLaRuta,
 } from './durable-limites.ts';
 import {
   esRutaInstitucionesDurable,
@@ -476,7 +477,7 @@ export class AlmacenPublicoDurable
       if (trabajo || activacion || esRutaInstitucionesDurable(ruta) || esRutaAccesosDurable(ruta)) {
         exigirTrabajo(new TextEncoder().encode(texto).byteLength <= limitesMensajes(ruta).entrada);
       }
-      return await conPlazo(this.tiempoLimiteMs, async (signal) => {
+      return await conPlazo(plazoDeLaRuta(ruta, this.tiempoLimiteMs), async (signal) => {
         const remoto = this.espacio.get(this.espacio.idFromName(NOMBRE));
         const respuesta = await remoto.fetch(
           new Request(`${URL_PRIVADA}${ruta}`, {

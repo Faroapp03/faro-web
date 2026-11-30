@@ -7,6 +7,7 @@ import type { PoliticaControles } from '../../src/administracion/controles.ts';
 import { leerObservacionDatosTrabajo, MAX_OBSERVACION_DATOS_BYTES } from '../../src/administracion/datos-trabajo.ts';
 import { type EstadoDatosPanel, leerEstadoDatosPanel } from '../../src/administracion/estado-datos.js';
 import type { ConfianzaOidcGitHub, IdentidadEjecucionGitHub } from '../../src/administracion/oidc-github.ts';
+import { PLAZO_RESULTADO_MS } from '../../src/administracion/plazos-mantenimiento.ts';
 import type { ReciboTrabajo } from '../../src/administracion/trabajos.ts';
 import { MAX_RESPUESTA_DATOS_PANEL_DURABLE } from '../../src/plataforma/acceso-publico/datos-panel-durable.ts';
 import {
@@ -15,6 +16,7 @@ import {
   type EspacioAccesoPublicoDurable,
   type EstadoAccesoPublicoDurable,
 } from '../../src/plataforma/acceso-publico/durable.ts';
+import { PLAZO_CLIENTE_MS, PLAZO_RECIBO_MS } from '../../src/plataforma/acceso-publico/durable-limites.ts';
 import { SesionUnicaDurable } from '../../src/plataforma/acceso-publico/sesion-unica-cliente-durable.ts';
 import type { ValorSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
 import {
@@ -36,6 +38,8 @@ const SEGUNDO = 1000;
 const VALIDEZ_S = 60;
 const NUM_FUENTES = 60;
 const PLAZO_MS = 20;
+/** Cuántas veces el plazo general del cliente tarda la respuesta lenta: lo pasa de largo y no llega al del recibo. */
+const RETRASO_SOBRE_EL_PLAZO = 10;
 const HTTP_CORRECTO = 200;
 const HTTP_INVALIDO = 400;
 const ACCESO = { huellaSesion: 'a'.repeat(TAM_HUELLA), huellaPrincipal: 'b'.repeat(TAM_HUELLA) };
@@ -153,6 +157,20 @@ function clienteInterceptado(m: ReturnType<typeof montaje>, transformar: (r: Res
 function peticion(ruta: string, texto: string) {
   return new Request(`https://registro-socios.invalid${ruta}`, { method: 'POST', body: texto });
 }
+
+test('el recibo, que lleva el catálogo privado, tiene su propio plazo: un registro lento se aplica y una lectura lenta no', async (t) => {
+  const m = montaje(t);
+  await preparar(m);
+  const lento = clienteInterceptado(m, async (respuesta) => {
+    await new Promise((listo) => setTimeout(listo, PLAZO_MS * RETRASO_SOBRE_EL_PLAZO));
+    return respuesta;
+  });
+  const r = recibo();
+  assert.equal((await lento.registrarRecibo(r, HUELLA, identidad(), datos(r.terminadoEn))).estado, 'aplicado');
+  await assert.rejects(lento.leerTrabajoPrivado(), AlmacenPublicoNoDisponible);
+  // Dentro del plazo del resultado caben el recibo y, antes, una llamada corriente al objeto.
+  assert.ok(PLAZO_RECIBO_MS + PLAZO_CLIENTE_MS <= PLAZO_RESULTADO_MS);
+});
 
 test('una instantánea mayor que 8 KiB atraviesa recibo y lectura privada, persiste y desaparece ante siguiente reserva', async (t) => {
   const m = montaje(t);
