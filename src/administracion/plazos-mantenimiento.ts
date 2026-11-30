@@ -19,10 +19,9 @@ export const PLAZO_PRUEBA_MANIFIESTO_MS = ESPERA_CLAVES_MS + PLAZO_RECEPTOR_MANT
 /**
  * El recibo puede llegar a 4 MiB y su receptor encadena, sin solapar, una lectura del almacén (hasta 3 s), la
  * descarga de las claves OIDC si no están en caché (hasta 5 s) y el registro del recibo con su copia fijada (hasta
- * 3 s): 11 s de esperas propias, más leer y validar el cuerpo. Con 5 s, un recibo grande con las claves frías no
- * cabía y el servidor respondía «plazo agotado» a un envío válido.
+ * 10 s). Los cuatro segundos restantes dan margen para leer, decodificar y validar el cuerpo en el receptor.
  */
-export const PLAZO_RESULTADO_MS = 15_000;
+export const PLAZO_RESULTADO_MS = 22_000;
 
 /** Todos los plazos de los receptores que llama el cliente del job, para contrastarlos con su espera. */
 export const PLAZOS_RECEPTORES_MANTENIMIENTO_MS: readonly number[] = Object.freeze([

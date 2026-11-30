@@ -247,10 +247,11 @@ que no envió ni recibo ni cierre, el servidor lo cierra con `ultimoFallo: {"cau
 El campo solo acompaña a un resultado `rechazado` o `ejecucion-sin-recibo`, y el trabajo siguiente lo sustituye: uno
 correcto ya no lo lleva.
 
-El receptor admite el recibo y su copia fijada del catálogo (132 KiB más 4 MiB como mucho) y tiene un plazo de 15
-segundos (`PLAZO_RESULTADO_MS`, `src/administracion/plazos-mantenimiento.ts`): en serie, una lectura del almacén y un
-registro (hasta 3 s cada uno), la descarga de las claves OIDC cuando no están en caché (hasta 5 s), y leer y validar
-el cuerpo. Con cinco segundos, un recibo de 3 MiB con las claves frías no cabía. Pasado el plazo responde
+El receptor admite el recibo y su copia fijada del catálogo (132 KiB más 4 MiB como mucho). Dispone de 22 segundos
+(`PLAZO_RESULTADO_MS` en `src/administracion/plazos-mantenimiento.ts`). Primero consulta el almacén (hasta 3 s),
+luego descarga las claves OIDC si hacen falta (hasta 5 s) y por último registra el recibo (hasta 10 s). Al registrar,
+el objeto puede dedicar hasta 6 de esos 10 segundos a leer el cuerpo por tramos. El presupuesto total incluye también
+4 segundos de margen para el trabajo del receptor. Pasado el plazo responde
 `504 plazo_agotado`, que no es un rechazo: el registro puede haber quedado hecho. Reenviar los mismos bytes lo registra
 o, si ya lo estaba, responde `repetido`. Un recibo distinto sobre el mismo trabajo, o uno para un trabajo ya cerrado de otra forma, es `409
 conflicto`. El espacio de rutas
@@ -491,10 +492,10 @@ y conciliar el trabajo mediante el protocolo anterior.
 
 Cada fase obtiene un JWT nuevo para la audiencia fijada. Las peticiones usan TLS, el perfil genérico central (UA y tres pistas),
 cuerpos acotados y no siguen redirecciones ni reintentos automáticos. La conexión se
-limita a cinco segundos. La lectura espera 20 segundos: el plazo del receptor más lento (15 s) y cinco de margen para
+limita a cinco segundos. La lectura espera 27 segundos, incluidos los 22 del receptor más lento y cinco de margen para
 el montaje del panel y la red. Si esperara lo mismo que el servidor, cortaría justo cuando este va a contestar y no
 sabría si fue un plazo o un rechazo; una prueba de contrato coteja ese plazo con el del código del servidor. Cada fase
-tiene un presupuesto de 50 segundos, el de dos conexiones y dos lecturas (el token OIDC y la llamada); una operación ya
+tiene un presupuesto de 64 segundos, el de dos conexiones y dos lecturas (el token OIDC y la llamada); una operación ya
 iniciada de DNS o del sistema puede añadir margen. El job debe imponer también un plazo global.
 Un error no imprime cuerpos, rutas privadas ni credenciales, ni se interpreta como permiso o éxito.
 

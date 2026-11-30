@@ -16,7 +16,12 @@ import {
   type EspacioAccesoPublicoDurable,
   type EstadoAccesoPublicoDurable,
 } from '../../src/plataforma/acceso-publico/durable.ts';
-import { PLAZO_CLIENTE_MS, PLAZO_RECIBO_MS } from '../../src/plataforma/acceso-publico/durable-limites.ts';
+import {
+  PLAZO_CLIENTE_MS,
+  PLAZO_LECTURA_MS,
+  PLAZO_LECTURA_RECIBO_MS,
+  PLAZO_RECIBO_MS,
+} from '../../src/plataforma/acceso-publico/durable-limites.ts';
 import { SesionUnicaDurable } from '../../src/plataforma/acceso-publico/sesion-unica-cliente-durable.ts';
 import type { ValorSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
 import {
@@ -170,6 +175,44 @@ test('el recibo, que lleva el catálogo privado, tiene su propio plazo: un regis
   await assert.rejects(lento.leerTrabajoPrivado(), AlmacenPublicoNoDisponible);
   // Dentro del plazo del resultado caben el recibo y, antes, una llamada corriente al objeto.
   assert.ok(PLAZO_RECIBO_MS + PLAZO_CLIENTE_MS <= PLAZO_RESULTADO_MS);
+});
+
+test('el objeto recibe un recibo por tramos aun cuando entre ellos pasa el plazo de lectura general', async (t) => {
+  const m = montaje(t);
+  await preparar(m);
+  const r = recibo();
+  const estado = datos(r.terminadoEn);
+  const texto = JSON.stringify({ recibo: r, huellaRecibo: HUELLA, identidad: identidad(), estado });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const flujo = new TransformStream<Uint8Array, Uint8Array>();
+  const escritor = flujo.writable.getWriter();
+  const partes = new TextEncoder().encode(texto);
+  const mitad = Math.floor(partes.length / 2);
+  const opciones = { method: 'POST', body: flujo.readable, duplex: 'half' } as const;
+  const respuesta = m.fetch(new Request('https://registro-socios.invalid/trabajos/recibo', opciones));
+  await escritor.write(partes.subarray(0, mitad));
+  t.mock.timers.tick(PLAZO_LECTURA_MS + 1);
+  await escritor.write(partes.subarray(mitad));
+  await escritor.close();
+  assert.equal((await respuesta).status, HTTP_CORRECTO);
+  assert.deepEqual((await m.cliente.leerDatosDelUltimoTrabajo())?.datos, estado);
+});
+
+test('un cuerpo sin terminar caduca antes de que el objeto ejecute SQL', async (t) => {
+  const m = montaje(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const [ruta, plazo] of [
+    ['/trabajos/privado', PLAZO_LECTURA_MS],
+    ['/trabajos/recibo', PLAZO_LECTURA_RECIBO_MS],
+  ] as const) {
+    const flujo = new TransformStream<Uint8Array, Uint8Array>();
+    const opciones = { method: 'POST', body: flujo.readable, duplex: 'half' } as const;
+    const consultas = m.consultas();
+    const respuesta = m.fetch(new Request(`https://registro-socios.invalid${ruta}`, opciones));
+    t.mock.timers.tick(plazo);
+    assert.equal((await respuesta).status, HTTP_INVALIDO);
+    assert.equal(m.consultas(), consultas);
+  }
 });
 
 test('una instantánea mayor que 8 KiB atraviesa recibo y lectura privada, persiste y desaparece ante siguiente reserva', async (t) => {

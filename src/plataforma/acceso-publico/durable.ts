@@ -145,8 +145,8 @@ import {
   MAX_PLAZO_MS,
   MAX_RESPUESTA,
   PLAZO_CLIENTE_MS,
-  PLAZO_LECTURA_MS,
   plazoDeLaRuta,
+  plazoDeLectura,
 } from './durable-limites.ts';
 import {
   esRutaInstitucionesDurable,
@@ -320,7 +320,7 @@ export class AccesoPublicoDurable {
     }
     let cuerpo: unknown;
     try {
-      cuerpo = await conPlazo(PLAZO_LECTURA_MS, (senal) =>
+      cuerpo = await conPlazo(plazoDeLectura(url.pathname), (senal) =>
         jsonLimitado(peticion, limitesMensajes(url.pathname).entrada, senal),
       );
     } catch {

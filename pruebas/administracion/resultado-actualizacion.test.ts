@@ -16,7 +16,7 @@ import type { AlmacenTrabajosActualizacion } from '../../src/administracion/trab
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
 import { MS_POR_SEGUNDO } from '../../src/comun/tiempo.ts';
-import { PLAZO_CLIENTE_MS } from '../../src/plataforma/acceso-publico/durable-limites.ts';
+import { PLAZO_CLIENTE_MS, PLAZO_RECIBO_MS } from '../../src/plataforma/acceso-publico/durable-limites.ts';
 import { crearAlmacenPublicoNode } from '../../src/plataforma/acceso-publico/node.ts';
 import { ESPERA_CLAVES_MS } from '../../src/seguridad/jwt-rs256.ts';
 import { catalogoPrivado } from '../ayudas/catalogo-privado.ts';
@@ -267,7 +267,7 @@ test('retry con mismo cuerpo es idempotente; cambiar texto o instantánea no reu
 
 test('el plazo del receptor cubre sus propias esperas: el almacén y las claves lentos no agotan un envío válido', async (t) => {
   // Lo que puede esperar en serie: una lectura y un registro en el almacén y la descarga de las claves.
-  assert.ok(PLAZO_RESULTADO_MS > 2 * PLAZO_CLIENTE_MS + ESPERA_CLAVES_MS);
+  assert.ok(PLAZO_RESULTADO_MS > PLAZO_CLIENTE_MS + ESPERA_CLAVES_MS + PLAZO_RECIBO_MS);
   const f = await fixture(t);
   // Ninguna espera llega a su tope, pero juntas pasan de los 5 s que tenía el receptor (un ciclo real).
   const ESPERA_MS = 2600;

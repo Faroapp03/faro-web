@@ -22,17 +22,21 @@ import { esRutaVigilanteDurable, MAX_RESPUESTA_VIGILANTE } from './vigilante-dur
 const MAX_MENSAJE = 16_384;
 export const MAX_RESPUESTA = 2048;
 export const PLAZO_LECTURA_MS = 2000;
+/** Dentro de los diez segundos del recibo quedan cuatro para validarlo, escribirlo y contestar. */
+export const PLAZO_LECTURA_RECIBO_MS = 6000;
 export const PLAZO_CLIENTE_MS = 3000;
 export const MAX_PLAZO_MS = 30_000;
 /**
  * El recibo de una actualización validada lleva el catálogo privado (unos 3,4 MB) y el objeto no responde hasta que su
- * escritura es duradera: no cabe con seguridad en el plazo general. Su plazo cabe en el del resultado (15 s) junto a
- * una llamada corriente al objeto.
+ * escritura es duradera: no cabe con seguridad en el plazo general. El plazo incluye la lectura del flujo en el objeto, la validación y la escritura.
  */
 export const PLAZO_RECIBO_MS = 10_000;
 /** El plazo de una llamada al objeto: el general, salvo el del recibo, que nunca baja de PLAZO_RECIBO_MS. */
 export function plazoDeLaRuta(ruta: string, general: number): number {
   return ruta === '/trabajos/recibo' ? Math.max(general, PLAZO_RECIBO_MS) : general;
+}
+export function plazoDeLectura(ruta: string): number {
+  return ruta === '/trabajos/recibo' ? PLAZO_LECTURA_RECIBO_MS : PLAZO_LECTURA_MS;
 }
 export function esRutaEjecucion(ruta: string): boolean {
   return esRutaTrabajosDurable(ruta) || esRutaActivacionDurable(ruta);
