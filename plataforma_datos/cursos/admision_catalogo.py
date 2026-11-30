@@ -35,10 +35,14 @@ VERSION = 1
 VERSION_INDEXADA = 2
 CONJUNTO = "catalogo-cursos"
 ALCANCE = "integridad_procedencia_catalogo_no_oferta_no_publicacion"
-MAX_SQLITE = 512 * 1024 * 1024
+# Cota de la base del catálogo. Midió 259,7 MiB y crece con las altas, unos 11 MiB por día de ciclo: 1 GiB deja más
+# de dos meses de margen.
+MAX_SQLITE = 1024 * 1024 * 1024
 # Cota de cada cuerpo, entero o reconstruido desde sus trozos.
 MAX_ENTRADA = trozos_catalogo.MAX_CUERPO
-MAX_TOTAL_ENTRADAS = 256 * 1024 * 1024
+# Cota conjunta de las evidencias de una admisión. Se conservan las de cada edición, así que crecen con el catálogo:
+# midieron 235,8 MiB en 20.886 archivos, unos 10 MiB más por día de ciclo. 1 GiB deja más de cuatro veces ese volumen.
+MAX_TOTAL_ENTRADAS = 1024 * 1024 * 1024
 # Cota del informe de admisión (`validacion.json`), que se escribe y se relee entero.
 MAX_INFORME = 1024 * 1024
 # Cota lógica por evento o metadatos del almacén, también al reconstruir por trozos. Los controles por

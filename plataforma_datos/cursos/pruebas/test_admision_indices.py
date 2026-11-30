@@ -61,6 +61,25 @@ class AdmisionIndicesPruebas(unittest.TestCase):
             sha256_validacion=self.caso.referencia(self.solicitud.validacion_destino).sha256,
         )
 
+    def test_evidencias_que_pasan_de_256_mib_se_admiten(self) -> None:
+        """Las evidencias del catálogo crecen con cada edición conservada y ya pasan de 256 MiB: 300 MiB se admiten.
+
+        Tres cuerpos de 100 MiB, cada uno por debajo de la cota por archivo, en archivos dispersos para no ocupar disco.
+        """
+        tamano = 100 * 1024 * 1024
+        huella_cero = hashlib.sha256(bytes(tamano)).hexdigest()
+        grandes = []
+        for i in range(3):
+            nombre = f"grande-{i}.body"
+            with (self.raiz / nombre).open("wb") as archivo:
+                archivo.truncate(tamano)
+            grandes.append({"archivo": nombre, "sha256": huella_cero})
+        admision.admitir_snapshot(self.conservar_indice(self.filas() + grandes))
+
+    def test_la_base_del_catalogo_tiene_margen_sobre_su_tamano_medido(self) -> None:
+        """La base del catálogo midió 259,7 MiB y crece con las altas: la cota deja al menos el doble de ese tamaño."""
+        self.assertGreaterEqual(admision.MAX_SQLITE, 2 * int(259.7 * 1024 * 1024))
+
     def test_referencia_ausente_conserva_el_error_de_admision(self) -> None:
         """Tanto al admitir como al releer el informe, una prueba ausente tiene el mismo diagnóstico."""
         admision.admitir_snapshot(self.solicitud)
