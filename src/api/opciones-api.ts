@@ -32,6 +32,7 @@ export function exigirOpcionesApi(entrada: OpcionesApi): void {
     'agentes',
     'administracion',
     'motorDeCursos',
+    'buscadorAlCrear',
   ]);
   if (o.seguridad !== undefined) {
     const s = cerrado(o.seguridad, ['limitadores', 'secretoFirma', 'secretoFirmaAnterior', 'ipDeCloudflare']);

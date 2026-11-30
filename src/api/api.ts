@@ -119,6 +119,11 @@ export interface OpcionesApi {
    * socios. Por defecto, la de la app; las pruebas dan la suya para simular un motor ausente, averiado o bloqueado.
    */
   motorDeCursos?: PuertaDelMotor;
+  /**
+   * Si el índice del buscador se prepara al crear la API. Por defecto, sí. El Worker lo prepara él antes de la primera
+   * ruta que puede usarlo, para que la salud no pague esa preparación en un aislado nuevo (cloudflare/worker.ts).
+   */
+  buscadorAlCrear?: boolean;
 }
 
 /** Una ruta de la API: los grupos del patrón llegan al manejador como parámetros. Todas son lecturas. */
@@ -350,8 +355,10 @@ async function capacidadesAdministradas(
  */
 export async function crearApi(opciones: OpcionesApi): Promise<ResponderApi> {
   exigirOpcionesApi(opciones);
-  // El índice del buscador se prepara al crear la API (en un Worker, al arrancar), no en la primera petición.
-  prepararBuscador(opciones.datos);
+  // El índice del buscador se prepara al crear la API, no en la primera búsqueda, salvo que quien la crea lo prepare.
+  if (opciones.buscadorAlCrear !== false) {
+    prepararBuscador(opciones.datos);
+  }
   const contexto = await crearContexto(opciones);
   const capacidades = await capacidadesAdministradas(contexto, opciones);
   const plazoMs = opciones.plazoMs ?? PLAZO_PETICION_MS;

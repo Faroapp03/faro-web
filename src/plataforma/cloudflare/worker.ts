@@ -20,6 +20,7 @@ import { RUTA_ESTADO_CONECTIVIDAD, responderEstadoConectividad } from '../../api
 import { problema, respuestaConProblema, respuestaDeProblema } from '../../api/http.ts';
 import { RUTA_MCP } from '../../api/mcp/servidor-mcp.ts';
 import { plazoDelEntorno } from '../../api/plazo.ts';
+import { RUTA_SALUD } from '../../api/rutas/salud.ts';
 import { esDescubrimientoOAuth } from '../../api/socios/descubrimiento-oauth.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { listaDeComas } from '../../comun/texto.ts';
@@ -262,7 +263,6 @@ function opcionesDichasEnElRegistro(variables: Record<string, string>): Opciones
 
 /** La API con las variables del entorno, en el orden del servidor local. */
 async function crearApiDelEntorno(env: Entorno, originales: Record<string, string>, raiz: URL): Promise<ApiDelEntorno> {
-  prepararBuscadorDeLaApi();
   const { cerrojo } = loExigido(originales);
   const variables = variablesDelServicio(originales);
   const { seguridad, ...delEntorno } = opcionesDichasEnElRegistro(variables);
@@ -270,6 +270,7 @@ async function crearApiDelEntorno(env: Entorno, originales: Record<string, strin
   const responder = await crearApi({
     ...delEntorno,
     datos,
+    buscadorAlCrear: false,
     motorDeCursos: crearPuertaDeCursosCloudflare(env.CURSOS),
     datosGlobales: await cargarDatosGlobales((peticion) => env.ASSETS.fetch(peticion), raiz),
     origenesPermitidos: listaDeComas(variables.FARO_ORIGENES),
@@ -290,7 +291,6 @@ async function crearApiAdministrada(
   originales: Record<string, string>,
   raiz: URL,
 ): Promise<ApiDelEntorno> {
-  prepararBuscadorDeLaApi();
   const { cerrojo } = loExigido(originales);
   const montaje = await panelDelEntorno(env);
   const variables = variablesDelServicio(originales);
@@ -298,6 +298,7 @@ async function crearApiAdministrada(
   const limitadores = crearLimitadores();
   const responder = await crearApi({
     ...delEntorno,
+    buscadorAlCrear: false,
     agentes: { ...delEntorno.agentes, socios: montaje.socios },
     administracion: {
       leerControles: async (senal) => (await montaje.obtenerPanel()).leerControles(senal),
@@ -486,6 +487,31 @@ async function denegacionAntesDeMontar(peticion: Request, env: Entorno, camino: 
   return respuesta;
 }
 
+/**
+ * La API que atiende esta petición o, si los controles ya la deniegan, la respuesta que la sustituye sin montarla.
+ * El buscador, cientos de milisegundos de CPU en un aislado nuevo, se prepara antes de la primera ruta que puede usarlo,
+ * en el mismo punto y con el mismo 503 si falla que cuando se preparaba al crear la API. La salud no lo usa.
+ */
+async function apiOSustituta(peticion: Request, env: Entorno, url: URL): Promise<ApiDelEntorno | Response> {
+  const camino = caminoDeLaRuta(url.pathname);
+  if (!modoAdministrado(env)) {
+    const denegacion = problemaDeControles(await disponibilidadDelEntorno(env, peticion.signal), url.pathname);
+    if (denegacion) {
+      return respuestaConProblema(peticion, [], denegacion);
+    }
+  } else if (dependeDeLosControles(camino)) {
+    const denegada = await denegacionAntesDeMontar(peticion, env, camino);
+    if (denegada) {
+      return denegada;
+    }
+  }
+  const api = await apiDelEntorno(env, new URL('/', url));
+  if (camino !== RUTA_SALUD) {
+    prepararBuscadorDeLaApi();
+  }
+  return api;
+}
+
 /** Lo que responde la API o, si no ha podido crearse (503) o Access no deja pasar (403), lo que la sustituye. */
 async function responderLaApi(peticion: Request, env: Entorno, url: URL): Promise<Response> {
   let api: ApiDelEntorno;
@@ -493,19 +519,11 @@ async function responderLaApi(peticion: Request, env: Entorno, url: URL): Promis
     if (url.pathname === RUTA_ESTADO_CONECTIVIDAD) {
       return responderEstadoConectividad([], peticion, await disponibilidadDelEntorno(env, peticion.signal));
     }
-    if (!modoAdministrado(env)) {
-      const disponibilidad = await disponibilidadDelEntorno(env, peticion.signal);
-      const denegacion = problemaDeControles(disponibilidad, url.pathname);
-      if (denegacion) {
-        return respuestaConProblema(peticion, [], denegacion);
-      }
-    } else if (dependeDeLosControles(caminoDeLaRuta(url.pathname))) {
-      const denegada = await denegacionAntesDeMontar(peticion, env, caminoDeLaRuta(url.pathname));
-      if (denegada) {
-        return denegada;
-      }
+    const resultado = await apiOSustituta(peticion, env, url);
+    if (resultado instanceof Response) {
+      return resultado;
     }
-    api = await apiDelEntorno(env, new URL('/', url));
+    api = resultado;
   } catch (error) {
     if (url.pathname === RUTA_ESTADO_CONECTIVIDAD) {
       return respuestaConProblema(peticion, [], respuestaDeError(error));

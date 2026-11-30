@@ -7,7 +7,10 @@ import { PAQUETE } from '../../src/plataforma/cloudflare/paquete.ts';
 const PREPARADOS = ['esco', 'vectores', 'catalan', 'clasificaciones'] as const;
 const diferido = (parte: string) => typeof Object.getOwnPropertyDescriptor(PAQUETE, parte)?.get === 'function';
 
-test('servir estáticos no prepara el buscador; la primera API lo prepara sin cambiar su respuesta', async () => {
+const pedir = (ruta: string) =>
+  new Request(`https://ejemplo.invalid${ruta}`, { headers: { [CABECERA_CONTRATO]: String(CONTRATO_API) } });
+
+test('servir estáticos y la salud no preparan el buscador; la primera ruta que busca lo prepara sin cambiar su respuesta', async () => {
   for (const parte of PREPARADOS) {
     assert.equal(diferido(parte), true, `inicio: ${parte}`);
   }
@@ -24,21 +27,24 @@ test('servir estáticos no prepara el buscador; la primera API lo prepara sin ca
   for (const parte of PREPARADOS) {
     assert.equal(diferido(parte), true, `estático: ${parte}`);
   }
-  const respuestas = await Promise.all([
-    worker.fetch(
-      new Request('https://ejemplo.invalid/api/salud', { headers: { [CABECERA_CONTRATO]: String(CONTRATO_API) } }),
-      env,
-    ),
-    worker.fetch(
-      new Request('https://ejemplo.invalid/api/salud', { headers: { [CABECERA_CONTRATO]: String(CONTRATO_API) } }),
-      env,
-    ),
-  ]);
-  for (const respuesta of respuestas) {
+  // La salud monta la API pero no usa el buscador: no lo prepara.
+  const saludes = await Promise.all([worker.fetch(pedir('/api/salud'), env), worker.fetch(pedir('/api/salud'), env)]);
+  for (const respuesta of saludes) {
     assert.equal(respuesta.status, ESTADO_HTTP.correcto);
     const cuerpo: unknown = await respuesta.json();
     assert.ok(cuerpo && typeof cuerpo === 'object' && 'estado' in cuerpo);
     assert.equal(cuerpo.estado, 'ok');
+  }
+  for (const parte of PREPARADOS) {
+    assert.equal(diferido(parte), true, `salud: ${parte}`);
+  }
+  // Dos peticiones simultáneas a la primera ruta que busca: lo preparan una vez y responden las dos.
+  const fichas = await Promise.all([
+    worker.fetch(pedir('/api/grupos/4224'), env),
+    worker.fetch(pedir('/api/grupos/4224'), env),
+  ]);
+  for (const respuesta of fichas) {
+    assert.equal(respuesta.status, ESTADO_HTTP.correcto);
   }
   for (const parte of PREPARADOS) {
     assert.equal(diferido(parte), false, `API: ${parte}`);
