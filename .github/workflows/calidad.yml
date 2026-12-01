@@ -30,9 +30,13 @@ jobs:
     defaults:
       run:
         shell: bash --noprofile --norc -euo pipefail {0}
+    # Cada paso declara las preparaciones que necesita y se ejecuta aunque haya fallado otro del que no depende: una
+    # sola pasada muestra todos los fallos independientes. Ningún paso tolera su propio fallo, así que cualquier fallo
+    # deja el job en rojo; lo que depende de una preparación fallida queda omitido en lugar de fallar en cascada.
     steps:
       # Git recibe el token solo por entorno y emplea el perfil público comprobado contra config/identidad-web.json.
       - name: Recuperar el commit del evento
+        id: commit
         timeout-minutes: 4
         env:
           TOKEN_LECTURA: ${{ github.token }}
@@ -68,6 +72,8 @@ jobs:
           [[ "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" == "$GITHUB_SHA" ]]
 
       - name: Preparar dependencias fijadas
+        id: dependencias
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' }}
         timeout-minutes: 20
         env:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
@@ -77,6 +83,8 @@ jobs:
       # La tabla del ODEE y la Cambra no está en Git: su permiso no cubre repartirla. Se trae del almacén privado por la
       # huella que fija datos/manifiesto.json y se coteja antes de los tipos, que ya la importan. No se imprime.
       - name: Recuperar los datos fijados por el manifiesto
+        id: datos
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' && steps.dependencias.outcome == 'success' }}
         timeout-minutes: 2
         env:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
@@ -88,6 +96,8 @@ jobs:
 
       # Los controles de pocos segundos van antes que navegadores y baterías: un fallo de estilo se ve enseguida.
       - name: Comprobar tipos, estilo y juntas
+        id: tipos
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' && steps.dependencias.outcome == 'success' && steps.datos.outcome == 'success' }}
         timeout-minutes: 5
         env:
           NODE_OPTIONS: ''
@@ -101,20 +111,25 @@ jobs:
           .venv/bin/python -m ruff format --check .
 
       - name: Comprobar los tres motores de la imagen fijada
+        id: motores
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' && steps.dependencias.outcome == 'success' }}
         timeout-minutes: 6
         env:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: bash herramientas/mantenimiento/navegadores-en-imagen.sh --preparar
 
-
       - name: Recuperar la base ESCO fijada por el manifiesto
+        id: esco
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' && steps.dependencias.outcome == 'success' }}
         timeout-minutes: 10
         env:
           TOKEN_LECTURA: ${{ github.token }}
         run: .venv/bin/python -m plataforma_datos.orquestacion.base_esco_ci
 
       - name: Construir la entrega para los recorridos
+        id: entrega
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' && steps.dependencias.outcome == 'success' && steps.datos.outcome == 'success' }}
         timeout-minutes: 5
         env:
           NODE_OPTIONS: ''
@@ -124,6 +139,8 @@ jobs:
         run: node herramientas/firmas/raiz-de-prueba.ts npm run construir
 
       - name: Verificar el manifiesto del portal con y sin sesión en WebKit
+        id: portal
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' && steps.dependencias.outcome == 'success' && steps.datos.outcome == 'success' && steps.motores.outcome == 'success' }}
         timeout-minutes: 4
         env:
           NODE_OPTIONS: ''
@@ -138,6 +155,8 @@ jobs:
           '
 
       - name: Recorridos limpios en Chromium, Firefox y WebKit
+        id: recorridos
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' && steps.dependencias.outcome == 'success' && steps.datos.outcome == 'success' && steps.motores.outcome == 'success' && steps.entrega.outcome == 'success' }}
         timeout-minutes: 16
         env:
           NODE_OPTIONS: ''
@@ -146,6 +165,8 @@ jobs:
         run: bash herramientas/mantenimiento/navegadores-en-imagen.sh pruebas/navegadores/ensayo.ts --salida "$RUNNER_TEMP/resultados-navegadores"
 
       - name: Verificar código, navegadores y datos
+        id: verificacion
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' && steps.dependencias.outcome == 'success' && steps.datos.outcome == 'success' && steps.motores.outcome == 'success' && steps.esco.outcome == 'success' }}
         # Unidad 18 min, navegadores 12 y Python 75. Los demás controles también se ejecutan en serie.
         timeout-minutes: 110
         env:

@@ -91,13 +91,12 @@ jobs:
           ENTRADA_REANUDAR: ${{ inputs.reanudar_entradas }}
           ENTRADA_SOLICITUD_ID: ${{ inputs.solicitud_id }}
           ENTRADA_REVISION_RESERVA: ${{ inputs.revision_reserva }}
-          REPOSITORIO_EN_PARALELO: ${{ vars.FARO_FUENTES_EN_PARALELO }}
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: |
           date +%s > "$RUNNER_TEMP/inicio-del-job"
-          if [[ "${GITHUB_JOB:-}" == candidato && "$ENTRADA_REANUDAR" == true && ( "$ENTRADA_A_DEMANDA" != true || "$ENTRADA_ACCION" != actualizar-datos || "$REPOSITORIO_EN_PARALELO" == si ) ]]; then
-            echo '::error title=Faro · entradas::Para reanudar las entradas solicita «actualizar-datos» a demanda con las fuentes en serie.'
+          if [[ "${GITHUB_JOB:-}" == candidato && "$ENTRADA_REANUDAR" == true && ( "$ENTRADA_A_DEMANDA" != true || "$ENTRADA_ACCION" != actualizar-datos ) ]]; then
+            echo '::error title=Faro · entradas::Para reanudar las entradas solicita «actualizar-datos» a demanda.'
             exit 1
           fi
           if [[ "$ENTRADA_A_DEMANDA" == true ]]; then
@@ -234,8 +233,8 @@ jobs:
           FARO_ACCION: ${{ inputs.accion }}
           FARO_REANUDAR_ENTRADAS: ${{ inputs.reanudar_entradas && (inputs.a_demanda && 'si' || 'invalido') || 'no' }}
           FARO_REVISAR_PAQUETE_PENDIENTE: ${{ inputs.revisar_paquete_pendiente && vars.FARO_ACTIVACION_AUTOMATICA == 'si' && 'si' || 'no' }}
-          # Solo «si» en la variable del repositorio descarga las fuentes en paralelo; sin ella o con otro valor, en serie.
-          FARO_FUENTES_EN_PARALELO: ${{ vars.FARO_FUENTES_EN_PARALELO == 'si' && 'si' || 'no' }}
+          # Una reanudación aplica en serie el lote verificado. Los demás ciclos usan la preferencia del repositorio.
+          FARO_FUENTES_EN_PARALELO: ${{ !inputs.reanudar_entradas && vars.FARO_FUENTES_EN_PARALELO == 'si' && 'si' || 'no' }}
           # Con el paralelo, las fuentes que se quedan en serie, separadas por comas; vacía por omisión.
           FARO_FUENTES_EN_SERIE: ${{ vars.FARO_FUENTES_EN_SERIE }}
           FARO_ACTUALIZACION_ORIGEN: ${{ vars.FARO_ACTUALIZACION_ORIGEN }}

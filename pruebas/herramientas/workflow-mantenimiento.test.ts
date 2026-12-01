@@ -251,12 +251,15 @@ function comprobarInputs(evento: Record<string, unknown>): void {
   ]);
 }
 
-test('la solicitud de reanudar exige una nueva reserva a demanda con las fuentes en serie', (t) => {
+test('la reanudación usa su propia reserva a demanda y solo ese ciclo lee en serie', (t) => {
   const { construccion } = workflow();
   const inicio = construccion[0];
   assert.ok(inicio, 'El trabajo de construcción debe declarar su paso de inicio');
   const supervisor = paso('ejecutar_mantenimiento ejecutar', construccion);
-  const pasarBandera = objeto(supervisor.env).FARO_REANUDAR_ENTRADAS;
+  const entornoSupervisor = objeto(supervisor.env);
+  const paraleloDelCiclo = /^\$\{\{\s*(.+?)\s*\}\}$/.exec(texto(entornoSupervisor.FARO_FUENTES_EN_PARALELO))?.[1];
+  assert.ok(paraleloDelCiclo);
+  const pasarBandera = entornoSupervisor.FARO_REANUDAR_ENTRADAS;
   assert.equal(pasarBandera, `\${{ inputs.reanudar_entradas && (inputs.a_demanda && 'si' || 'invalido') || 'no' }}`);
   const f = fixture();
   t.after(f.limpiar);
@@ -264,8 +267,9 @@ test('la solicitud de reanudar exige una nueva reserva a demanda con las fuentes
     ['candidato', 'true', 'true', 'actualizar-datos', 'no', 0],
     ['candidato', 'true', 'false', 'actualizar-datos', 'no', 1],
     ['candidato', 'true', 'true', 'actualizar-cursos', 'no', 1],
-    ['candidato', 'true', 'true', 'actualizar-datos', 'si', 1],
+    ['candidato', 'true', 'true', 'actualizar-datos', 'si', 0],
     ['candidato', 'false', 'false', 'comprobar-programada', 'si', 0],
+    ['candidato', 'false', 'true', 'actualizar-datos', 'no', 0],
     ['activacion', 'true', 'true', 'actualizar-datos', 'si', 0],
   ] as const) {
     const r = ejecutarShell(texto(inicio.run), f.workspace, {
@@ -277,8 +281,12 @@ test('la solicitud de reanudar exige una nueva reserva a demanda con las fuentes
       ENTRADA_SOLICITUD_ID: '',
       ENTRADA_REVISION_RESERVA: '',
       GITHUB_JOB: job,
-      REPOSITORIO_EN_PARALELO: paralelo,
     });
+    const efectivo = runInNewContext(paraleloDelCiclo, {
+      inputs: { reanudar_entradas: reanudar === 'true' },
+      vars: { FARO_FUENTES_EN_PARALELO: paralelo },
+    });
+    assert.equal(efectivo, reanudar === 'true' ? 'no' : paralelo);
     assert.equal(r.status, resultado, r.stderr);
   }
 });
@@ -1002,6 +1010,48 @@ test('calidad prepara los tres motores y el ciclo solo Chromium, cada uno antes 
   for (const consumidor of ['ensayo_en_runner', 'ejecutar_mantenimiento ejecutar']) {
     assert.ok(causa < candidato.findIndex((s) => s.includes(consumidor)), consumidor);
   }
+});
+
+/** Preparaciones de calidad: sin ellas, lo que las necesita no tiene entradas válidas y se omite. */
+const PREPARACIONES_CALIDAD = new Set(['commit', 'dependencias', 'datos', 'motores', 'esco', 'entrega']);
+/** Lo que necesita de verdad cada paso de calidad, en el orden del job. */
+const DEPENDENCIAS_CALIDAD: Record<string, readonly string[]> = {
+  dependencias: ['commit'],
+  datos: ['commit', 'dependencias'],
+  tipos: ['commit', 'dependencias', 'datos'],
+  motores: ['commit', 'dependencias'],
+  esco: ['commit', 'dependencias'],
+  entrega: ['commit', 'dependencias', 'datos'],
+  portal: ['commit', 'dependencias', 'datos', 'motores'],
+  recorridos: ['commit', 'dependencias', 'datos', 'motores', 'entrega'],
+  verificacion: ['commit', 'dependencias', 'datos', 'motores', 'esco'],
+};
+
+// Una sola pasada de calidad muestra todos los fallos independientes: un paso en rojo solo omite lo que depende de él,
+// y nada puede ponerse en verde con continue-on-error, así que el job sigue terminando en rojo.
+test('calidad sigue con los pasos independientes tras un fallo y solo omite lo que depende de él', () => {
+  const fuente = readFileSync(new URL('../../.github/workflows/calidad.yml', import.meta.url), 'utf8');
+  assert.doesNotMatch(fuente, /continue-on-error/);
+  const pasosCalidad = objeto(objeto(objeto(parseDocument(fuente).toJS()).jobs).calidad).steps;
+  assert.ok(Array.isArray(pasosCalidad));
+  const pasos = pasosCalidad.map(objeto);
+  const primero = objeto(pasos.shift());
+  assert.deepEqual([primero.id, primero.if], ['commit', undefined]);
+  assert.equal(objeto(pasos.pop()).if, `\${{ always() }}`);
+  const anteriores = new Set(['commit']);
+  for (const paso of pasos) {
+    const id = texto(paso.id);
+    const necesita = DEPENDENCIAS_CALIDAD[id];
+    assert.ok(necesita, `${texto(paso.name)} declara sus dependencias`);
+    assert.ok(
+      necesita.every((d) => PREPARACIONES_CALIDAD.has(d) && anteriores.has(d)),
+      `${id} depende solo de preparaciones previas`,
+    );
+    const exito = necesita.map((d) => `steps.${d}.outcome == 'success'`).join(' && ');
+    assert.equal(paso.if, `\${{ !cancelled() && ${exito} }}`, id);
+    anteriores.add(id);
+  }
+  assert.deepEqual([...anteriores].sort(), ['commit', ...Object.keys(DEPENDENCIAS_CALIDAD)].sort());
 });
 
 /**

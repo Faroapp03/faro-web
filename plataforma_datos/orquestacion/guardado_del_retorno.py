@@ -1,8 +1,8 @@
 """Lo que el punto de retorno guarda de la composición en el almacén privado y cómo lo valida al bajarlo.
 
-El control (`retorno/v1/catalogos/<identidad-del-almacén-de-partida>.json`) dice la base, el código, el trabajo y la
-fecha del primer guardado de sus tramos, y enlaza la tabla; la tabla enlaza el inventario del resultado de cada tramo
-que lo conserva, y el inventario, los archivos por su huella. Lo usa `punto_de_retorno`.
+El control (`retorno/v2/catalogos/<identidad-del-almacén-de-partida>.json`) dice la base, el código, la reserva, el
+trabajo y la fecha del primer guardado de sus tramos. El control enlaza la tabla, la tabla enlaza el inventario de
+cada tramo conservado y el inventario recoge los archivos por su huella. Lo usa `punto_de_retorno`.
 
 Todo lo que se baja es contenido de fuera del trabajo y se valida antes de usarlo: cada blob, por su huella y su
 tamaño; el control, por su forma y su fecha; cada fila, por la forma de la tabla; y cada inventario, por sus tipos,
@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from plataforma_datos.orquestacion.almacen_trabajos import AlmacenTrabajos
 
 VERSION = 1
+VERSION_CONTROL = 2
 MAX_TABLA_BYTES = 4 * 1024 * 1024
 MAX_INVENTARIO_BYTES = 64 * 1024 * 1024
 MINIMO_PARA_AGRUPAR = 16
@@ -70,13 +71,13 @@ def _exigir(condicion: object, mensaje: str) -> None:
         raise ValueError(mensaje)
 
 
-def clave_del_control(base: str) -> str:
+def clave_del_control(base: str, *, version: int = VERSION_CONTROL) -> str:
     """La clave del control de los tramos guardados para un almacén de partida.
 
     Returns:
         La clave, que el transporte S3 admite con escritura condicionada.
     """
-    return f"retorno/v1/catalogos/{base}.json"
+    return f"retorno/v{version}/catalogos/{base}.json"
 
 
 def instante(fecha: object) -> datetime:
@@ -137,39 +138,71 @@ def leer_blob(vinculo: object, maximo: int, almacen: AlmacenTrabajos) -> Any:  #
     return json.loads(contenido)
 
 
-def control_vigente(base: str, almacen: AlmacenTrabajos) -> dict[str, Any] | None:
-    """Lee el control de los tramos guardados para un almacén de partida.
-
-    Returns:
-        El control, con su forma y su fecha legible, o None si no hay ninguno.
-
-    Raises:
-        ValueError: Si no tiene la forma de esta versión; un control sin fecha no se usa.
-    """
-    lectura = almacen.leer_control(clave_del_control(base), MAX_CONTROL_BYTES)
-    if lectura is None:
-        return None
-    control = json.loads(lectura[0])
-    forma = isinstance(control, dict) and control.keys() == CAMPOS_DEL_CONTROL and control["version"] == VERSION
-    _exigir(forma and control["base"] == base, "Control del punto de retorno fuera de su forma")
+def _validar_control(control: object, base: str, version: int) -> dict[str, Any]:
+    campos = CAMPOS_DEL_CONTROL | {"revisionReserva"} if version == VERSION_CONTROL else CAMPOS_DEL_CONTROL
+    if not isinstance(control, dict):
+        raise ValueError("Control del punto de retorno fuera de su forma")
+    _exigir(
+        control.keys() == campos and control["version"] == version and control["base"] == base,
+        "Control del punto de retorno fuera de su forma",
+    )
+    if version == VERSION_CONTROL:
+        revision = control["revisionReserva"]
+        _exigir(type(revision) is int and 0 < revision <= 2**53 - 1, "Reserva del punto de retorno inválida")
     instante(control["guardadoEn"])
     return control
 
 
-def avanzar_control(base: str, control: dict[str, Any], almacen: AlmacenTrabajos) -> None:
-    """Sustituye el control de esta base por el nuevo, con la condición de que nadie lo haya cambiado entretanto.
+def control_vigente(base: str, almacen: AlmacenTrabajos) -> dict[str, Any] | None:
+    """Lee el control con reserva y solo prueba el anterior si no existe el primero.
+
+    Returns:
+        El control válido más reciente según el formato, o None si no hay ninguno.
+    """
+    for version in (VERSION_CONTROL, VERSION):
+        lectura = almacen.leer_control(clave_del_control(base, version=version), MAX_CONTROL_BYTES)
+        if lectura is not None:
+            return _validar_control(json.loads(lectura[0]), base, version)
+    return None
+
+
+def avanzar_control(
+    base: str, control: dict[str, Any], almacen: AlmacenTrabajos, *, etag_inicial: str | None = None
+) -> bool:
+    """Avanza el control del mismo trabajo o de una reserva posterior mediante CAS.
+
+    Returns:
+        Verdadero si el control se confirmó. Falso si otra reserva o guardado posterior ya lo sustituyó.
 
     Raises:
         OSError: Si tras varios intentos no queda confirmado.
+        ValueError: Si el control o la identidad de la reserva no son coherentes.
     """
+    control = _validar_control(control, base, VERSION_CONTROL)
     clave = clave_del_control(base)
+    contenido = canonico(control)
     for _ in range(INTENTOS_CAS):
         lectura = almacen.leer_control(clave, MAX_CONTROL_BYTES)
+        if lectura is not None:
+            previo = _validar_control(json.loads(lectura[0]), base, VERSION_CONTROL)
+            if previo["revisionReserva"] > control["revisionReserva"]:
+                return False
+            if previo["revisionReserva"] == control["revisionReserva"]:
+                _exigir(
+                    (previo["runId"], previo["codigo"]) == (control["runId"], control["codigo"]),
+                    "La reserva del punto de retorno identifica otro trabajo",
+                )
+                if previo == control:
+                    return True
+                # El escritor debe partir de lo observado antes de construir y subir su tabla.
+                # Una CAS perdida no autoriza a retroceder otro guardado del mismo trabajo.
+                if lectura[1] != etag_inicial:
+                    return False
         try:
-            escribir_confirmado(clave, canonico(control), None if lectura is None else lectura[1], almacen)
+            escribir_confirmado(clave, contenido, None if lectura is None else lectura[1], almacen)
         except (OSError, ValueError):
             continue
-        return
+        return True
     raise OSError("No se pudo confirmar el control del punto de retorno")
 
 

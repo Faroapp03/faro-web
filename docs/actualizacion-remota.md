@@ -570,7 +570,8 @@ candidato antes del paquete. El lote usa hasta ocho minutos del plazo del motor.
 el motor vuelve a exigir su reserva ordinaria.
 Una ronda que solo admite módulos sin originales remotos elegibles sigue al paquete y deja constancia en el diario.
 
-Con las fuentes en serie, el operador puede pedir `actualizar-datos` a demanda con `reanudar_entradas=true`.
+El operador puede pedir `actualizar-datos` a demanda con `reanudar_entradas=true`. Ese ciclo procesa las fuentes
+en serie. Los demás ciclos siguen la preferencia de paralelismo del repositorio.
 El nuevo run pide su propia reserva. El supervisor busca solo el último lote de otra reserva del mismo día UTC y de la misma
 base operativa sellada. Reutiliza una fuente cuando coinciden el lector y todas sus entradas al llegar al módulo.
 Si el rechazo anterior conservó su generación y avanzó la base operativa, su recibo e índice acreditan qué base
@@ -611,9 +612,14 @@ resultado) y, si cambió el almacén, su resultado, en una carpeta del trabajo f
 (`plataforma_datos/cursos/tramos_de_composicion.py`). Mientras el motor compone, cada 15 segundos, y otra vez al salir
 del motor, también si falló o el supervisor lo cortó por su plazo, el supervisor guarda la tabla y el resultado del
 último tramo de cada fuente: los archivos por su huella en `blobs/`, un inventario y el control
-`retorno/v1/catalogos/<identidad-del-almacén-de-partida>.json`, que avanza con escritura condicionada. Cada guardado
-dispone de cinco minutos y no vuelve a subir lo ya subido. Si el paquete llegó a publicarse en el candidato no se
-guarda: el siguiente ciclo partirá del almacén nuevo. El siguiente ciclo que parte del mismo almacén y con el mismo
+`retorno/v2/catalogos/<identidad-del-almacén-de-partida>.json`, que avanza con escritura condicionada. La revisión de
+reserva impide que una ejecución tardía sustituya el control de una reserva posterior. Cada guardado observa el ETag
+antes de subir su tabla: si otro guardado de la misma reserva se confirma durante la subida, el anterior no puede
+sustituirlo; la repetición con bytes idénticos sí se reconoce. El lector conserva compatibilidad con `retorno/v1/`
+mientras no haya un control nuevo para esa base. Antes de habilitar v2 deben terminar o quedar excluidos los
+escritores v1: ese formato no contiene la revisión de reserva y no permite ordenar su primera migración. Cada guardado dispone de cinco
+minutos y no vuelve a subir lo ya subido. Si el paquete llegó a publicarse en el candidato, el siguiente ciclo
+partirá del almacén nuevo y el supervisor omite el guardado. Un ciclo que parte del mismo almacén y con el mismo
 código de composición (Cursos, lo común y los contratos; un cambio en el supervisor o en otra fuente no lo invalida)
 baja esa tabla, coteja cada archivo con su huella y la composición sigue desde el primer tramo sin aplicar. Un
 resultado guardado solo se usa si conserva la identidad anotada y supera la misma admisión que el almacén de partida.

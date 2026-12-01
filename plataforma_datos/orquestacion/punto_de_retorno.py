@@ -40,8 +40,10 @@ from plataforma_datos.cursos import almacen_catalogo, tramos_de_composicion
 from plataforma_datos.orquestacion import diario_mantenimiento as diario
 from plataforma_datos.orquestacion import reanudacion_de_entradas
 from plataforma_datos.orquestacion.guardado_del_retorno import (
+    MAX_CONTROL_BYTES,
     PRIMER_GUARDADO,
     SUBIDOS,
+    VERSION_CONTROL,
     avanzar_control,
     bajar_tramos,
     caducado,
@@ -357,18 +359,23 @@ def guardar_tramos(
         subidos = json.loads((carpeta / SUBIDOS).read_bytes()) if (carpeta / SUBIDOS).is_file() else {}
         fecha = _primer_guardado(carpeta)
         with reanudacion_de_entradas._limitar(almacen, time.monotonic() + PLAZO_DE_GUARDAR_S):
+            lectura_inicial = almacen.leer_control(clave_del_control(base), MAX_CONTROL_BYTES)
+            etag_inicial = None if lectura_inicial is None else lectura_inicial[1]
             filas = tabla_para_el_almacen(carpeta, subidos, almacen, seguir)
             seguir()
             control = {
-                "version": VERSION,
+                "version": VERSION_CONTROL,
                 "base": base,
                 "codigo": codigo,
                 "runId": configuracion.run_id,
+                "revisionReserva": configuracion.revision_reserva,
                 "guardadoEn": fecha,
                 "tabla": guardar_blob(_bytes({"version": VERSION, "tramos": filas}), almacen),
             }
             seguir()
-            avanzar_control(base, control, almacen)
+            if not avanzar_control(base, control, almacen, etag_inicial=etag_inicial):
+                diario.anotar(FASE, "sin-guardar", parte="composicion", motivo="guardado-superado")
+                return
         # Lo ya subido no se vuelve a subir en el siguiente guardado de este mismo trabajo, ni cambia su fecha.
         (carpeta / SUBIDOS).write_bytes(_bytes(subidos))
         (carpeta / PRIMER_GUARDADO).write_bytes(_bytes({"guardadoEn": fecha}))

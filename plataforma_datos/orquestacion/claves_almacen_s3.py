@@ -14,7 +14,7 @@ REFERENCIA = "referencias/mantenimiento.json"
 CLAVE_ENTRADA = re.compile(r"entradas/v1/([1-9][0-9]{0,15})/([1-9][0-9]{0,15})/[a-z][a-z0-9_-]{0,63}\.json")
 CLAVE_ULTIMO_LOTE = re.compile(r"entradas/v1/bases/[0-9a-f]{64}/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json")
 # El control de los tramos de composición guardados para un almacén de Cursos de partida (`punto_de_retorno`).
-CLAVE_RETORNO = re.compile(r"retorno/v1/catalogos/[0-9a-f]{64}\.json")
+CLAVE_RETORNO = re.compile(r"retorno/v[12]/catalogos/[0-9a-f]{64}\.json")
 # Los controles que, además de la referencia de mantenimiento, avanzan con IfMatch; los demás solo se crean.
 CLAVE_QUE_AVANZA = re.compile(rf"(?:{CLAVE_ULTIMO_LOTE.pattern}|{CLAVE_RETORNO.pattern})")
 CLAVE_CONTROL = re.compile(

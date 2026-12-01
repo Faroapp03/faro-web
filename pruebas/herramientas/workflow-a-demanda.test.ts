@@ -96,7 +96,6 @@ test('el primer paso detiene un run a demanda con reserva del servidor o con ens
     ENTRADA_REANUDAR: `\${{ inputs.reanudar_entradas }}`,
     ENTRADA_SOLICITUD_ID: `\${{ inputs.solicitud_id }}`,
     ENTRADA_REVISION_RESERVA: `\${{ inputs.revision_reserva }}`,
-    REPOSITORIO_EN_PARALELO: `\${{ vars.FARO_FUENTES_EN_PARALELO }}`,
     ...SIN_OIDC,
   });
   const runner = carpeta(t, 'primer paso');

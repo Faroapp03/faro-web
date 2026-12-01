@@ -127,8 +127,9 @@ archivos individuales referenciados por las generaciones y los artefactos conser
 
 El lote de entradas de un trabajo y el punto de retorno de la composición de Cursos usan el mismo transporte, con el
 control `agrupaciones/v1/entradas/<sha256-del-inventario>.sha256`. El punto de retorno añade un control por almacén de
-partida, `retorno/v1/catalogos/<identidad>.json`, que apunta a la tabla de tramos guardada en `blobs/` y se sustituye
-con `If-Match` (ver [Punto de retorno automático](actualizacion-remota.md#punto-de-retorno-automático)).
+partida, `retorno/v2/catalogos/<identidad>.json`, que apunta a la tabla de tramos en `blobs/` y se sustituye con
+`If-Match` para el mismo trabajo o una reserva posterior. Si ese control aún no existe, se lee el de `retorno/v1/`
+(ver [Punto de retorno automático](actualizacion-remota.md#punto-de-retorno-automático)).
 
 La recuperación verifica el manifiesto y calcula localmente el número de bloques, el tamaño exacto del
 índice y los límites de cada miembro. Solo escribe en rutas del manifiesto validado. Comprueba la huella
