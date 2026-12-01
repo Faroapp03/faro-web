@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { pruebasMjsAusentes } from '../../scripts/pruebas-mjs.ts';
@@ -592,6 +592,16 @@ test('descubrimiento incluye los módulos mjs de pruebas sin mezclar navegador c
   assert.throws(() => listarPruebas(area), /sin clasificar/);
 });
 
+test('las pruebas TypeScript de publicación que arrancan Chromium o WebKit se ejecutan en la suite de navegador', () => {
+  const unidad = new Set(listarPruebas(RAIZ));
+  const navegador = new Set(listarPruebasNavegador(RAIZ));
+  for (const nombre of ['barrera-descarga', 'humo-de-datos']) {
+    const archivo = join(RAIZ, 'pruebas/web-publicacion', `${nombre}.test.ts`);
+    assert.ok(navegador.has(archivo));
+    assert.ok(!unidad.has(archivo));
+  }
+});
+
 test('la clasificación mjs solo declara pruebas que existen, y falla al cargarse si declara una que no', (contexto) => {
   assert.deepEqual(pruebasMjsAusentes(RAIZ), []);
   const area = areaDePrueba(contexto);
@@ -611,6 +621,7 @@ test('la clasificación mjs solo declara pruebas que existen, y falla al cargars
   assert.match(fallido.stderr, /Prueba mjs clasificada que no existe: .*portada-publica\.test\.mjs/);
   rmSync(join(carpeta, 'portada-publica.test.mjs'), { recursive: true });
   for (const ruta of ausentes) {
+    mkdirSync(dirname(join(area, ruta)), { recursive: true });
     writeFileSync(join(area, ruta), '');
   }
   assert.deepEqual(pruebasMjsAusentes(area), []);

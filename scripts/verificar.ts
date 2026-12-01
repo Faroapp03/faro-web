@@ -80,12 +80,22 @@ function carpetasDePruebas(raiz: string): readonly string[] {
   return [join(raiz, 'pruebas'), ...deMotores, ...deExtensiones];
 }
 
+/** Pruebas TypeScript que lanzan motores reales. El ciclo también invoca el humo de Chromium por su ruta. */
+const NAVEGADORES_TYPESCRIPT = new Set([
+  'pruebas/web-publicacion/barrera-descarga.test.ts',
+  'pruebas/web-publicacion/humo-de-datos.test.ts',
+]);
+
 function agregarPrueba(raiz: string, archivo: string, unidad: string[], navegador: string[]): void {
+  const ruta = relative(raiz, archivo).split(sep).join('/');
+  if (NAVEGADORES_TYPESCRIPT.has(ruta)) {
+    navegador.push(archivo);
+    return;
+  }
   if (!archivo.endsWith('.test.mjs')) {
     unidad.push(archivo);
     return;
   }
-  const ruta = relative(raiz, archivo).split(sep).join('/');
   const tipo = tipoPruebaMjs(ruta, PRUEBAS_DE_EXTENSIONES);
   if (tipo === 'navegador') {
     navegador.push(archivo);
