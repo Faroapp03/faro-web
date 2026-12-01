@@ -60,12 +60,64 @@ if [[ "$(docker network inspect --format "$formato" "$red")" != "bridge true fal
   exit 1
 fi
 
-# Se crea un único contenedor por red. El servidor y el navegador comparten loopback sin publicar puertos.
-docker run --rm --init --pull=never --network "$red" --dns=127.0.0.1 \
+# La espera impide ejecutar Node o leer el checkout antes de bloquear las rutas no locales.
+lista="$privado/red-lista"
+contenedor="$(docker create --init --pull=never --network "$red" --dns=127.0.0.1 \
   --sysctl net.ipv6.conf.all.disable_ipv6=1 --sysctl net.ipv6.conf.default.disable_ipv6=1 \
   --user "$(id -u):$(id -g)" --label "$etiqueta=$nombre" --cap-drop=ALL --security-opt=no-new-privileges --cidfile "$cidfile" \
   --mount "type=bind,src=$GITHUB_WORKSPACE,dst=$GITHUB_WORKSPACE" \
   --mount "type=bind,src=$RUNNER_TEMP,dst=$RUNNER_TEMP" \
   --mount "type=bind,src=$node_bin,dst=$node_bin,readonly" \
   --workdir "$GITHUB_WORKSPACE" --env "PATH=$(dirname "$node_bin"):/usr/local/bin:/usr/bin:/bin" \
-  "${argumentos[@]}" --entrypoint "$node_bin" "$imagen" "$@"
+  "${argumentos[@]}" --entrypoint /bin/bash "$imagen" -c '
+    set -e
+    for ((intento=0; intento<300; intento++)); do
+      if [[ -f "$1" ]]; then
+        "$2" herramientas/mantenimiento/comprobar-red-navegadores.mjs
+        shift
+        exec "$@"
+      fi
+      sleep 0.1
+    done
+    echo "Venció la espera de la política de red privada." >&2
+    exit 1
+  ' bash "$lista" "$node_bin" "$@")"
+if ! es_id_docker "$contenedor" || [[ "$(cat "$cidfile")" != "$contenedor" ]]; then
+  echo 'Docker no identificó el contenedor privado.' >&2
+  exit 1
+fi
+
+docker start "$contenedor" >/dev/null
+formato='{{.State.Pid}} {{.State.Running}}'
+formato+=" {{index .Config.Labels \"$etiqueta\"}}"
+formato+=' {{len .NetworkSettings.Networks}} {{range .NetworkSettings.Networks}}{{.NetworkID}}{{end}}'
+read -r pid activo propietario redes red_contenedor <<<"$(docker container inspect --format "$formato" "$contenedor")"
+if [[ ! "$pid" =~ ^[1-9][0-9]*$ || "$pid" == 1 || "$activo" != true ||
+      "$propietario" != "$nombre" || "$redes" != 1 || "$red_contenedor" != "$red" ]]; then
+  echo 'Docker no confirmó el espacio de red del contenedor privado.' >&2
+  exit 1
+fi
+
+# Solo 127/8 puede consultar la tabla local. La regla prohibit bloquea el resto, incluso el broadcast.
+# WebKit puede ver la ruta de main por la interfaz activa. Su siguiente salto es una dirección de documentación.
+# Solo ip entra con privilegios al espacio de red. El contenedor conserva cap-drop=ALL.
+ip_privada=(sudo -n /usr/bin/nsenter --target "$pid" --net -- /usr/sbin/ip -4)
+"${ip_privada[@]}" rule add priority 50 to 127.0.0.0/8 lookup local
+"${ip_privada[@]}" rule add priority 100 type prohibit
+"${ip_privada[@]}" rule del priority 0
+"${ip_privada[@]}" route add default via 192.0.2.1 dev eth0 onlink
+reglas="$("${ip_privada[@]}" rule show)"
+esperadas=$'50: from all to 127.0.0.0/8 lookup local\n100: from all prohibit\n32766: from all lookup main\n32767: from all lookup default'
+if [[ "$(awk '{$1=$1; print}' <<<"$reglas")" != "$esperadas" ]] ||
+   "${ip_privada[@]}" route get 192.0.2.2 >/dev/null 2>&1; then
+  echo 'El espacio de red no tiene la política que bloquea todo destino externo.' >&2
+  exit 1
+fi
+: >"$lista"
+docker logs --follow "$contenedor"
+estado="$(docker wait "$contenedor")"
+if [[ ! "$estado" =~ ^[0-9]{1,3}$ ]] || ((10#$estado > 255)); then
+  echo 'Docker no devolvió un estado válido del contenedor privado.' >&2
+  exit 1
+fi
+exit "$estado"
