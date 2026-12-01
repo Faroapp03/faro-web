@@ -37,6 +37,7 @@ from plataforma_datos.orquestacion.archivos_de_generacion import (
     _exigir,
     _hex,
     _json,
+    _leer_manifiesto_acotado,
     _propio,
     _ruta,
 )
@@ -450,12 +451,7 @@ def leer_manifiesto_generacion(origen: Path, revision: str, huella: str) -> dict
     """
     _hex(revision, REVISION)
     _hex(huella, SHA256)
-    _propio(origen, directorio=True)
-    ruta = origen / "manifiesto.json"
-    _propio(ruta)
-    _exigir(ruta.stat().st_size <= MAX_MANIFIESTO_BYTES)
-    comprobar_huella(ruta, huella)
-    manifiesto = _json(ruta, limite=MAX_MANIFIESTO_BYTES)
+    manifiesto = _leer_manifiesto_acotado(origen, huella, MAX_MANIFIESTO_BYTES)
     claves = {"version", "revisionCodigo", "manifiestoPaqueteSha256", "estadoSha256", "archivos", "bytesTotales"}
     _exigir(isinstance(manifiesto, dict) and set(manifiesto) == claves)
     _exigir(type(manifiesto["version"]) is int and manifiesto["version"] in (1, VERSION_EDICIONES, VERSION_INVENTARIO))

@@ -9,7 +9,7 @@ import stat
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from plataforma_datos.comun.entrada_salida import Json
+from plataforma_datos.comun.entrada_salida import Json, comprobar_huella
 from plataforma_datos.orquestacion.area_de_ensayo import es_secreto
 
 MAX_MANIFIESTO_BYTES = 8 * 1024 * 1024
@@ -75,6 +75,20 @@ def _json(ruta: Path, *, limite: int = MAX_MANIFIESTO_BYTES) -> Json:
         contenido = archivo.read(limite + 1)
     _exigir(len(contenido) <= limite)
     return json.loads(contenido.decode("utf-8"), object_pairs_hook=_pares, parse_constant=_constante_invalida)
+
+
+def _leer_manifiesto_acotado(origen: Path, huella: str, limite: int) -> Json:
+    """Comprueba la cota antes de calcular la huella y leer el JSON estricto.
+
+    Returns:
+        El JSON estricto cuya huella y tamaño han sido comprobados.
+    """
+    _propio(origen, directorio=True)
+    ruta = origen / "manifiesto.json"
+    _propio(ruta)
+    _exigir(ruta.stat().st_size <= limite)
+    comprobar_huella(ruta, huella)
+    return _json(ruta, limite=limite)
 
 
 def _arbol(carpeta: Path) -> list[Path]:

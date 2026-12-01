@@ -422,6 +422,17 @@ class PruebaGeneracionOperativa(unittest.TestCase):
         self.assertFalse(self.bundle.exists())
         self.assertEqual(list(self.temporal.glob(".generacion-*")), [])
 
+    def test_lectura_rechaza_manifiesto_excesivo_antes_de_calcular_huella(self) -> None:
+        """El límite de lectura se aplica antes de recorrer los bytes para calcular su SHA."""
+        recibo = self.exportar()
+        with (
+            mock.patch.object(generacion, "MAX_MANIFIESTO_BYTES", 1),
+            mock.patch("plataforma_datos.orquestacion.archivos_de_generacion.comprobar_huella") as comprobar,
+            self.assertRaises(generacion.GeneracionInvalida),
+        ):
+            generacion.leer_manifiesto_generacion(self.bundle, REVISION, recibo["sha256Manifiesto"])
+        comprobar.assert_not_called()
+
     def test_ruta_historica_larga_se_exporta_y_restaura(self) -> None:
         """Se conserva una ruta válida profunda sin imponer un nuevo límite por registro."""
         carpeta = "var/actualizacion/validados/clasificaciones/"
