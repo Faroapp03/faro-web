@@ -153,7 +153,45 @@ test('la reserva se pide antes de preparar las herramientas, solo a demanda y co
     solicitud_id: `\${{ steps.reserva.outputs.solicitud_id }}`,
     revision_reserva: `\${{ steps.reserva.outputs.revision_reserva }}`,
     resultado_ciclo: `\${{ steps.ciclo.outputs.resultado_ciclo }}`,
+    estado_diagnostico: `\${{ steps.ciclo.outputs.diagnostico_local == 'omitido-sin-generacion-verificable' && 'omitido-sin-generacion-verificable' || (steps.ciclo.outputs.diagnostico_local == 'disponible' && (steps.diagnostico.outcome == 'success' && 'terminado' || 'interrumpido') || '') }}`,
   });
+});
+
+test('el rechazo sin generación verificable avisa sin ejecutar ni archivar el diagnóstico', (t) => {
+  const { candidato, construccion } = workflow();
+  const diagnostico = porNombre(construccion, 'Diagnosticar el rechazo con las entradas locales');
+  const archivo = porNombre(construccion, 'Archivar el diagnóstico privado');
+  assert.match(texto(archivo.if), /diagnostico_local == 'disponible'/);
+  const trabajo = carpeta(t, 'integridad');
+  const resumen = join(trabajo, 'resumen');
+  const r = bash(texto(diagnostico.run), {
+    ...process.env,
+    RUNNER_TEMP: trabajo,
+    GITHUB_STEP_SUMMARY: resumen,
+    DIAGNOSTICO_LOCAL: 'omitido-sin-generacion-verificable',
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Diagnóstico omitido/);
+  const totales = JSON.parse(readFileSync(resumen, 'utf8'));
+  assert.equal(totales.sinGeneracionVerificable, 1);
+  assert.equal(totales.integridad, 0);
+  assert.equal(totales.omitidos, 1);
+  assert.equal(totales.diagnosticos, 0);
+  assert.equal(totales.terminados, 0);
+  const salida = objeto(candidato.outputs).estado_diagnostico;
+  for (const [estado, resultado, esperado] of [
+    ['omitido-sin-generacion-verificable', 'success', 'omitido-sin-generacion-verificable'],
+    ['disponible', 'success', 'terminado'],
+    ['disponible', 'cancelled', 'interrumpido'],
+    ['', 'skipped', ''],
+  ]) {
+    assert.equal(
+      evaluar(salida, {
+        steps: { ciclo: { outputs: { diagnostico_local: estado } }, diagnostico: { outcome: resultado } },
+      }),
+      esperado,
+    );
+  }
 });
 
 test('la construcción y la activación usan la reserva del servidor o la que el run pidió a demanda', () => {

@@ -32,7 +32,9 @@ const SHA = 'a'.repeat(LONGITUD_SHA);
 const COTA_SALIDA = 131_072;
 const MODO_PRIVADO = 0o700;
 const LIMITE_RUNNER_MINUTOS = 360;
-const FASES_CONSTRUCCION = 9;
+const FASES_CONSTRUCCION = 11;
+const DIAGNOSTICO = 'Diagnosticar el rechazo con las entradas locales';
+const ARCHIVO_DIAGNOSTICO = 'Archivar el diagnóstico privado';
 const FASES_ACTIVACION = 5;
 /** Anotar el inicio, recuperar el commit y preparar las herramientas son idénticos en los dos jobs. */
 const FASES_COMUNES = 3;
@@ -113,7 +115,7 @@ test('los jobs de construcción y activación respetan el límite de Ubuntu y el
           github: { run_attempt: intento },
           inputs: { ensayo: 'ninguno' },
           vars: { FARO_ACTIVACION_AUTOMATICA: bandera },
-          needs: { candidato: { result: estado } },
+          needs: { candidato: { result: estado, outputs: { resultado_ciclo: 'validado' } } },
           cancelled: () => cancelado,
         };
         assert.equal(runInNewContext(construir, contexto), intento === '1');
@@ -310,7 +312,7 @@ test('workflow separa construcción y activación optativa, con inputs cerrados 
   assert.equal(publicacion.length, FASES_ACTIVACION);
   for (const p of pasos) {
     assert.equal(p.uses, undefined);
-    assert.equal(p['continue-on-error'], undefined);
+    assert.equal(p['continue-on-error'], [DIAGNOSTICO, ARCHIVO_DIAGNOSTICO].includes(String(p.name)) || undefined);
     assert.doesNotMatch(texto(p.run), /\$\{\{\s*(?:inputs|secrets)\./);
   }
   const final = paso('plataforma_datos.orquestacion.ejecutar_mantenimiento ejecutar');
@@ -328,7 +330,13 @@ test('workflow separa construcción y activación optativa, con inputs cerrados 
     const env = envDelPaso(p);
     assert.equal(env.ACTIONS_ID_TOKEN_REQUEST_URL, '');
     assert.equal(env.ACTIONS_ID_TOKEN_REQUEST_TOKEN, '');
-    assert.ok(!Object.values(env).some((v) => v.includes('secrets.')));
+    const secretos = Object.keys(env)
+      .filter((k) => env[k]?.includes('secrets.'))
+      .sort();
+    assert.deepEqual(
+      secretos,
+      p.name === ARCHIVO_DIAGNOSTICO ? SECRETOS_DE_QUIEN_CONSTRUYE.filter((k) => k !== FIRMA_DIARIA) : [],
+    );
   }
 });
 
@@ -366,9 +374,25 @@ test('la construcción prepara navegadores y la activación recupera en su propi
   assert.match(texto(publicacion[2]?.run), /preparar-runner\.sh/);
   assert.match(texto(publicacion[3]?.run), /"activar" if .* else "recuperar"/);
   assert.ok(publicacion.every((p) => !/preparar-navegadores|ejecutar_mantenimiento ejecutar/.test(texto(p.run))));
-  // Tras la construcción solo queda el aviso de los minutos del job.
-  assert.match(texto(construccion.at(-2)?.run), /ejecutar_mantenimiento ejecutar/);
+  const final = [DIAGNOSTICO, ARCHIVO_DIAGNOSTICO, 'Anunciar los minutos del job'];
+  const ciclo = construccion.findIndex((p) => p.id === 'ciclo');
+  assert.match(texto(construccion[ciclo]?.run), /ejecutar_mantenimiento ejecutar/);
+  assert.deepEqual(
+    construccion.slice(ciclo + 1).map((p) => p.name),
+    final,
+  );
 });
+
+function plazosFijosDelCandidato(construccion: Record<string, unknown>[]): number {
+  return [
+    'Anotar el inicio del job',
+    'Recuperar el commit del evento',
+    RESERVA_A_DEMANDA,
+    'Anunciar los minutos del job',
+    DIAGNOSTICO,
+    ARCHIVO_DIAGNOSTICO,
+  ].reduce((total, nombre) => total + Number(construccion.find((p) => p.name === nombre)?.['timeout-minutes']), 0);
+}
 
 test('la preparación fría y caliente deja tiempo efectivo al supervisor y todas las fases caben en sus jobs', (t) => {
   const { raiz, candidato, activacion, construccion, publicacion } = workflow();
@@ -381,7 +405,11 @@ test('la preparación fría y caliente deja tiempo efectivo al supervisor y toda
   t.after(f.limpiar);
   const salida = join(f.runner, 'presupuesto');
   // El job lee su tope de la variable del workflow, la misma que fija su timeout-minutes.
-  const tope = { FARO_TOPE_CANDIDATO_MINUTOS: String(objeto(raiz.env).FARO_TOPE_CANDIDATO_MINUTOS) };
+  const tope = Object.fromEntries(
+    Object.entries(objeto(raiz.env))
+      .filter(([k]) => k === 'FARO_TOPE_CANDIDATO_MINUTOS' || k.startsWith('FARO_MINUTOS_'))
+      .map(([k, v]) => [k, String(v)]),
+  );
   // Con «no» el job no instala navegadores y sus 6 minutos pasan al supervisor.
   const casos = [
     { navegadores: 'si', segundos: 10, reserva: 21 },
@@ -390,12 +418,7 @@ test('la preparación fría y caliente deja tiempo efectivo al supervisor y toda
     { navegadores: 'no', segundos: 10, reserva: 15 },
     { navegadores: 'no', segundos: 1190, reserva: 30 },
   ];
-  const fijos = [
-    'Anotar el inicio del job',
-    'Recuperar el commit del evento',
-    RESERVA_A_DEMANDA,
-    'Anunciar los minutos del job',
-  ].reduce((total, nombre) => total + Number(construccion.find((p) => p.name === nombre)?.['timeout-minutes']), 0);
+  const fijos = plazosFijosDelCandidato(construccion);
   for (const { navegadores, segundos, reserva } of casos) {
     const minutos = Number(candidato['timeout-minutes']) - reserva;
     const guion = texto(herramientas.run).replace(
@@ -1328,10 +1351,10 @@ test('el almacén y la cuenta de Cloudflare llegan solo como secretos', () => {
   const conValor = workflow().pasos.flatMap((p) =>
     Object.entries(envDelPaso(p)).filter(([k]) => k === 'FARO_ALMACEN_S3' || k === 'CLOUDFLARE_ACCOUNT_ID'),
   );
-  // El ensayo, la construcción y la activación usan el almacén; solo la activación, la cuenta.
+  // El ensayo, la construcción, el archivo del diagnóstico y la activación usan el almacén. Solo la activación recibe la cuenta.
   assert.deepEqual(
     conValor.map(([nombre]) => nombre),
-    ['FARO_ALMACEN_S3', 'FARO_ALMACEN_S3', 'FARO_ALMACEN_S3', 'CLOUDFLARE_ACCOUNT_ID'],
+    ['FARO_ALMACEN_S3', 'FARO_ALMACEN_S3', 'FARO_ALMACEN_S3', 'FARO_ALMACEN_S3', 'CLOUDFLARE_ACCOUNT_ID'],
   );
   for (const [nombre, valor] of conValor) {
     assert.equal(valor, `\${{ secrets.${nombre} }}`);

@@ -26,6 +26,8 @@ PRIVADOS_A_PROPOSITO = {
     "plataforma_datos/orquestacion/ejecutor_operativo.py",
     # Objetos privados del almacén, en directorios de trabajo que pertenecen al job.
     "plataforma_datos/orquestacion/almacen_s3.py",
+    # Informe de un rechazo y su vínculo al recibo privado, recuperado solo para quien opera el ciclo.
+    "plataforma_datos/orquestacion/archivo_diagnostico.py",
     # Objetos, intenciones y recibos de un ensayo privado fuera de la instalación servida.
     "plataforma_datos/orquestacion/almacen_de_ensayo.py",
     "plataforma_datos/orquestacion/simular_mantenimiento.py",

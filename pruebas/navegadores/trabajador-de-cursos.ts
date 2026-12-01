@@ -259,13 +259,13 @@ type Visto = Awaited<ReturnType<typeof enLaPagina>>;
 
 /**
  * El corte sin relojes: el cálculo no termina nunca, así que «bloqueado» solo puede venir del corte, y llega con el
- * cálculo en marcha en el trabajador anidado; nunca antes del límite. El Worker de fuera responde al recorrido mientras
- * tanto, y la siguiente consulta funciona con un trabajador nuevo.
+ * cálculo en marcha en el trabajador anidado. El Worker de fuera responde al recorrido mientras tanto, y la siguiente
+ * consulta funciona con un trabajador nuevo. La prueba unitaria de la cola verifica el instante exacto del vencimiento
+ * con un reloj controlado; aquí solo se mide una cota superior amplia con el reloj de cada navegador.
  */
 function comprobarElCorte(nombre: string, r: Visto): void {
   assert.equal(r.calentar.resultado.disponible, true);
   assert.equal(r.delMotor.resultado.motivo, 'bloqueado', `${nombre}: el cálculo sin fin se corta`);
-  assert.ok(r.delMotor.ms >= LIMITE_MS, `${nombre}: el corte no llega antes de su límite (${r.delMotor.ms} ms)`);
   assert.ok(r.delMotor.ms < CORTE_MAXIMO_MS, `${nombre}: el corte llega a tiempo (${r.delMotor.ms} ms)`);
   assert.equal(r.delRecorrido.hecho, true, `${nombre}: el recorrido responde`);
   assert.ok(

@@ -14,6 +14,20 @@ export const MAX_RESPUESTA_DATOS_PANEL_DURABLE =
 export interface AlmacenDatosDelPanel {
   leerDatosDelPanel(): Promise<ObservacionDelPanel | null>;
 }
+/**
+ * Fuentes solo usa el estado y la marca. Se conserva el sobre v1 admitido por las dos versiones del cliente privado.
+ * La observación completa, ya validada por el almacén, sigue disponible para «Ofertas ocultas».
+ */
+export function estadoParaFuentes(panel: ObservacionDelPanel | null): ObservacionDelPanel | null {
+  if (panel === null || panel.observacion.version === 1) {
+    return panel;
+  }
+  const { recibo, huellaRecibo, datos } = panel.observacion;
+  return {
+    observacion: { version: 1, recibo, huellaRecibo, datos },
+    deLaActualizacionAnterior: panel.deLaActualizacionAnterior,
+  };
+}
 /** La respuesta del objeto durable, con la observación y la marca comprobadas; null si aún no hay ninguna. */
 export function leerDatosDelPanelDurable(entrada: unknown): ObservacionDelPanel | null {
   if (entrada === null) {

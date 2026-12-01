@@ -568,6 +568,8 @@ test('cambiar los pins del siguiente trabajo reemplaza el verificador sin reutil
 
 test('UTF8 inválido se descarta antes de leer trabajo y un fallo de almacén no refleja errores privados', async (t) => {
   const f = await fixture(t);
+  const avisos: string[] = [];
+  t.mock.method(console, 'warn', (aviso: string) => avisos.push(aviso));
   const token = await f.firmar();
   const BYTE_UTF8_INVALIDO = 255;
   const req = peticion(token, RECIBO, { body: Uint8Array.of(BYTE_UTF8_INVALIDO) });
@@ -588,6 +590,10 @@ test('UTF8 inválido se descarta antes de leer trabajo y un fallo de almacén no
   const respuesta = await recibir(peticion(token));
   assert.equal(respuesta.status, ESTADO_HTTP.noDisponible);
   assert.deepEqual(await respuesta.json(), { error: 'no_disponible' });
+  assert.deepEqual(
+    avisos.map((aviso) => JSON.parse(aviso)),
+    [{ suceso: '503-aplicacion', operacion: 'mantenimiento-resultado', causa: 'inesperado' }],
+  );
   assert.equal(f.contador.jwks, 0);
 });
 

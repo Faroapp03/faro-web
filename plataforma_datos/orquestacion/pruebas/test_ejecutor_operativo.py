@@ -812,6 +812,22 @@ class PruebaEjecutorOperativo(unittest.TestCase):
         # Un rechazo que no se debe al tiempo no lleva cierre: el recibo ya dice lo que pasó.
         self.assertEqual(self.cliente.cierres, [])
 
+    def test_diagnostico_solo_tras_confirmar_el_recibo_exacto(self) -> None:
+        """Un callback incierto permite recuperar el acuse, pero no autoriza el diagnóstico antes de tiempo."""
+        self.resultado = "rechazado"
+        self.cliente.perder = True
+        with mock.patch.object(ejecutor.diagnostico_tras_rechazo, "causas_del_paquete", return_value=None):
+            with self.assertRaisesRegex(OSError, "respuesta incierta"):
+                self.ejecutar()
+            self.cliente.perder = False
+            resumen = self.ejecutar(reanudar=True)
+        marca = self.trabajo / "run-123-1" / ejecutor.diagnostico_tras_rechazo.MARCA
+        self.assertFalse(marca.exists())
+        self.assertEqual(resumen["estado"], "aplicado")
+        self.assertEqual(resumen["_diagnostico"]["sha256Recibo"], sha(self.cliente.recibos[-1]))
+        self.assertEqual(self.cliente.recibos[0], self.cliente.recibos[-1])
+        self.assertEqual(len(self.motores), 1)
+
     def test_rechazo_por_falta_de_tiempo_envia_el_cierre_tras_el_recibo(self) -> None:
         """El motor no empezó un paso por su hora límite: tras el recibo, el servidor sabe la causa y el paso."""
         self.resultado = "rechazado"

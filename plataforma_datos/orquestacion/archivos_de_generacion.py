@@ -103,3 +103,13 @@ def _arbol(carpeta: Path) -> list[Path]:
         archivos.append(ruta)
         _exigir(len(archivos) <= MAX_ARCHIVOS)
     return archivos
+
+
+def _resumen(manifiesto: dict[str, Any], huella: str) -> dict[str, Any]:
+    return {
+        "version": 1,
+        "revisionCodigo": manifiesto["revisionCodigo"],
+        "sha256Manifiesto": huella,
+        "archivos": len(manifiesto["archivos"]),
+        "bytesTotales": manifiesto["bytesTotales"],
+    }

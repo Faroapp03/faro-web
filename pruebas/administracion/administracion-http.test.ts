@@ -367,10 +367,10 @@ test('todas las respuestas son no-store, sin CORS, cookies, identidad ni tokens 
     }
   }));
 
-test('fallo backend y respuestas corruptas dan 503 neutro sin logs ni credenciales', (t) =>
+test('fallo backend y respuestas corruptas dan 503 neutro y solo dejan una causa cerrada', (t) =>
   conPanel(async (p) => {
     const { token } = await abrir(p);
-    const avisos = t.mock.method(console, 'warn', () => {});
+    const avisos = t.mock.method(console, 'warn', (_aviso: string) => {});
     const errores = t.mock.method(console, 'error', () => {});
     const registro = t.mock.method(console, 'log', () => {});
     t.mock.method(p.almacen, 'leerControlesDeSesion', async () => {
@@ -383,7 +383,12 @@ test('fallo backend y respuestas corruptas dan 503 neutro sin logs ni credencial
     const corrupta = await p.router(p.peticion('sesion/estado', {}, token));
     assert.equal(corrupta.status, ESTADO_HTTP.noDisponible);
     assert.deepEqual(await corrupta.json(), { error: 'no_disponible' });
-    assert.equal(avisos.mock.callCount() + errores.mock.callCount() + registro.mock.callCount(), 0);
+    const aviso = { suceso: '503-aplicacion', operacion: 'panel', causa: 'inesperado' };
+    assert.deepEqual(
+      avisos.mock.calls.map(({ arguments: partes }) => partes),
+      [[JSON.stringify(aviso)], [JSON.stringify(aviso)]],
+    );
+    assert.equal(errores.mock.callCount() + registro.mock.callCount(), 0);
   }));
 
 test('cota 4 KiB se aplica leyendo flujo sin content-length; JSON justo en límite sigue admitido', () =>

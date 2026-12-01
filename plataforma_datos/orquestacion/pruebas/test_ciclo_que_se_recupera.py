@@ -3,15 +3,16 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 from plataforma_datos.comun.entrada_salida import guardar_json, sha256
 from plataforma_datos.comun.nucleo import ErrorFuente
 from plataforma_datos.cursos.fuentes.citilab.paginacion import totales_de_pagina
 from plataforma_datos.orquestacion import causas_del_ciclo as causas
+from plataforma_datos.orquestacion import comprobaciones_remotas, resumen_diario
 from plataforma_datos.orquestacion import diario_mantenimiento as diario
 from plataforma_datos.orquestacion import generacion_operativa as generacion
-from plataforma_datos.orquestacion import resumen_diario
 from plataforma_datos.orquestacion.ejecucion_observada import causa_de_salida
 from plataforma_datos.orquestacion.hora_limite_del_motor import MOTIVO as MOTIVO_SIN_TIEMPO
 from plataforma_datos.orquestacion.pruebas.test_generacion_operativa import REVISION, preparar
@@ -85,6 +86,17 @@ class PruebaCicloQueSeRecupera(unittest.TestCase):
             [],
         )
         self.assertEqual(causas.causas_del_paquete(self.raiz), {"paso": "cotejar-web", "codigo": 2, "alarmas": []})
+
+    def test_un_corte_previo_al_paquete_no_recupera_el_diagnostico_del_ciclo_anterior(self) -> None:
+        """Un informe heredado de un paquete en rojo no explica una excepción anterior al paquete nuevo."""
+        self.escribir_ciclo([{"nombre": "Comprobaciones de los datos nuevos", "codigo": 124}], [])
+        self.assertEqual(causas.causas_del_paquete(self.raiz)["paso"], "comprobar-datos")
+        comprobaciones_remotas.iniciar_ciclo(self.raiz, datetime.fromisoformat("2026-11-22T21:01:53+00:00"), "manual")
+        self.assertIsNone(causas.causas_del_paquete(self.raiz))
+        ruta = self.carpeta / "diario.jsonl"
+        with diario.abrir(ruta, {"run": "1"}, consola=False):
+            causas.registrar_paquete(self.raiz, "rechazado")
+        self.assertFalse(ruta.exists())
 
     def _anotado_en_el_diario(self) -> dict:
         ruta = self.carpeta / "diario.jsonl"

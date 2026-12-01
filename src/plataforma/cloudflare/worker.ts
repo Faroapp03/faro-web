@@ -5,6 +5,7 @@
 // El buscador y el índice vectorial común se preparan al montar la API; el resto del paquete se lee al usarlo.
 
 import { descripcionDeLaOferta } from '../../../compartido/contratos/oferta-de-formacion.ts';
+import { registrar503 } from '../../administracion/diagnostico-disponibilidad.ts';
 import { enlaceCorreoDelEntorno } from '../../administracion/envio-aviso-correo.ts';
 import type { EnSegundoPlano } from '../../administracion/inicio-actualizacion.ts';
 import { RUTA_A2A, RUTA_TARJETA } from '../../api/a2a/tarjeta.ts';
@@ -169,13 +170,6 @@ function panelDelEntorno(env: Entorno): Promise<AdministracionCloudflare> {
   });
   return montaje;
 }
-/**
- * Deja en el registro de Cloudflare por qué la administración no ha podido atender una petición (su montaje o su
- * autoridad durable han fallado), como respuestaNoConfigurado: la persona solo recibe el 503.
- */
-function registrarAdministracionNoDisponible(error: unknown): void {
-  registrarErrorOperativo('montaje-conectividad', error);
-}
 async function responderPanel(peticion: Request, env: Entorno): Promise<Response> {
   if (!modoAdministrado(env)) {
     return new Response(null, { status: ESTADO_HTTP.noEncontrado, headers: { 'cache-control': 'no-store' } });
@@ -184,8 +178,8 @@ async function responderPanel(peticion: Request, env: Entorno): Promise<Response
     const montaje = await panelDelEntorno(env);
     return await (await montaje.obtenerPanel()).responder(peticion);
   } catch (error) {
-    registrarAdministracionNoDisponible(error);
-    return problemaNoConfigurado(peticion);
+    registrarErrorOperativo('montaje-conectividad', error);
+    return registrar503('panel-montaje', problemaNoConfigurado(peticion), error, 'montaje-fallido');
   }
 }
 async function responderWebPanel(peticion: Request, env: Entorno): Promise<Response> {
@@ -196,8 +190,9 @@ async function responderWebPanel(peticion: Request, env: Entorno): Promise<Respo
     const montaje = await panelDelEntorno(env);
     return await montaje.responderRecurso(peticion, (_ruta, recurso) => env.ASSETS.fetch(recurso));
   } catch (error) {
-    registrarAdministracionNoDisponible(error);
-    return new Response(null, { status: ESTADO_HTTP.noDisponible, headers: { 'cache-control': 'no-store' } });
+    const salida = new Response(null, { status: ESTADO_HTTP.noDisponible, headers: { 'cache-control': 'no-store' } });
+    registrarErrorOperativo('montaje-conectividad', error);
+    return registrar503('panel-montaje', salida, error, 'montaje-fallido');
   }
 }
 async function responderNamespaceAdministrativo(peticion: Request, env: Entorno, url: URL): Promise<Response> {
@@ -216,7 +211,7 @@ function mantenimientoDelEntorno(env: Entorno) {
     metadatosVersion: env.CF_VERSION_METADATA,
     assets: env.ASSETS,
     obtenerPanel: async () => (await panelDelEntorno(env)).obtenerPanel(),
-    registrarNoDisponible: registrarAdministracionNoDisponible,
+    registrarNoDisponible: (error: unknown) => registrarErrorOperativo('montaje-conectividad', error),
   };
 }
 async function catalogoAdministrado(peticion: Request, env: Entorno): Promise<Response> {
@@ -224,7 +219,7 @@ async function catalogoAdministrado(peticion: Request, env: Entorno): Promise<Re
     const montaje = await panelDelEntorno(env);
     return await (await montaje.obtenerPanel()).catalogo(peticion);
   } catch (error) {
-    registrarAdministracionNoDisponible(error);
+    registrarErrorOperativo('montaje-conectividad', error);
     return new Response(peticion.method === 'HEAD' ? null : JSON.stringify({ error: 'no_disponible' }), {
       status: ESTADO_HTTP.noDisponible,
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },

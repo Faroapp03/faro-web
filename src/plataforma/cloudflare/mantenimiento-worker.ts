@@ -2,7 +2,9 @@
  * Las llamadas de máquina del mantenimiento en el Worker, separadas de Access humano y de las credenciales de lectura
  * pública. Cada ruta tiene su receptor; una ruta sin receptor montado responde lo mismo que una que no existe.
  */
+
 import { RUTA_ACTIVACION } from '../../administracion/activacion-http.ts';
+import { registrar503 } from '../../administracion/diagnostico-disponibilidad.ts';
 import { type EnSegundoPlano, RUTA_INICIO_ACTUALIZACION } from '../../administracion/inicio-actualizacion.ts';
 import { RUTA_RESERVA_A_DEMANDA } from '../../administracion/reserva-a-demanda.ts';
 import { RUTA_RESULTADO_ACTUALIZACION } from '../../administracion/resultado-actualizacion.ts';
@@ -61,9 +63,14 @@ export async function responderMantenimiento(
     return recibir ? await recibir(peticion) : noEncontrada();
   } catch (error) {
     entorno.registrarNoDisponible(error);
-    return Response.json(
-      { error: 'no_disponible' },
-      { status: ESTADO_HTTP.noDisponible, headers: { 'cache-control': 'no-store' } },
+    return registrar503(
+      'mantenimiento-montaje',
+      Response.json(
+        { error: 'no_disponible' },
+        { status: ESTADO_HTTP.noDisponible, headers: { 'cache-control': 'no-store' } },
+      ),
+      error,
+      'montaje-fallido',
     );
   }
 }

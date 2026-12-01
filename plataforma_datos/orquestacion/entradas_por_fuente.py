@@ -115,8 +115,8 @@ def _verificable() -> Iterator[None]:
         raise
     except (ErrorFuente, ValueError, FileNotFoundError, FileExistsError, KeyError, TypeError, RecursionError):
         raise EntradaInvalida(ERROR) from None
-    except OSError:
-        raise EntradaNoDisponible(ERROR) from None
+    except OSError as error:
+        raise EntradaNoDisponible(ERROR) from error
 
 
 def fuente_elegible(fuente: str) -> bool:

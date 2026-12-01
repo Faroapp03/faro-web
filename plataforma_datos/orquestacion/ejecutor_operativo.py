@@ -17,14 +17,15 @@ from typing import Any
 
 from plataforma_datos.comun import instante_del_ciclo
 from plataforma_datos.comun.nucleo import RAIZ, ErrorFuente
-from plataforma_datos.orquestacion import diario_mantenimiento as diario
 from plataforma_datos.orquestacion import (
+    diagnostico_tras_rechazo,
     movimientos_de_cursos,
     punto_de_retorno,
     reanudacion_de_entradas,
     recuperar_ediciones,
     ultimo_fallo,
 )
+from plataforma_datos.orquestacion import diario_mantenimiento as diario
 from plataforma_datos.orquestacion.actualizar import entorno_de_las_ordenes
 from plataforma_datos.orquestacion.almacen_artefactos import guardar_artefacto
 from plataforma_datos.orquestacion.almacen_generaciones import guardar_generacion, recuperar_generacion
@@ -58,11 +59,12 @@ from plataforma_datos.orquestacion.configuracion_ejecutor_operativo import (
 )
 from plataforma_datos.orquestacion.fin_del_motor import MotorSinRecibo, exigir_recibo
 from plataforma_datos.orquestacion.generacion_operativa import SHA256 as HUELLA
-from plataforma_datos.orquestacion.generacion_operativa import exportar_generacion
+from plataforma_datos.orquestacion.generacion_operativa import CotaDeExportacion, exportar_generacion
 from plataforma_datos.orquestacion.herencia_del_entorno import firma_de_la_web
 from plataforma_datos.orquestacion.hora_limite_del_motor import VARIABLE as HORA_LIMITE
 from plataforma_datos.orquestacion.ordenes_de_la_actualizacion import COMPLETAR_RENOMBRES, SI
 from plataforma_datos.orquestacion.procesos import ejecutar_con_plazo
+from plataforma_datos.orquestacion.recibo_del_ejecutor import _json, _resumen
 
 # Las fuentes del último ciclo real completo con su margen y la reserva del paquete (medidas_del_ciclo: los 90 minutos
 # de componer y las otras fases en el runner lento con su margen), redondeado hacia arriba a cinco minutos:
@@ -78,24 +80,6 @@ MAX_RESUMEN_ARTEFACTO_BYTES = 4096
 CAMPOS_RECIBO = {"version", "accion", "resultado", "veredicto", "terminadoEn", "estado", "huellaPaquete", "error"}
 VALIDADOR = "herramientas/mantenimiento/comprobar-recibo.ts"
 EXPORTADOR = "herramientas/web/construir.ts"
-
-
-def _pares(pares: list[tuple[str, Any]]) -> dict[str, Any]:
-    resultado = {}
-    for clave, valor in pares:
-        _exigir(clave not in resultado)
-        resultado[clave] = valor
-    return resultado
-
-
-def _json(contenido: bytes) -> dict[str, Any]:
-    def constante(_valor: str) -> None:
-        raise ErrorEjecucionOperativa(ERROR)
-
-    _exigir(type(contenido) is bytes and 0 < len(contenido) <= MAX_RECIBO_BYTES)
-    valor = json.loads(contenido.decode("utf-8"), object_pairs_hook=_pares, parse_constant=constante)
-    _exigir(type(valor) is dict)
-    return valor
 
 
 def _leer_archivo(ruta: Path) -> bytes:
@@ -246,6 +230,8 @@ def _conservar_generacion(
         # También se anota el fallo de un candidato validado antes de detener el supervisor sin confirmar nada.
         registrar_generacion_no_conservada(error)
         _exigir(resultado == "rechazado")
+        if isinstance(error, CotaDeExportacion):
+            diagnostico_tras_rechazo.anotar_cota(directorio, recibo)
         return None
     # Un fallo de transporte no se degrada a ausencia: no confirma referencia ni habilita la llamada de retorno.
     anterior = None
@@ -257,18 +243,6 @@ def _conservar_generacion(
         generacion, configuracion.revision_codigo, resumen["sha256Manifiesto"], almacen, anterior=anterior
     )
     return {"revisionCodigo": configuracion.revision_codigo, "sha256Manifiesto": resumen["sha256Manifiesto"]}
-
-
-def _resumen(configuracion: ConfiguracionEjecutorOperativo, recibo: bytes, confirmacion: str) -> dict[str, Any]:
-    _exigir(confirmacion in ("aplicado", "repetido"))
-    return {
-        "version": 1,
-        "estado": confirmacion,
-        "solicitudId": configuracion.solicitud_id,
-        "revisionReserva": configuracion.revision_reserva,
-        "runId": configuracion.run_id,
-        "resultado": _json(recibo)["resultado"],
-    }
 
 
 def _conservar_artefacto(
@@ -353,7 +327,7 @@ def _reanudar(
     resumen = _resumen(configuracion, recibo, cliente.enviar_resultado(recibo))
     trabajo = configuracion.directorio_trabajo / f"run-{configuracion.run_id}-1"
     ultimo_fallo.cerrar_rechazo(cliente, configuracion, trabajo, resumen["resultado"])
-    return resumen
+    return diagnostico_tras_rechazo.acompanar(resumen, trabajo, recibo, descriptor["generacion"])
 
 
 def _entorno_del_motor(
@@ -452,7 +426,7 @@ def ejecutar_trabajo(
     with diario.paso("confirmar-resultado"):
         resumen = _resumen(configuracion, recibo, cliente.enviar_resultado(recibo))
     ultimo_fallo.cerrar_rechazo(cliente, configuracion, directorio, resumen["resultado"])
-    return resumen
+    return diagnostico_tras_rechazo.acompanar(resumen, directorio, recibo, generacion)
 
 
 def _motor(

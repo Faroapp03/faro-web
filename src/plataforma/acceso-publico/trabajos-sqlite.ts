@@ -47,7 +47,7 @@ interface FilaTrabajo {
   readonly estado: EstadoTrabajosPrivado;
   readonly reloj: number;
   readonly versionPersistida: 1 | 2;
-  readonly datos: ObservacionDatosTrabajo | null;
+  readonly observacionDelPanel: ObservacionDelPanel | null;
 }
 function existeTabla(sql: SqlAccesoPublico): boolean {
   return sql.filas("SELECT name FROM sqlite_master WHERE type='table' AND name='administracion_trabajo'").length === 1;
@@ -64,9 +64,9 @@ function leerFila(sql: SqlAccesoPublico, ahora: number, migrando = false): FilaT
   const estado = leerEstadoTrabajosPrivado(documento);
   exigirTrabajo(documento.version === 1 || documento.version === 2);
   exigirTrabajo(estado.ultimoTrabajo === null || estado.ultimoTrabajo.actualizadoEn <= fila.reloj);
-  const datos =
-    !migrando || Object.hasOwn(metadata, 'datos_trabajo_version') ? leerDatosTrabajoSqlite(sql, estado) : null;
-  return { estado, reloj: fila.reloj, versionPersistida: documento.version, datos };
+  const observacionDelPanel =
+    !migrando || Object.hasOwn(metadata, 'datos_trabajo_version') ? leerObservacionDelPanelSqlite(sql, estado) : null;
+  return { estado, reloj: fila.reloj, versionPersistida: documento.version, observacionDelPanel };
 }
 export function prepararTrabajosSqlite(sql: SqlAccesoPublico, ahora: number): void {
   const metadata = sql.filas('SELECT * FROM publico_estado WHERE id=1')[0];
@@ -101,11 +101,12 @@ export function leerTrabajosSqlite(sql: SqlAccesoPublico, ahora: number): Estado
   return leerFila(sql, ahora).estado;
 }
 export function leerDatosDelUltimoTrabajoSqlite(sql: SqlAccesoPublico, ahora: number): ObservacionDatosTrabajo | null {
-  return leerFila(sql, ahora).datos;
+  const { observacionDelPanel } = leerFila(sql, ahora);
+  return observacionDelPanel?.deLaActualizacionAnterior === false ? observacionDelPanel.observacion : null;
 }
 /** Lo que enseña el panel: con una actualización reservada después, la última observación admitida, marcada. */
 export function leerDatosDelPanelSqlite(sql: SqlAccesoPublico, ahora: number): ObservacionDelPanel | null {
-  return leerObservacionDelPanelSqlite(sql, leerFila(sql, ahora).estado);
+  return leerFila(sql, ahora).observacionDelPanel;
 }
 /** Única escritura del documento de trabajos: valida el estado completo y avanza su revisión. */
 export function guardar(

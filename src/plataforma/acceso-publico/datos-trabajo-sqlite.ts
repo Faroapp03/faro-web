@@ -54,26 +54,8 @@ export function leerDatosTrabajoSqlite(
   sql: SqlAccesoPublico,
   trabajos: EstadoTrabajosPrivado,
 ): ObservacionDatosTrabajo | null {
-  const guardada = leerGuardadaSqlite(sql);
-  if (guardada === null) {
-    return null;
-  }
-  const { observacion, sha } = guardada;
-  const t = trabajos.ultimoTrabajo;
-  exigirTrabajo(t !== null && observacion.recibo.revisionReserva <= t.revisionReserva);
-  // Se conserva físicamente la observación anterior; una nueva reserva la deja fuera del estado actual.
-  if (observacion.recibo.revisionReserva < t.revisionReserva) {
-    return null;
-  }
-  exigirTrabajo(
-    t.estado === 'terminado' &&
-      observacion.recibo.solicitudId === t.solicitudId &&
-      observacion.recibo.accion === t.accion &&
-      observacion.huellaRecibo === t.huellaRecibo &&
-      sha === t.confianza.sha &&
-      resultadoCoincideConRecibo(t.resultado, observacion.recibo),
-  );
-  return observacion;
+  const panel = leerObservacionDelPanelSqlite(sql, trabajos);
+  return panel?.deLaActualizacionAnterior === false ? panel.observacion : null;
 }
 /** Lo que el panel enseña como estado de los datos, y si es de una actualización anterior a la última reservada. */
 export interface ObservacionDelPanel {
@@ -90,12 +72,25 @@ export function leerObservacionDelPanelSqlite(
   sql: SqlAccesoPublico,
   trabajos: EstadoTrabajosPrivado,
 ): ObservacionDelPanel | null {
-  const actual = leerDatosTrabajoSqlite(sql, trabajos);
-  if (actual !== null) {
-    return { observacion: actual, deLaActualizacionAnterior: false };
-  }
   const guardada = leerGuardadaSqlite(sql);
-  return guardada === null ? null : { observacion: guardada.observacion, deLaActualizacionAnterior: true };
+  if (guardada === null) {
+    return null;
+  }
+  const { observacion, sha } = guardada;
+  const trabajo = trabajos.ultimoTrabajo;
+  exigirTrabajo(trabajo !== null && observacion.recibo.revisionReserva <= trabajo.revisionReserva);
+  const deLaActualizacionAnterior = observacion.recibo.revisionReserva < trabajo.revisionReserva;
+  if (!deLaActualizacionAnterior) {
+    exigirTrabajo(
+      trabajo.estado === 'terminado' &&
+        observacion.recibo.solicitudId === trabajo.solicitudId &&
+        observacion.recibo.accion === trabajo.accion &&
+        observacion.huellaRecibo === trabajo.huellaRecibo &&
+        sha === trabajo.confianza.sha &&
+        resultadoCoincideConRecibo(trabajo.resultado, observacion.recibo),
+    );
+  }
+  return { observacion, deLaActualizacionAnterior };
 }
 export function guardarDatosTrabajoSqlite(
   sql: SqlAccesoPublico,

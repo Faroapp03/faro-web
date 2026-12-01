@@ -16,6 +16,7 @@ import {
 } from './avisos-destino.ts';
 import { validarOrigenAdministrativo } from './configuracion.ts';
 import { DestinoCorreoInvalido, leerDestinoCorreo } from './destino-correo.ts';
+import { registrar503 } from './diagnostico-disponibilidad.ts';
 import {
   accesoDelPanel,
   comprobarPeticionPanel,
@@ -127,14 +128,15 @@ export function conRutasDeAvisos(opciones: OpcionesAvisosPanel, siguiente: Respo
     }
     try {
       comprobarPeticionPanel(peticion, canonico);
-      return await dentroDelPlazo(
+      const resultado = await dentroDelPlazo(
         (signal) => atender(opciones, new Request(peticion, { signal }), operacion),
         PLAZO_PANEL_MS,
         peticion.signal,
       );
+      return registrar503('panel-avisos', resultado, undefined, 'capacidad-no-montada');
     } catch (error) {
       // Ni la dirección, ni el cuerpo, ni la identidad llegan a un registro o a la respuesta de un error.
-      return respuestaDeErrorPanel(error);
+      return registrar503('panel-avisos', respuestaDeErrorPanel(error), error);
     }
   };
 }

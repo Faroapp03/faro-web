@@ -28,6 +28,7 @@ from plataforma_datos.orquestacion.controles_confirmados import (
     MAX_CONTROL_BYTES,
     ConflictoReferencia,
     escribir_confirmado,
+    guardar_objeto_confirmado,
 )
 from plataforma_datos.orquestacion.entradas_por_fuente import (
     CAMPOS_IDENTIDAD,
@@ -260,11 +261,12 @@ def guardar_lote(
                 f"entradas/{huella}.json",
                 almacen,
                 desde_contenidos=MINIMO_PARA_AGRUPAR,
+                conciliar=True,
             )
             with tempfile.TemporaryDirectory(prefix=".inventario-lote-") as nombre:
                 archivo = Path(nombre) / "lote.json"
                 archivo.write_bytes(datos_lote)
-                almacen.guardar(f"blobs/{huella}", archivo, huella, len(datos_lote))
+                guardar_objeto_confirmado(almacen, f"blobs/{huella}", archivo, huella, len(datos_lote))
             escribir_confirmado(_clave(identidad), _bytes(control), None, almacen)
         else:
             exigir(previo == control)

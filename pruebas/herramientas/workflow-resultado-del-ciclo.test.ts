@@ -220,3 +220,110 @@ test('si la tabla del ritmo no se puede escribir, el paso termina igual y conser
   assert.equal(r.escrito, 'resultado_ciclo=rechazado\n');
   assert.equal(r.stdout, '{"resultado":"rechazado"}\n');
 });
+
+const DIAGNOSTICO = 'Diagnosticar el rechazo con las entradas locales';
+
+test('el diagnóstico es posterior al acuse, descarta el entorno privado y el rechazo no activa', () => {
+  const paso = candidatoPaso(DIAGNOSTICO);
+  assert.match(texto(paso.if), /steps\.ciclo\.outcome == 'success'/);
+  assert.match(texto(paso.if), /steps\.ciclo\.outputs\.resultado_ciclo == 'rechazado'/);
+  assert.equal(paso['continue-on-error'], true);
+  const fuente = readFileSync(ARCHIVO, 'utf8');
+  assert.match(fuente, /needs\.candidato\.outputs\.resultado_ciclo != 'rechazado'/);
+  assert.doesNotMatch(texto(paso.run), /secrets\.|ALMACEN|CLOUDFLARE/);
+  assert.match(texto(paso.run), /env -i /);
+});
+
+function prepararDiagnostico(t: { after: (f: () => void) => void }) {
+  const raiz = mkdtempSync(join(realpathSync(tmpdir()), 'diagnostico-cerrado-'));
+  t.after(() => rmSync(raiz, { recursive: true, force: true }));
+  mkdirSync(join(raiz, '.venv', 'bin'), { recursive: true });
+  const python = join(raiz, '.venv', 'bin', 'python');
+  const salida = join(raiz, 'resumen');
+  const ejecutar = (salidaPrivada: string) => {
+    writeFileSync(
+      python,
+      `#!/bin/bash\n[[ -z "\${FARO_ALMACEN_S3:-}\${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]] || exit 7\nprintf '%s\\n' '${salidaPrivada}'\nprintf '%s\\n' 'detalle-privado' >&2\n`,
+    );
+    chmodSync(python, PERMISOS_EJECUTABLE);
+    return spawnSync(
+      '/bin/bash',
+      ['--noprofile', '--norc', '-euo', 'pipefail', '-c', texto(candidatoPaso(DIAGNOSTICO).run)],
+      {
+        cwd: raiz,
+        env: {
+          PATH: process.env.PATH,
+          RUNNER_TEMP: raiz,
+          GITHUB_SHA: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          DIAGNOSTICO_LOCAL: 'disponible',
+          GITHUB_RUN_ID: '123',
+          GITHUB_STEP_SUMMARY: salida,
+          FARO_ALMACEN_S3: 'privado',
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'privado',
+        },
+        encoding: 'utf8',
+        timeout: PLAZO_MS,
+      },
+    );
+  };
+  return { ejecutar, salida };
+}
+
+test('el paso diagnóstico retiene salidas imprevistas y solo anuncia contadores', (t) => {
+  const { ejecutar, salida } = prepararDiagnostico(t);
+  const interrumpido = ejecutar('{"documento":"contenido-privado"}');
+  assert.notEqual(interrumpido.status, 0);
+  assert.doesNotMatch(interrumpido.stdout + interrumpido.stderr, /privado/);
+  const contadores = {
+    diagnosticos: 1,
+    bloqueadas: 0,
+    correctas: 3,
+    detenidas: 0,
+    fallidas: 1,
+    integridad: 0,
+    omitidos: 0,
+    reutilizadas: 0,
+    terminados: 1,
+  };
+  const valido = ejecutar(JSON.stringify(contadores));
+  assert.equal(valido.status, 0, valido.stderr);
+  const publico = { ...contadores, sinGeneracionVerificable: 0 };
+  assert.deepEqual(JSON.parse(valido.stdout), publico);
+  assert.deepEqual(JSON.parse(readFileSync(salida, 'utf8')), publico);
+});
+
+test('un diagnóstico interrumpido y un archivo sin confirmar dejan avisos y contadores independientes', (t) => {
+  const raiz = mkdtempSync(join(realpathSync(tmpdir()), 'cierre del diagnostico '));
+  t.after(() => rmSync(raiz, { recursive: true, force: true }));
+  writeFileSync(join(raiz, 'inicio-del-job'), '1795000000');
+  const resumen = join(raiz, 'resumen');
+  const guion = texto(candidatoPaso('Anunciar los minutos del job').run);
+  for (const [diagnostico, archivo, interrumpidos, sinArchivar] of [
+    ['failure', 'success', 1, 0],
+    ['cancelled', 'failure', 1, 1],
+    ['success', 'failure', 0, 1],
+    ['success', 'success', 0, 0],
+  ] as const) {
+    writeFileSync(resumen, '');
+    const r = spawnSync('/bin/bash', ['-euo', 'pipefail', '-c', guion], {
+      env: {
+        PATH: '/usr/bin:/bin',
+        GITHUB_JOB: 'candidato',
+        RUNNER_TEMP: raiz,
+        GITHUB_STEP_SUMMARY: resumen,
+        DIAGNOSTICO_ESPERADO: 'disponible',
+        RESULTADO_DIAGNOSTICO: diagnostico,
+        RESULTADO_ARCHIVO: archivo,
+      },
+      encoding: 'utf8',
+      timeout: PLAZO_MS,
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(resumen, 'utf8')), {
+      diagnosticosInterrumpidos: interrumpidos,
+      diagnosticosSinArchivar: sinArchivar,
+    });
+    assert.equal(r.stdout.includes('::warning title=Diagnóstico interrumpido'), Boolean(interrumpidos));
+    assert.equal(r.stdout.includes('::warning title=Archivo del diagnóstico'), Boolean(sinArchivar));
+  }
+});

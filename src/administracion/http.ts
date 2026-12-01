@@ -1,6 +1,7 @@
 import { paginarCatalogoPrivado } from './catalogo-privado.js';
 import type { CerrarPublicacion } from './cierre-publicacion.ts';
 import { leerObservacionDatosTrabajo, type ObservacionDatosTrabajo } from './datos-trabajo.ts';
+import { registrar503 } from './diagnostico-disponibilidad.ts';
 import { operarCierrePublicacion } from './http-cierre-publicacion.ts';
 import { recuperarActualizacion } from './http-recuperacion.ts';
 import { type CapacidadVigilantePanel, errorVigilanteHttp, operarVigilante } from './http-vigilante.ts';
@@ -685,10 +686,9 @@ export function crearRouterAdministrativo(
         (signal) => atender(configuracion, new Request(peticion, { signal }), operacion),
         PLAZO_PANEL_MS,
         peticion.signal,
-      );
+      ).then((resultado) => registrar503('panel', resultado, undefined, 'capacidad-no-montada'));
     } catch (error) {
-      // Mensajes, pilas, identidad, cuerpo y tokens ajenos no se registran ni se reflejan en errores.
-      return respuestaDeError(error);
+      return registrar503('panel', respuestaDeError(error), error);
     }
   };
 }

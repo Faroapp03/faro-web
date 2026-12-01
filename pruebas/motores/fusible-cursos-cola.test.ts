@@ -6,8 +6,9 @@ import { OFERTA_POR_DEFECTO } from '../../compartido/contratos/oferta-de-formaci
 import { type AvisosDelTrabajador, crearPuertaEnTrabajador } from '../../src/plataforma/motor-de-cursos.ts';
 import type { MensajeAlTrabajador } from '../../src/plataforma/operaciones-de-cursos.ts';
 
-/** Mayor que el plazo de cálculo (50 ms), menor que el de la operación anterior (1000 ms). */
+/** Mayor que el plazo de cálculo (10 ms), menor que el de la operación anterior (1000 ms). */
 const ESPERA_EN_COLA_MS = 100;
+const LIMITE_OPERACION_MS = 10;
 
 type Operacion = Extract<MensajeAlTrabajador, { tipo: 'operacion' }>;
 /** Un transporte controlado: no responde hasta que la prueba resuelve la carga o el cálculo. */
@@ -29,7 +30,7 @@ function transporte() {
         },
       };
     },
-    { limiteOperacionMs: 50 },
+    { limiteOperacionMs: LIMITE_OPERACION_MS },
   );
   function responder(trabajador: number, indice: number) {
     const estado = trabajadores[trabajador];
@@ -69,7 +70,15 @@ test('una operación colgada vence y la que esperaba se ejecuta en un trabajador
   const colgada = puerta.operar('catalogoDeCursos', [{ hoy: '2026-10-21', oferta: OFERTA_POR_DEFECTO }]);
   const siguiente = puerta.operar('catalogoDeCursos', [{ hoy: '2026-10-21', oferta: OFERTA_POR_DEFECTO }]);
   await setImmediate();
-  t.mock.timers.tick(60);
+  t.mock.timers.tick(LIMITE_OPERACION_MS - 1);
+  await setImmediate();
+  assert.equal(trabajadores.length, 1);
+  assert.equal(trabajadores[0]?.enviados.length, 1);
+  assert.equal(trabajadores[0]?.terminado, false);
+  t.mock.timers.tick(1);
+  // Cede el turno sin mover el reloj: si no venció justo en el límite, falla sin esperar la promesa colgada.
+  await setImmediate();
+  assert.equal(trabajadores[0]?.terminado, true);
   const fallo = await colgada;
   assert.equal(fallo.disponible, false);
   assert.equal(!fallo.disponible && fallo.motivo, 'bloqueado');

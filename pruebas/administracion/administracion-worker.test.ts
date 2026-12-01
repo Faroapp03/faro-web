@@ -1,8 +1,9 @@
 /** Worker real, protocolo DO real y SQLite/JWT locales: no despliegue ni peticiones de red. */
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { before, test } from 'node:test';
+import { before, type TestContext, test } from 'node:test';
 import { prepararVigilanteRemoto } from '../../herramientas/mantenimiento/preparar-vigilante-remoto.ts';
+import { leerPaginaCatalogoPrivado } from '../../src/administracion/catalogo-privado.js';
 import type { PoliticaControles } from '../../src/administracion/controles.ts';
 import type { ConfianzaOidcGitHub } from '../../src/administracion/oidc-github.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts';
@@ -14,6 +15,7 @@ import type { ValorSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
 import { AlmacenVigilanteDurable } from '../../src/plataforma/acceso-publico/vigilante-cliente-durable.ts';
 import worker from '../../src/plataforma/cloudflare/worker.ts';
 import { alarmaDurableDePrueba } from '../ayudas/alarma-durable.ts';
+import { catalogoPrivado } from '../ayudas/catalogo-privado.ts';
 import { ID_INSTITUCION_SINTETICA, sembrarInstitucionAdmitida } from '../ayudas/institucion-admitida.ts';
 import { objeto } from '../ayudas/objeto-json.ts';
 import { CONFIG_VIGILANTE } from '../ayudas/vigilante.ts';
@@ -37,6 +39,8 @@ const ACEPTADA = 202;
 const TAM_SHA = 40;
 const TAM_HUELLA = 64;
 const TAM_VERSION = 16;
+const VERSION_RECIBO_CON_CATALOGO = 3;
+const UNIDADES_CATALOGO_GRANDE = 3800;
 const SOLICITUD_ACTUALIZACION = {
   solicitudId: '11111111-1111-4111-8111-111111111111',
   accion: 'actualizar-datos',
@@ -485,6 +489,13 @@ function resultadoCandidato() {
     },
   };
 }
+function resultadoCandidatoConCatalogo() {
+  return {
+    ...resultadoCandidato(),
+    version: VERSION_RECIBO_CON_CATALOGO,
+    catalogo: catalogoPrivado(UNIDADES_CATALOGO_GRANDE),
+  };
+}
 function callback(cuerpo: object, token = '', ruta = '/mantenimiento/resultado') {
   return new Request(`${ORIGEN}${ruta}`, {
     method: 'POST',
@@ -534,7 +545,7 @@ interface CasoDatosWorker {
   readonly cuerpo: ReturnType<typeof resultadoCandidato>;
   readonly oidc: string;
 }
-async function verificarObservacionAdmitida({ env, jwt, sesion, cuerpo, oidc }: CasoDatosWorker) {
+async function verificarObservacionAdmitida(t: TestContext, { env, jwt, sesion, cuerpo, oidc }: CasoDatosWorker) {
   const estado = await worker.fetch(panel('datos/estado', jwt, sesion), env);
   assert.equal(estado.status, EXITO);
   assert.equal(estado.headers.get('cache-control'), 'no-store');
@@ -552,6 +563,18 @@ async function verificarObservacionAdmitida({ env, jwt, sesion, cuerpo, oidc }: 
     objeto(await (await worker.fetch(panel('datos/estado', jwt, sesion), env)).json()).datos,
     cuerpo.estado,
   );
+  const inicioLectura = performance.now();
+  const ocultas = await worker.fetch(
+    panel('datos/ofertas-ocultas', jwt, sesion, { tipo: 'todos', pagina: 0, revision: null }),
+    env,
+  );
+  t.diagnostic(
+    `Ofertas ocultas con catálogo grande: HTTP ${ocultas.status} en ${Math.round(performance.now() - inicioLectura)} ms en Node`,
+  );
+  assert.equal(ocultas.status, EXITO);
+  const pagina = leerPaginaCatalogoPrivado(objeto(await ocultas.json()).ofertasOcultas);
+  assert.equal(pagina.catalogo?.total, UNIDADES_CATALOGO_GRANDE);
+  assert.equal(pagina.catalogo?.siguiente, 1);
 }
 /** Con una reserva nueva, el panel sigue viendo la última observación admitida, marcada, y nunca como del trabajo nuevo. */
 async function verificarObservacionAnteriorMarcada({ env, jwt, sesion, cuerpo, oidc }: CasoDatosWorker) {
@@ -605,7 +628,7 @@ test('Worker y binding real reservan antes de dispatch y reciben candidato OIDC 
         return_run_details: true,
       },
     ]);
-    const cuerpo = resultadoCandidato();
+    const cuerpo = resultadoCandidatoConCatalogo();
     const oidc = await identidad.firmarOidc();
     assert.equal((await worker.fetch(callback(cuerpo, oidc), f.env)).status, CONFLICTO);
     await confirmarInicioWorker(f.env, jwt, oidc);
@@ -613,7 +636,7 @@ test('Worker y binding real reservan antes de dispatch y reciben candidato OIDC 
     assert.equal(respuesta.status, EXITO);
     assert.deepEqual(await respuesta.json(), { estado: 'aplicado' });
     const caso = { env: f.env, jwt, sesion, cuerpo, oidc };
-    await verificarObservacionAdmitida(caso);
+    await verificarObservacionAdmitida(t, caso);
     await verificarObservacionAnteriorMarcada(caso);
     assert.deepEqual(f.estaticos, []);
   } finally {

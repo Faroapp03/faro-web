@@ -1,4 +1,5 @@
 /** Recibos de construcción autenticados por OIDC: no publican ni activan una generación. */
+
 import { PlazoAgotado } from '../api/errores.ts';
 import { dentroDelPlazo } from '../api/plazo.ts';
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
@@ -8,6 +9,7 @@ import type { CatalogoPrivado } from './catalogo-privado.js';
 import { type CierreSinRecibo, esCierreSinRecibo, leerCierreSinRecibo } from './cierre-sin-recibo.ts';
 import { validarOrigenAdministrativo } from './configuracion.ts';
 import { leerCatalogoDeRecibo, leerDatosDeRecibo, MAX_OBSERVACION_DATOS_BYTES } from './datos-trabajo.ts';
+import { registrar503 } from './diagnostico-disponibilidad.ts';
 import type { EstadoDatosPanel } from './estado-datos.js';
 import { type ConfianzaOidcGitHub, crearVerificadorOidcGitHub } from './oidc-github.ts';
 import { PLAZO_RESULTADO_MS } from './plazos-mantenimiento.ts';
@@ -227,7 +229,7 @@ function respuestaDelError(error: unknown, peticion: Request): Response {
   }
   return error instanceof PlazoAgotado
     ? respuesta(ESTADO_HTTP.tiempoAgotado, 'plazo_agotado')
-    : respuesta(ESTADO_HTTP.noDisponible, 'no_disponible');
+    : registrar503('mantenimiento-resultado', respuesta(ESTADO_HTTP.noDisponible, 'no_disponible'), error);
 }
 function descartarCuerpo(peticion: Request): void {
   if (!peticion.bodyUsed) {

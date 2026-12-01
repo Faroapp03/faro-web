@@ -10,13 +10,14 @@ import subprocess
 import sys
 import threading
 import time
-from contextlib import AbstractContextManager, contextmanager, nullcontext
+from contextlib import AbstractContextManager, contextmanager, nullcontext, suppress
 from contextvars import copy_context
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from plataforma_datos.orquestacion import observacion_de_entradas, sustitucion
+from plataforma_datos.orquestacion.detalle_del_error import detalle, origen
 from plataforma_datos.orquestacion.hora_limite_del_motor import segundos_hasta_la_hora_limite
 from plataforma_datos.orquestacion.modulos import MODULOS, Modulo, carpetas
 from plataforma_datos.orquestacion.observacion_de_entradas import Observacion as Observacion
@@ -247,6 +248,26 @@ def _identidad(tupla: dict[str, Any], base: dict[str, str], dia: str) -> Identid
     )
 
 
+@contextmanager
+def _fase_del_lote(etapa: str) -> Iterator[None]:
+    from plataforma_datos.orquestacion import diario_mantenimiento as diario
+
+    try:
+        yield
+    except Exception as error:
+        # El rechazo de esta barrera no es un fallo de retorno del recibo. No publicamos el mensaje del proveedor.
+        traza = error.__traceback__
+        with suppress(OSError):
+            diario.anotar(
+                "lote-entradas",
+                "no-confirmado",
+                etapa=etapa,
+                causa=diario._causa(origen(error)),
+                **detalle(error, etapa, traza, esperado=True),
+            )
+        raise
+
+
 def _conservar(
     configuracion: ConfiguracionEjecutorOperativo,
     directorio: Path,
@@ -265,24 +286,26 @@ def _conservar(
             file=sys.stderr,
         )
         return
-    observaciones = _fuentes_observadas(directorio, punto["fuentes"], identidad.dia)
+    with _fase_del_lote("acreditar-observaciones"):
+        observaciones = _fuentes_observadas(directorio, punto["fuentes"], identidad.dia)
     if not observaciones:
         print("Sin lote previo al paquete: ninguna fuente verde acredita una etapa de hoy UTC.", file=sys.stderr)
         return
     raiz = directorio / "candidato"
-    lectores = _codigo_de_lectores(configuracion)
-    fuentes = {
-        fuente: DatosEntrada(
-            observada.fecha, lectores[fuente], dependencias(raiz, _FUENTES[fuente], lectores), observada.remota
-        )
-        for fuente, observada in observaciones.items()
-    }
-    with _limitar(almacen, punto["plazo"] - MARGEN_SOCKET_S):
+    with _fase_del_lote("identificar-entradas"):
+        lectores = _codigo_de_lectores(configuracion)
+        fuentes = {
+            fuente: DatosEntrada(
+                observada.fecha, lectores[fuente], dependencias(raiz, _FUENTES[fuente], lectores), observada.remota
+            )
+            for fuente, observada in observaciones.items()
+        }
+    with _fase_del_lote("conservar-lote"), _limitar(almacen, punto["plazo"] - MARGEN_SOCKET_S):
         confirmadas = guardar_lote(
             identidad, raiz, fuentes, almacen=almacen, base_sellada=directorio / "generacion-base"
         )
-    if not confirmadas:
-        raise ValueError("No se pudo conservar ninguna entrada admitida")
+        if not confirmadas:
+            raise ValueError("No se pudo conservar ninguna entrada admitida")
     consultas = sum(observaciones[fuente].consulta_nueva for fuente in confirmadas)
     print(
         f"Entradas conservadas para este día UTC: {len(confirmadas)} de {len(fuentes)}; "

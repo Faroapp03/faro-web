@@ -24,6 +24,7 @@ from plataforma_datos.orquestacion import (
 )
 from plataforma_datos.orquestacion import lotes_de_entradas as lotes
 from plataforma_datos.orquestacion import reanudacion_de_entradas as reanudar
+from plataforma_datos.orquestacion.almacen_s3 import AlmacenS3NoDisponible
 from plataforma_datos.orquestacion.entradas_por_fuente import IdentidadEntradas
 from plataforma_datos.orquestacion.modulos import MODULOS, Modulo, carpetas
 from plataforma_datos.orquestacion.pruebas import test_lotes_de_entradas as fixture_lotes
@@ -524,6 +525,36 @@ class ReanudacionDeEntradasTest(unittest.TestCase):
             actualizar.COMPROBACIONES[0],
         ):
             self.assertIn(tuple(paso.orden), ordenes)
+
+    def test_fallo_del_lote_deja_causa_acotada_y_no_libera_el_paquete(self) -> None:
+        """Conserva la barrera y registra el motivo, sin revelar el texto del proveedor."""
+        configuracion = SimpleNamespace(
+            run_id="100", revision_reserva=7, solicitud_id="11111111-1111-4111-8111-111111111111"
+        )
+        punto = self.trabajo / reanudar.PUNTO_DE_CORTE
+        registro = self.trabajo / "diario.jsonl"
+        with (
+            mock.patch.object(reanudar, "datetime", wraps=datetime) as reloj,
+            mock.patch.object(reanudar, "segundos_hasta_la_hora_limite", return_value=9000),
+            mock.patch.object(reanudar, "_codigo_de_lectores", return_value=self.lectores),
+            mock.patch.object(
+                reanudar, "_fuentes_observadas", return_value={"oit": reanudar.Observacion(OBSERVADA, None, False)}
+            ),
+            mock.patch.object(lotes, "guardar_lote", side_effect=AlmacenS3NoDisponible("ruta-privada")),
+            diario_mantenimiento.abrir(registro, {"run": "1"}, consola=False),
+        ):
+            reloj.now.return_value = AHORA
+            with (
+                reanudar.conservar_antes_del_paquete(configuracion, self.trabajo, BASE, object()),
+                self.assertRaisesRegex(ValueError, "No se confirmó"),
+            ):
+                reanudar.marcar_y_esperar(punto, {"oit": actualizar.ResultadoDelModulo("verde")})
+        (evento,) = [json.loads(linea) for linea in registro.read_text().splitlines()]
+        self.assertEqual(evento["estado"], "no-confirmado")
+        self.assertEqual(evento["etapa"], "conservar-lote")
+        self.assertEqual(evento["causa"], "almacen-no-disponible")
+        self.assertEqual(evento["tipo"], "AlmacenS3NoDisponible")
+        self.assertNotIn("ruta-privada", registro.read_text())
 
     def test_una_ronda_solo_local_sigue_hasta_el_paquete_sin_almacenar_lote(self) -> None:
         """El motor valida el paquete aunque la ronda no admita originales remotos elegibles."""

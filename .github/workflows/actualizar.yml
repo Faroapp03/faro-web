@@ -58,6 +58,10 @@ env:
   # Con el motor de 290 minutos: 13 antes del motor, 290 del motor, 20 después y 36 de preparación, 359; GitHub corta
   # cualquier job a los 360.
   FARO_TOPE_CANDIDATO_MINUTOS: &tope_candidato 359
+  # Una pasada sobre 59 etapas de una generación real tardó 24 segundos en el equipo de ensayo.
+  # Dos minutos cubren esa medida incluso con el factor más lento del runner (3,44) y el margen del 20 %.
+  FARO_MINUTOS_DIAGNOSTICO: &minutos_diagnostico 2
+  FARO_MINUTOS_ARCHIVO_DIAGNOSTICO: &minutos_archivo_diagnostico 2
   # Instala Chromium para el humo de datos del ciclo («si» o «no»); con «no» el supervisor recupera sus 6 minutos.
   FARO_NAVEGADORES_EN_EL_CICLO: si
 
@@ -72,6 +76,7 @@ jobs:
       revision_reserva: ${{ steps.reserva.outputs.revision_reserva }}
       # Cómo terminó el ciclo (validado, sin-pendientes o rechazado); vacío si no consta o no es de esa lista.
       resultado_ciclo: ${{ steps.ciclo.outputs.resultado_ciclo }}
+      estado_diagnostico: ${{ steps.ciclo.outputs.diagnostico_local == 'omitido-sin-generacion-verificable' && 'omitido-sin-generacion-verificable' || (steps.ciclo.outputs.diagnostico_local == 'disponible' && (steps.diagnostico.outcome == 'success' && 'terminado' || 'interrumpido') || '') }}
     permissions: &permisos
       contents: read
       id-token: write
@@ -165,18 +170,15 @@ jobs:
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: |
           bash herramientas/mantenimiento/preparar-runner.sh
-          # Del tope del candidato se reservan 1 minuto para anotar el inicio, 2 para Git, 6 para Chromium si se
-          # instala, 1 para anunciar los minutos y 6 para el propio runner y la salida. La causa de un fallo de Chromium
-          # se anota solo cuando el supervisor ya no va a correr, así que usa sus minutos.
-          # Con 359 y el bootstrap completo quedan 323 minutos (329 sin navegadores). Una caché caliente devuelve hasta 15.
-          # Un run a demanda toma de esos 6 minutos, como mucho, el que tiene para pedir su reserva.
+          # Además del inicio, Git, Chromium y el cierre, se apartan un minuto para la reserva y otro
+          # para el runner. El diagnóstico y su archivo conservan sus propios minutos aunque la preparación sea fría.
           if [[ ! "$FARO_NAVEGADORES_EN_EL_CICLO" =~ ^(si|no)$ ]]; then
             echo 'FARO_NAVEGADORES_EN_EL_CICLO solo admite «si» o «no».' >&2
             exit 1
           fi
           navegadores=0
           if [[ "$FARO_NAVEGADORES_EN_EL_CICLO" == si ]]; then navegadores=6; fi
-          base=$((FARO_TOPE_CANDIDATO_MINUTOS - 1 - 2 - navegadores - 1 - 6))
+          base=$((FARO_TOPE_CANDIDATO_MINUTOS - 1 - 2 - navegadores - 1 - 2 - FARO_MINUTOS_DIAGNOSTICO - FARO_MINUTOS_ARCHIVO_DIAGNOSTICO))
           disponibles=$((base - (SECONDS + 59) / 60))
           printf 'minutos_supervisor=%d\n' "$((disponibles < base - 5 ? disponibles : base - 5))" >> "$GITHUB_OUTPUT"
 
@@ -283,6 +285,66 @@ jobs:
             .venv/bin/python -m plataforma_datos.orquestacion.resumen_del_ritmo "$RUNNER_TEMP/trabajos" "$inicio" \
             >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || true
 
+      # El supervisor ya terminó y confirmó el rechazo. Solo se leen las entradas locales acreditadas.
+      - name: Diagnosticar el rechazo con las entradas locales
+        id: diagnostico
+        if: ${{ steps.ciclo.outcome == 'success' && steps.ciclo.outputs.resultado_ciclo == 'rechazado' }}
+        timeout-minutes: *minutos_diagnostico
+        continue-on-error: true
+        env:
+          DIAGNOSTICO_LOCAL: ${{ steps.ciclo.outputs.diagnostico_local }}
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: |
+          umask 077
+          entorno=$(mktemp -d "$RUNNER_TEMP/diagnostico-entorno.XXXXXX")
+          mkdir "$entorno/home" "$entorno/temporales"
+          sin_generacion=0
+          if [[ "$DIAGNOSTICO_LOCAL" != disponible ]]; then
+            if [[ "$DIAGNOSTICO_LOCAL" == omitido-sin-generacion-verificable ]]; then
+              sin_generacion=1
+              echo '::notice title=Diagnóstico omitido::El rechazo está confirmado y no se conservó una generación verificable. Consulta el diario privado del intento.'
+            fi
+            jq -cn '{bloqueadas:0,correctas:0,detenidas:0,diagnosticos:0,fallidas:0,
+              integridad:0,omitidos:1,reutilizadas:0,terminados:0}' > "$entorno/totales"
+          else
+            env -i PATH="$PATH" HOME="$entorno/home" TMPDIR="$entorno/temporales" LANG=C.UTF-8 TZ=Europe/Madrid \
+              LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" \
+              npm_config_offline=true \
+              .venv/bin/python -B -m plataforma_datos.orquestacion.ejecutar_mantenimiento diagnosticar-rechazo \
+              "$RUNNER_TEMP/trabajos" "$GITHUB_SHA" "$GITHUB_RUN_ID" > "$entorno/totales" 2> "$entorno/error"
+          fi
+          # El informe privado queda preparado para el archivador. El resumen admite solo contadores cerrados.
+          jq -esc --argjson sin_generacion "$sin_generacion" 'select(length == 1) | .[0] |
+            select(keys == ["bloqueadas", "correctas", "detenidas", "diagnosticos", "fallidas", "integridad",
+                            "omitidos", "reutilizadas", "terminados"]) |
+            select(all(.[]; type == "number" and . == floor and . >= 0 and . <= 999)) |
+            . + {sinGeneracionVerificable:$sin_generacion}' \
+            "$entorno/totales" 2>/dev/null | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          if [[ "$DIAGNOSTICO_LOCAL" == disponible ]]; then
+            jq -e '.diagnosticos == 1 and .terminados == 1' "$entorno/totales" >/dev/null
+          fi
+
+      - name: Archivar el diagnóstico privado
+        id: archivo_diagnostico
+        if: ${{ !cancelled() && steps.ciclo.outcome == 'success' && steps.ciclo.outputs.resultado_ciclo == 'rechazado' && steps.ciclo.outputs.diagnostico_local == 'disponible' }}
+        timeout-minutes: *minutos_archivo_diagnostico
+        continue-on-error: true
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+          FARO_ALMACEN_S3: ${{ secrets.FARO_ALMACEN_S3 }}
+          FARO_ALMACEN_ACCESS_KEY_ID: ${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}
+          FARO_ALMACEN_SECRET_ACCESS_KEY: ${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}
+        run: |
+          umask 077
+          env -i PATH="$PATH" LANG=C.UTF-8 TMPDIR="$RUNNER_TEMP" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" \
+            FARO_ALMACEN_S3="$FARO_ALMACEN_S3" FARO_ALMACEN_ACCESS_KEY_ID="$FARO_ALMACEN_ACCESS_KEY_ID" \
+            FARO_ALMACEN_SECRET_ACCESS_KEY="$FARO_ALMACEN_SECRET_ACCESS_KEY" \
+            .venv/bin/python -B -m plataforma_datos.orquestacion.archivo_diagnostico guardar \
+            "$RUNNER_TEMP/trabajos" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
+            > "$RUNNER_TEMP/resultado-archivo-diagnostico" 2> "$RUNNER_TEMP/error-archivo-diagnostico"
+
       # También tras un fallo o una cancelación: los minutos gastados quedan en el resumen de la ejecución.
       - &minutos
         name: Anunciar los minutos del job
@@ -291,7 +353,23 @@ jobs:
         env:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+          DIAGNOSTICO_ESPERADO: ${{ steps.ciclo.outputs.diagnostico_local }}
+          RESULTADO_DIAGNOSTICO: ${{ steps.diagnostico.outcome }}
+          RESULTADO_ARCHIVO: ${{ steps.archivo_diagnostico.outcome }}
         run: |
+          if [[ "${DIAGNOSTICO_ESPERADO:-}" == disponible ]]; then
+            interrumpidos=0
+            sin_archivar=0
+            if [[ "${RESULTADO_DIAGNOSTICO:-}" != success ]]; then
+              interrumpidos=1
+              echo '::warning title=Diagnóstico interrumpido::El diagnóstico del rechazo no llegó a completarse.'
+            fi
+            if [[ "${RESULTADO_ARCHIVO:-}" != success ]]; then
+              sin_archivar=1
+              echo '::warning title=Archivo del diagnóstico::No se ha confirmado el informe en el almacén privado.'
+            fi
+            printf '{"diagnosticosInterrumpidos":%d,"diagnosticosSinArchivar":%d}\n' "$interrumpidos" "$sin_archivar" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          fi
           segundos=$(($(date +%s) - $(cat "$RUNNER_TEMP/inicio-del-job")))
           printf '::notice title=Minutos del job::El job %s ha durado %d minutos.\n' "$GITHUB_JOB" "$(((segundos + 59) / 60))"
 
@@ -300,6 +378,7 @@ jobs:
     # Al repetir solo los jobs fallidos GitHub también puede conservar el éxito anterior del candidato.
     if: >-
       ${{ !cancelled() && (inputs.ensayo == 'ninguno' || inputs.ensayo == '') && vars.FARO_ACTIVACION_AUTOMATICA == 'si' &&
+      needs.candidato.outputs.resultado_ciclo != 'rechazado' &&
       (needs.candidato.result == 'success' || (github.run_attempt != '1' && needs.candidato.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -394,8 +473,19 @@ jobs:
           RESULTADO_CANDIDATO: ${{ needs.candidato.result }}
           RESULTADO_ACTIVACION: ${{ needs.activacion.result }}
           RESULTADO_CICLO: ${{ needs.candidato.outputs.resultado_ciclo }}
+          ESTADO_DIAGNOSTICO: ${{ needs.candidato.outputs.estado_diagnostico }}
           ENTRADA_A_DEMANDA: ${{ inputs.a_demanda }}
         run: |
+          # Si se pierde el runner del candidato, este job informa de la última confirmación disponible.
+          if [[ "$RESULTADO_CANDIDATO" == cancelled || "$RESULTADO_CANDIDATO" == failure ]]; then
+            if [[ "${ESTADO_DIAGNOSTICO:-}" == interrumpido ]]; then
+              echo '::warning title=Diagnóstico interrumpido::El candidato terminó antes de confirmar el diagnóstico.'
+              printf '{"diagnosticosInterrumpidos":1}\n' >> "$GITHUB_STEP_SUMMARY"
+            elif [[ "$RESULTADO_CANDIDATO" == cancelled && -z "${ESTADO_DIAGNOSTICO:-}${RESULTADO_CICLO:-}" ]]; then
+              echo '::warning title=Estado del diagnóstico desconocido::El ejecutor terminó sin comunicar un resultado.'
+              printf '{"diagnosticosEstadoDesconocido":1}\n' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
           etiqueta=actualizacion-fallida
           fecha=$(date -u +%F)
           momento=$(date -u '+%F a las %H:%M UTC')

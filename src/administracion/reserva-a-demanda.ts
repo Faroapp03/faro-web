@@ -3,6 +3,7 @@
  * lo demás: el cuerpo se lee y la autoridad se consulta solo con un token admitido, y cualquier identidad defectuosa
  * recibe el mismo 401, sin decir por qué.
  */
+
 import { PlazoAgotado } from '../api/errores.ts';
 import { dentroDelPlazo } from '../api/plazo.ts';
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
@@ -14,6 +15,7 @@ import type {
 import { cabecerasDeDesafio } from '../seguridad/desafio-http.ts';
 import { validarOrigenAdministrativo } from './configuracion.ts';
 import { ACCIONES_DEMANDA, type AccionDemanda, leerConfiguracionDemanda } from './configuracion-demanda.ts';
+import { registrar503 } from './diagnostico-disponibilidad.ts';
 import { crearVerificadorDemandaGitHub, type IdentidadDemandaGitHub, puedeReservar } from './oidc-demanda.ts';
 import type { ConfianzaOidcGitHub } from './oidc-github.ts';
 import { type ReconciliarSinSesion, reconciliarDentroDeSuPlazo } from './reconciliacion.ts';
@@ -191,7 +193,7 @@ function respuestaDelError(error: unknown, peticion: Request): Response {
   }
   return error instanceof PlazoAgotado
     ? respuesta(ESTADO_HTTP.tiempoAgotado, { error: 'plazo_agotado' })
-    : respuesta(ESTADO_HTTP.noDisponible, { error: 'no_disponible' });
+    : registrar503('mantenimiento-reserva', respuesta(ESTADO_HTTP.noDisponible, { error: 'no_disponible' }), error);
 }
 function descartarCuerpo(peticion: Request): void {
   if (!peticion.bodyUsed) {

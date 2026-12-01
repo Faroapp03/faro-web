@@ -258,6 +258,20 @@ conflicto`. El espacio de rutas
 `/mantenimiento` no sirve archivos estáticos, incluso con la capacidad deshabilitada. El enlace del entorno
 de almacenamiento usa rutas internas que no se exponen en la API pública.
 
+La vista «Fuentes» comprueba la observación admitida una vez en SQLite. El enlace privado devuelve su estado y
+su procedencia en el formato que admite el cliente anterior. «Ofertas ocultas» sigue usando el catálogo íntegro
+para formar cada página. Ambas lecturas esperan hasta 3 s en el enlace privado, dentro de los 5 s del panel.
+La sesión debe seguir activa al responder. Estos plazos son independientes del registro del recibo.
+
+Para investigar un HTTP 503 del panel o de mantenimiento, el registro de la invocación lleva el suceso
+`503-aplicacion`, una operación y una causa cerrada. Por ejemplo, `plazo-registro` indica que el Worker dejó de
+esperar al enlace privado y `plazo-lectura-registro` que el objeto agotó la lectura del cuerpo antes de ejecutar SQL.
+`transporte-registro`, `rechazo-registro` y `respuesta-registro-invalida` distinguen el fallo de la llamada, el rechazo
+del protocolo y una respuesta que no cumple su forma. La información aparece en el registro del servidor y no cambia
+el cuerpo de error. Una espera agotada después de empezar a escribir requiere el mismo recibo byte por byte.
+Las respuestas generadas por Cloudflare antes de que la aplicación pueda responder carecen de este suceso. Para
+atribuirlas al proveedor se contrasta el resultado de ejecución, por ejemplo `exceededResources`.
+
 ## La reserva a demanda en el servidor
 
 Un run lanzado a mano pide su reserva a `POST /mantenimiento/reserva`, antes de pedir el permiso de inicio. La
@@ -1401,3 +1415,50 @@ La confirmación acredita las observaciones realizadas, no la propagación mundi
 dispositivo. Las pruebas locales usan proveedor y transporte simulados: la configuración real, Access,
 bucket, workflow y activación deben ensayarse en el alojamiento de la entidad antes de declarar el
 circuito operativo. Esta vía no promete recuperación desatendida de cualquier interrupción.
+
+### Diagnóstico privado de un candidato cerrado
+
+Desde el checkout de la revisión que se quiere probar, ejecuta la siguiente orden con una copia estable del candidato y una carpeta de informe privada en otro directorio.
+
+```sh
+.venv/bin/python -m plataforma_datos.orquestacion.diagnostico_candidato \
+  --candidato "$candidato" --destino "$informe" --revision "$revision" --dia "$dia"
+```
+
+El ensayo verifica la integridad del paquete, ejecuta la prueba de reserva a demanda sin red,
+comprueba las admisiones por las dependencias del registro de módulos y mide el manifiesto con
+el serializador del exportador. El proceso escribe `informe.json` y puntos identificados por
+las entradas y las reglas de cada etapa. Cada fallo indica la causa. Para reproducirlo, añade
+`--etapa` y el nombre de la etapa a la misma orden. La carpeta se conserva al volver a probar
+la corrección. La identidad de las entradas decide qué comprobaciones se pueden reutilizar.
+El código de salida es 0 para un ensayo correcto, 1 para fallos de datos o pruebas y 2 cuando
+la integridad impide continuar. La publicación conserva sus propios controles y su acuse.
+
+Un corte del paso deja los resultados que alcanzó a escribir. Si se conserva el directorio
+del job, la misma entrada de diagnóstico retoma esos puntos tras verificar su marca y el recibo.
+Solo puede haber un proceso por diagnóstico. La cancelación de todo el job puede interrumpir
+también el archivo; el informe recuperable en ese caso depende de lo que ya se hubiera confirmado
+en el almacén.
+
+Si el supervisor confirma `candidato_no_verificable` sin generación conservada, el resumen cuenta
+una omisión en `sinGeneracionVerificable`. El diagnóstico por etapas queda sin ejecutar. La clase
+de fallo se consulta en el diario privado de esa ejecución e intento junto al recibo conservado en
+el índice del trabajo.
+
+Para una recuperación explícita en otro ejecutor, recupera el informe por su SHA y el recibo exacto por el índice privado del
+trabajo (run, solicitud y reserva). El informe v2 liga los dos al SHA de la generación
+conservada, cuando exista. Recupera esa generación con el comando del almacén privado y usa
+su carpeta `contenido` como candidato en un checkout limpio de la revisión del informe:
+
+```sh
+.venv/bin/python -m plataforma_datos.orquestacion.diagnostico_candidato \
+  --candidato "$generacion/contenido" --destino "$informe_nuevo" --revision "$revision" --dia "$dia" \
+  --desde-informe "$informe_archivado" --sha256-informe "$sha256" --recibo "$recibo"
+```
+
+La continuación coteja la selección exacta del candidato y recompone las claves de entradas y
+dependencias. Reutiliza los resultados comprobados y los fallos deterministas que tienen punto
+de control. Las etapas pendientes y los fallos anteriores a formar una clave se vuelven a
+comprobar. `sin-copia-integra` identifica un informe sin referencia a una generación verificable.
+El informe v1 se puede leer por su huella y no contiene la identidad necesaria para continuar
+en otro ejecutor.

@@ -9,7 +9,10 @@ import { type EstadoDatosPanel, leerEstadoDatosPanel } from '../../src/administr
 import type { ConfianzaOidcGitHub, IdentidadEjecucionGitHub } from '../../src/administracion/oidc-github.ts';
 import { PLAZO_RESULTADO_MS } from '../../src/administracion/plazos-mantenimiento.ts';
 import type { ReciboTrabajo } from '../../src/administracion/trabajos.ts';
-import { MAX_RESPUESTA_DATOS_PANEL_DURABLE } from '../../src/plataforma/acceso-publico/datos-panel-durable.ts';
+import {
+  MAX_RESPUESTA_DATOS_PANEL_DURABLE,
+  RUTA_DATOS_PANEL,
+} from '../../src/plataforma/acceso-publico/datos-panel-durable.ts';
 import {
   AccesoPublicoDurable,
   AlmacenPublicoNoDisponible,
@@ -21,6 +24,7 @@ import {
   PLAZO_LECTURA_MS,
   PLAZO_LECTURA_RECIBO_MS,
   PLAZO_RECIBO_MS,
+  plazoDeLaRuta,
 } from '../../src/plataforma/acceso-publico/durable-limites.ts';
 import { SesionUnicaDurable } from '../../src/plataforma/acceso-publico/sesion-unica-cliente-durable.ts';
 import type { ValorSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
@@ -42,6 +46,11 @@ const ID = '11111111-1111-4111-8111-111111111111';
 const SEGUNDO = 1000;
 const VALIDEZ_S = 60;
 const NUM_FUENTES = 60;
+const CATALOGO_GRANDE = 3800;
+const TRES_MIB = 3_145_728;
+const LIMITE_VISTA_FUENTES = 40_000;
+const PLAZO_LECTURA_PANEL_MS = 3000;
+const PLAZO_REGISTRO_RECIBO_MS = 10_000;
 const PLAZO_MS = 20;
 /** Cuántas veces el plazo general del cliente tarda la respuesta lenta: lo pasa de largo y no llega al del recibo. */
 const RETRASO_SOBRE_EL_PLAZO = 10;
@@ -112,12 +121,16 @@ function transaccion<T>(db: DatabaseSync, accion: () => T): T {
 function montaje(t: test.TestContext) {
   const db = new DatabaseSync(':memory:');
   let consultas = 0;
+  let lecturasObservacion = 0;
   const estado: EstadoAccesoPublicoDurable = {
     storage: {
       sql: {
         exec: (sql: string, ...valores: ValorSql[]) => ({
           toArray: () => {
             consultas++;
+            if (sql === 'SELECT * FROM administracion_datos_trabajo') {
+              lecturasObservacion++;
+            }
             return db.prepare(sql).all(...valores);
           },
         }),
@@ -135,6 +148,7 @@ function montaje(t: test.TestContext) {
     espacio,
     cliente: new SesionUnicaDurable(espacio),
     consultas: () => consultas,
+    lecturasObservacion: () => lecturasObservacion,
     reiniciar: () => {
       servidor = new AccesoPublicoDurable(estado, ENTORNO);
     },
@@ -210,8 +224,14 @@ test('un cuerpo sin terminar caduca antes de que el objeto ejecute SQL', async (
     const consultas = m.consultas();
     const respuesta = m.fetch(new Request(`https://registro-socios.invalid${ruta}`, opciones));
     t.mock.timers.tick(plazo);
-    assert.equal((await respuesta).status, HTTP_INVALIDO);
+    const agotada = await respuesta;
+    assert.equal(agotada.status, HTTP_INVALIDO);
     assert.equal(m.consultas(), consultas);
+    const cliente = new SesionUnicaDurable({ idFromName: (n) => n, get: () => ({ fetch: async () => agotada }) });
+    await assert.rejects(cliente.leerTrabajoPrivado(), {
+      name: 'AlmacenPublicoNoDisponible',
+      causa: 'plazo-lectura-registro',
+    });
   }
 });
 
@@ -436,7 +456,10 @@ test('límite mayor de datos cuenta bytes y plazo corta respuesta que nunca term
         }),
       ),
   );
-  await assert.rejects(bloqueado.leerDatosDelUltimoTrabajo(), AlmacenPublicoNoDisponible);
+  await assert.rejects(bloqueado.leerDatosDelUltimoTrabajo(), {
+    name: 'AlmacenPublicoNoDisponible',
+    causa: 'plazo-registro',
+  });
   assert.equal(cancelado, true);
 });
 
@@ -549,4 +572,59 @@ test('catálogo privado v2 comparte transacción, replay exacto y única observa
   const distinto = { ...catalogo, revision: '0'.repeat(TAM_HUELLA) };
   assert.equal((await m.cliente.registrarRecibo(r, HUELLA, identidad(), estado, distinto)).estado, 'conflicto');
   assert.deepEqual(m.db.prepare('SELECT * FROM administracion_datos_trabajo').all(), antes);
+});
+
+test('Fuentes lee una vez la observación y recibe el estado sin transportar el catálogo de Ofertas ocultas', async (t) => {
+  const m = montaje(t);
+  await preparar(m);
+  const r = recibo();
+  const estado = datos(r.terminadoEn);
+  const catalogo = catalogoPrivado(CATALOGO_GRANDE);
+  const bytesCatalogo = Buffer.byteLength(JSON.stringify(catalogo));
+  assert.ok(bytesCatalogo > TRES_MIB);
+  assert.equal((await m.cliente.registrarRecibo(r, HUELLA, identidad(), estado, catalogo)).estado, 'aplicado');
+
+  const antes = m.lecturasObservacion();
+  const respuesta = await m.fetch(peticion(RUTA_DATOS_PANEL, '{}'));
+  assert.equal(respuesta.status, HTTP_CORRECTO);
+  const vista = await respuesta.text();
+  const bytesFuentes = Buffer.byteLength(vista);
+  assert.ok(bytesFuentes < LIMITE_VISTA_FUENTES, `Fuentes recibió ${bytesFuentes} bytes`);
+  t.diagnostic(`Catálogo: ${bytesCatalogo} bytes. Fuentes: ${bytesFuentes} bytes.`);
+  assert.equal(m.lecturasObservacion() - antes, 1, 'el objeto lee y valida una sola vez la observación');
+  const fuentes = {
+    observacion: { version: 1, recibo: r, huellaRecibo: HUELLA, datos: estado },
+    deLaActualizacionAnterior: false,
+  };
+  assert.deepEqual(JSON.parse(vista), fuentes);
+  assert.deepEqual(await m.cliente.leerDatosDelPanel(), fuentes);
+  assert.deepEqual((await m.cliente.leerDatosDelUltimoTrabajo())?.catalogo, catalogo);
+
+  for (const ruta of [RUTA_DATOS_PANEL, '/trabajos/datos', '/trabajos/privado']) {
+    assert.equal(plazoDeLaRuta(ruta, PLAZO_CLIENTE_MS), PLAZO_LECTURA_PANEL_MS);
+  }
+  assert.equal(plazoDeLaRuta('/trabajos/recibo', PLAZO_CLIENTE_MS), PLAZO_REGISTRO_RECIBO_MS);
+  assert.equal((await m.cliente.registrarRecibo(r, HUELLA, identidad(), estado, catalogo)).estado, 'repetido');
+});
+
+test('un plazo puede vencer después de registrar, y solo un reenvío exacto reconoce el recibo', async (t) => {
+  const m = montaje(t);
+  await preparar(m);
+  const r = recibo();
+  const id = identidad();
+  const datosRecibo = datos(r.terminadoEn);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const conEscrituraConfirmada = Promise.withResolvers<void>();
+  const lento = clienteInterceptado(m, async (respuesta) => {
+    assert.equal(respuesta.status, HTTP_CORRECTO);
+    conEscrituraConfirmada.resolve();
+    return new Promise<Response>(() => {});
+  });
+  const recepcion = lento.registrarRecibo(r, HUELLA, id, datosRecibo);
+  const comprobacion = assert.rejects(recepcion, { name: 'AlmacenPublicoNoDisponible', causa: 'plazo-registro' });
+  await conEscrituraConfirmada.promise;
+  t.mock.timers.tick(PLAZO_RECIBO_MS);
+  await comprobacion;
+  assert.equal((await m.cliente.registrarRecibo(r, HUELLA, id, datosRecibo)).estado, 'repetido');
+  assert.equal((await m.cliente.registrarRecibo(r, 'f'.repeat(TAM_HUELLA), id, datosRecibo)).estado, 'conflicto');
 });

@@ -1,4 +1,5 @@
 import { capturarConfiguracionVigilante } from '../../administracion/configuracion-vigilante.ts';
+import { FalloDisponibilidad } from '../../administracion/diagnostico-disponibilidad.ts';
 import { vigilanteConConfiguracionInvalida } from '../../administracion/http-vigilante.ts';
 import { AlmacenDemandaDurable } from '../acceso-publico/demanda-cliente-durable.ts';
 import type { AlmacenVigilanteDurable } from '../acceso-publico/vigilante-cliente-durable.ts';
@@ -63,7 +64,7 @@ function lectorDatosRecibidos(almacen: AlmacenPublicoDurable): LectorDatosPanel 
     const lectura = await almacen.leerDatosDelPanel();
     senal.throwIfAborted();
     if (lectura === null) {
-      throw new Error('Ninguna actualización ha dejado todavía un estado de datos admitido');
+      throw new FalloDisponibilidad('datos-sin-observacion');
     }
     return { datos: lectura.observacion.datos, deLaActualizacionAnterior: lectura.deLaActualizacionAnterior };
   };

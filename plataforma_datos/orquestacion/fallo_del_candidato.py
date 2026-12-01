@@ -4,7 +4,7 @@ Un candidato rechazado sin estado dice solo su error (`ERRORES_DEL_RECIBO`): no 
 dónde. El candidato corre en otro proceso y su recibo tiene campos fijos; por eso, cuando captura una excepción, deja
 aquí su clase y la función donde saltó, y el supervisor lo copia al diario al terminar el motor, como los pasos del
 ciclo. Nunca se guarda el mensaje de la excepción, que puede llevar rutas o datos: la clase sale de `CLASES` y la
-función es siempre una función de los dos módulos del motor (`MODULOS_DEL_MOTOR`), comprobada en el propio marco.
+función es siempre una función de un módulo admitido del motor (`MODULOS_DEL_MOTOR`), comprobada en el propio marco.
 """
 
 import json
@@ -46,6 +46,7 @@ OTRA = "otra"
 MODULOS_DEL_MOTOR = {
     "plataforma_datos.orquestacion.candidato": "candidato",
     "plataforma_datos.orquestacion.actualizar": "actualizar",
+    "plataforma_datos.orquestacion.reanudacion_de_entradas": "reanudacion_de_entradas",
 }
 FUNCION = re.compile(rf"(?:{'|'.join(MODULOS_DEL_MOTOR.values())})\.[a-z][a-z0-9_]{{0,63}}")
 # Solo lanza la excepción de una comprobación: la función que comprobaba es la que la llama.

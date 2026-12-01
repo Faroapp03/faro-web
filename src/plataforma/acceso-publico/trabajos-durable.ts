@@ -45,7 +45,7 @@ import {
   type SolicitudTrabajo,
 } from '../../administracion/trabajos.ts';
 import { RUTA_CIERRE_SIN_RECIBO_DURABLE } from './cierre-sin-recibo-durable.ts';
-import { type AlmacenDatosDelPanel, RUTA_DATOS_PANEL } from './datos-panel-durable.ts';
+import { type AlmacenDatosDelPanel, estadoParaFuentes, RUTA_DATOS_PANEL } from './datos-panel-durable.ts';
 import type { MotivoSolicitud } from './solicitudes-sqlite.ts';
 
 export const MAX_MENSAJE_TRABAJO_DURABLE = 8192;
@@ -273,7 +273,7 @@ const SIN_CUERPO: ReadonlyMap<string, OperacionSinCuerpo> = new Map<string, Oper
   ],
   ['/trabajos/privado', (almacen) => almacen.leerTrabajoPrivado()],
   ['/trabajos/datos', (almacen) => almacen.leerDatosDelUltimoTrabajo()],
-  [RUTA_DATOS_PANEL, (almacen) => almacen.leerDatosDelPanel()],
+  [RUTA_DATOS_PANEL, async (almacen) => estadoParaFuentes(await almacen.leerDatosDelPanel())],
 ]);
 function accionValida(
   almacen: AlmacenTrabajosDurable,

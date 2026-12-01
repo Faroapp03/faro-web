@@ -1,9 +1,11 @@
 /** Autoriza el inicio de una reserva mediante OIDC; un resultado incierto nunca permite ejecutar la copia. */
+
 import { PlazoAgotado } from '../api/errores.ts';
 import { dentroDelPlazo } from '../api/plazo.ts';
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
 import { cabecerasDeDesafio } from '../seguridad/desafio-http.ts';
 import { validarOrigenAdministrativo } from './configuracion.ts';
+import { registrar503 } from './diagnostico-disponibilidad.ts';
 import { type ConfianzaOidcGitHub, crearClasificadorOidcGitHub, type IdentidadEjecucionGitHub } from './oidc-github.ts';
 import { PLAZO_RECEPTOR_MANTENIMIENTO_MS } from './plazos-mantenimiento.ts';
 import {
@@ -148,7 +150,7 @@ function respuestaDelError(error: unknown, peticion: Request): Response {
   }
   return error instanceof PlazoAgotado
     ? respuesta(ESTADO_HTTP.tiempoAgotado, 'plazo_agotado')
-    : respuesta(ESTADO_HTTP.noDisponible, 'no_disponible');
+    : registrar503('mantenimiento-inicio', respuesta(ESTADO_HTTP.noDisponible, 'no_disponible'), error);
 }
 /** El run es el primero de su ejecución, el de la reserva si ya consta, y su token no es anterior a la reserva. */
 function runDeLaReserva(identidad: IdentidadEjecucionGitHub, trabajo: TrabajoPrivado): boolean {

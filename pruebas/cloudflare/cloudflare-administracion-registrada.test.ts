@@ -29,6 +29,7 @@ const PETICIONES: readonly [string, RequestInit][] = [
 for (const [ruta, opciones] of PETICIONES) {
   test(`${ruta}: 503 y el motivo en el registro`, async (t) => {
     const registro = t.mock.method(console, 'error', () => {});
+    const avisos = t.mock.method(console, 'warn', () => {});
     const respuesta = await worker.fetch(new Request(`${ORIGEN}${ruta}`, opciones), ENTORNO);
     assert.equal(respuesta.status, NO_DISPONIBLE);
     assert.equal(registro.mock.calls.length, 1);
@@ -37,5 +38,11 @@ for (const [ruta, opciones] of PETICIONES) {
     assert.equal(diagnostico.tipo, 'Error');
     assert.equal(diagnostico.estado, NO_DISPONIBLE);
     assert.doesNotMatch(JSON.stringify(diagnostico), /REGISTRO_SOCIOS|message|stack/);
+    if (ruta.startsWith('/administracion/')) {
+      assert.deepEqual(
+        avisos.mock.calls.map(({ arguments: [aviso] }) => JSON.parse(String(aviso))),
+        [{ suceso: '503-aplicacion', operacion: 'panel-montaje', causa: 'montaje-fallido' }],
+      );
+    }
   });
 }

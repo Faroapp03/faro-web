@@ -43,6 +43,29 @@ Las claves van en secretos separados: `FARO_ALMACEN_ACCESS_KEY_ID` y
 argumentos de la CLI. La herramienta no carga `.dev.vars`, perfiles AWS, credenciales de instancia
 ni proxies ambientales. Un perfil incompleto o inválido no inicia transferencias.
 
+## Informes de diagnóstico de rechazos
+
+Tras confirmar un rechazo, el motor genera su informe local sin credenciales. Un paso separado
+puede conservar los bytes exactos de la última instantánea disponible en el bucket privado bajo
+`<prefijo>/diagnosticos/v1/<run>/<reserva>/<intento>/<sha256>.json`. Esto también admite
+instantáneas parciales. El paso publica solo un estado cerrado en su registro.
+
+El archivo crea la clave con `If-None-Match: *` y confirma sus bytes por lectura. Una repetición
+con el mismo contenido verifica la clave existente. Si se pierde el acuse de escritura, el mismo
+paso lee la clave y verifica los bytes. Si no puede confirmarlos, el resumen avisa de que el
+informe sigue sin confirmar. El rechazo conserva su estado.
+
+Con el digest obtenido del inventario privado autorizado y las tres variables privadas en el
+entorno, se puede recuperar el informe en un archivo nuevo con permisos privados:
+
+```sh
+.venv/bin/python -m plataforma_datos.orquestacion.archivo_diagnostico leer \
+  "<run>" "<reserva>" "<intento>" "<sha256>" "/ruta/privada/informe.json"
+```
+
+El comando opera solo sobre esta familia de claves. El alcance real de las credenciales depende
+de la política del bucket en el proveedor.
+
 ## Guardar y recuperar
 
 El ejecutor debe recibir por un canal privado autorizado la revisión completa y la huella del

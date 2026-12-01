@@ -1,4 +1,5 @@
 /** Enlace privado del entorno de Cloudflare: nunca se enruta desde la web ni ofrece un acceso administrativo público. */
+
 import {
   type AlmacenAccesos,
   leerPaginaAccesos,
@@ -29,6 +30,7 @@ import {
   leerObservacionDatosTrabajo,
   type ObservacionDatosTrabajo,
 } from '../../administracion/datos-trabajo.ts';
+import type { CausaRegistro } from '../../administracion/diagnostico-disponibilidad.ts';
 import type { ResultadoDespacho } from '../../administracion/ejecutor-github.ts';
 import {
   ConfiguracionVigilanteInvalida,
@@ -149,6 +151,13 @@ import {
   plazoDeLectura,
 } from './durable-limites.ts';
 import {
+  AlmacenPublicoNoDisponible,
+  CABECERA_PLAZO_LECTURA,
+  conPlazo,
+  jsonLimitado,
+  leerRespuestaPrivada,
+} from './durable-mensajes.ts';
+import {
   esRutaInstitucionesDurable,
   MAX_RESPUESTA_INSTITUCIONES,
   operarInstitucionesDurable,
@@ -186,6 +195,8 @@ import {
   operarVigilanteDurable,
 } from './vigilante-durable.ts';
 
+export { AlmacenPublicoNoDisponible } from './durable-mensajes.ts';
+
 const URL_PRIVADA = 'https://registro-socios.invalid';
 const NOMBRE = 'registro-publico-v1';
 export interface EstadoAccesoPublicoDurable {
@@ -197,9 +208,6 @@ export interface EstadoAccesoPublicoDurable {
 export interface EspacioAccesoPublicoDurable {
   idFromName(nombre: string): unknown;
   get(id: unknown): { fetch(peticion: Request): Promise<Response> };
-}
-export class AlmacenPublicoNoDisponible extends Error {
-  override readonly name = 'AlmacenPublicoNoDisponible';
 }
 
 function objeto(valor: unknown, campos: string): valor is Record<string, unknown> {
@@ -219,56 +227,6 @@ function politicaValida(entrada: unknown): PoliticaControles | undefined {
     return leerPoliticaControles(entrada);
   } catch {
     return undefined;
-  }
-}
-/** Límite aplicado durante la lectura; cancelar por plazo también corta un flujo que no termina. */
-async function jsonLimitado(mensaje: Request | Response, maximo: number, senal: AbortSignal): Promise<unknown> {
-  const lector = mensaje.body?.getReader();
-  if (!lector) {
-    throw new Error('Mensaje privado vacío');
-  }
-  const cancelar = (): void => {
-    void lector.cancel().catch(() => undefined);
-  };
-  senal.addEventListener('abort', cancelar, { once: true });
-  let total = 0;
-  let texto = '';
-  const decodificador = new TextDecoder('utf-8', { fatal: true });
-  try {
-    senal.throwIfAborted();
-    for (;;) {
-      const { done, value } = await lector.read();
-      senal.throwIfAborted();
-      if (done) {
-        break;
-      }
-      total += value.byteLength;
-      if (total > maximo) {
-        cancelar();
-        throw new Error('Mensaje privado demasiado grande');
-      }
-      texto += decodificador.decode(value, { stream: true });
-    }
-    texto += decodificador.decode();
-    return JSON.parse(texto) as unknown;
-  } finally {
-    senal.removeEventListener('abort', cancelar);
-    lector.releaseLock();
-  }
-}
-async function conPlazo<T>(ms: number, accion: (senal: AbortSignal) => Promise<T>): Promise<T> {
-  const control = new AbortController();
-  let reloj: ReturnType<typeof setTimeout> | undefined;
-  const vencimiento = new Promise<never>((_resolver, rechazar) => {
-    reloj = setTimeout(() => {
-      control.abort();
-      rechazar(new AlmacenPublicoNoDisponible('Almacén público no disponible'));
-    }, ms);
-  });
-  try {
-    return await Promise.race([accion(control.signal), vencimiento]);
-  } finally {
-    clearTimeout(reloj);
   }
 }
 function responder(valor: unknown, status: number = ESTADO_HTTP.correcto): Response {
@@ -323,8 +281,12 @@ export class AccesoPublicoDurable {
       cuerpo = await conPlazo(plazoDeLectura(url.pathname), (senal) =>
         jsonLimitado(peticion, limitesMensajes(url.pathname).entrada, senal),
       );
-    } catch {
-      return responder({ error: 'solicitud_invalida' }, ESTADO_HTTP.solicitudIncorrecta);
+    } catch (error) {
+      const respuesta = responder({ error: 'solicitud_invalida' }, ESTADO_HTTP.solicitudIncorrecta);
+      if (error instanceof AlmacenPublicoNoDisponible) {
+        respuesta.headers.set(CABECERA_PLAZO_LECTURA, '1');
+      }
+      return respuesta;
     }
     try {
       const respuesta = await this.operar(url.pathname, cuerpo);
@@ -470,6 +432,7 @@ export class AlmacenPublicoDurable
     }
   }
   protected async enviar<T>(ruta: string, cuerpo: unknown, leer: (valor: unknown) => T | undefined): Promise<T> {
+    let causa: CausaRegistro = 'solicitud-registro-invalida';
     try {
       const activacion = esRutaActivacionDurable(ruta);
       const trabajo = esRutaTrabajosDurable(ruta);
@@ -477,6 +440,7 @@ export class AlmacenPublicoDurable
       if (trabajo || activacion || esRutaInstitucionesDurable(ruta) || esRutaAccesosDurable(ruta)) {
         exigirTrabajo(new TextEncoder().encode(texto).byteLength <= limitesMensajes(ruta).entrada);
       }
+      causa = 'transporte-registro';
       return await conPlazo(plazoDeLaRuta(ruta, this.tiempoLimiteMs), async (signal) => {
         const remoto = this.espacio.get(this.espacio.idFromName(NOMBRE));
         const respuesta = await remoto.fetch(
@@ -487,22 +451,8 @@ export class AlmacenPublicoDurable
             signal,
           }),
         );
-        const valor = await jsonLimitado(respuesta, limitesMensajes(ruta).salida, signal);
-        if (
-          respuesta.status === ESTADO_HTTP.noDisponible &&
-          objeto(valor, 'error') &&
-          valor.error === 'revocaciones_llenas'
-        ) {
-          throw new RevocacionesLlenas('No caben más revocaciones');
-        }
-        if (respuesta.status !== ESTADO_HTTP.correcto) {
-          throw new AlmacenPublicoNoDisponible('Almacén público no disponible');
-        }
-        const leido = leer(valor);
-        if (leido === undefined) {
-          throw new AlmacenPublicoNoDisponible('Respuesta del almacén público no válida');
-        }
-        return leido;
+        causa = 'respuesta-registro-invalida';
+        return leerRespuestaPrivada(respuesta, limitesMensajes(ruta).salida, signal, leer);
       });
     } catch (error) {
       if (
@@ -514,7 +464,7 @@ export class AlmacenPublicoDurable
       ) {
         throw error;
       }
-      throw new AlmacenPublicoNoDisponible('Almacén público no disponible');
+      throw new AlmacenPublicoNoDisponible('Almacén público no disponible', causa);
     }
   }
   async prepararAccesos(): Promise<void> {

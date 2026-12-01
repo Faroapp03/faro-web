@@ -76,6 +76,7 @@ class PruebaLotesDeEntradas(unittest.TestCase):
 
         with (
             mock.patch.object(self.caso.almacen, "guardar", side_effect=cortar),
+            mock.patch.object(self.caso.almacen, "recuperar", side_effect=AlmacenS3NoDisponible("sin-lectura")),
             self.assertRaises(EntradaNoDisponible),
         ):
             lotes.guardar_lote(IDENTIDAD, self.caso.raiz, {"tich": TICH}, almacen=self.caso.almacen)
@@ -83,8 +84,65 @@ class PruebaLotesDeEntradas(unittest.TestCase):
         self.assertIsNone(lotes.recuperar_lote(IDENTIDAD, self.caso.destino, almacen=self.caso.almacen))
         self.assertFalse(self.caso.destino.exists())
 
+    def test_acuse_perdido_con_objeto_ya_escrito_se_confirma_sin_repetir_put(self) -> None:
+        """El GET acreditado permite continuar con el sello y el puntero."""
+        guardar = self.caso.almacen.guardar
+
+        def cortar(clave: str, origen: Path, huella: str, tamano: int) -> None:
+            guardar(clave, origen, huella, tamano)
+            raise AlmacenS3NoDisponible("acuse-perdido")
+
+        with mock.patch.object(self.caso.almacen, "guardar", side_effect=cortar) as subir:
+            entradas = lotes.guardar_lote(IDENTIDAD, self.caso.raiz, {"tich": TICH}, almacen=self.caso.almacen)
+        claves = [llamada.args[0] for llamada in subir.call_args_list]
+        self.assertEqual(len(claves), len(set(claves)))
+        self.assertEqual(self.ultimo(), IDENTIDAD)
+        self.assertEqual(entradas, lotes.recuperar_lote(IDENTIDAD, self.caso.destino, almacen=self.caso.almacen))
+
+    def test_solo_404_admite_un_segundo_put_de_los_mismos_bytes(self) -> None:
+        """Una primera escritura sin efecto se repite tras leer la clave exacta."""
+        guardar = self.caso.almacen.guardar
+        recuperar = self.caso.almacen.recuperar
+        llamadas = []
+
+        def cortar(clave: str, origen: Path, huella: str, tamano: int) -> None:
+            llamadas.append(("put", clave, huella, tamano))
+            if len(llamadas) == 1:
+                raise AlmacenS3NoDisponible("sin-efecto")
+            guardar(clave, origen, huella, tamano)
+
+        def comprobar(clave: str, destino: Path, huella: str, tamano: int) -> None:
+            llamadas.append(("get", clave, huella, tamano))
+            recuperar(clave, destino, huella, tamano)
+
+        with (
+            mock.patch.object(self.caso.almacen, "guardar", side_effect=cortar),
+            mock.patch.object(self.caso.almacen, "recuperar", side_effect=comprobar),
+        ):
+            lotes.guardar_lote(IDENTIDAD, self.caso.raiz, {"tich": TICH}, almacen=self.caso.almacen)
+        self.assertEqual([llamada[0] for llamada in llamadas[:3]], ["put", "get", "put"])
+        self.assertEqual([llamada[1:] for llamada in llamadas[:3]], [llamadas[0][1:]] * 3)
+        self.assertEqual(self.ultimo(), IDENTIDAD)
+
+    def test_objeto_corrupto_no_se_toma_por_ausencia(self) -> None:
+        """Un GET con huella incorrecta no reenvía contenido ni avanza el puntero."""
+        guardar = self.caso.almacen.guardar
+
+        def corromper(clave: str, origen: Path, huella: str, tamano: int) -> None:
+            guardar(clave, origen, huella, tamano)
+            self.caso.almacen.ruta(clave).write_bytes(b"otro contenido")
+            raise AlmacenS3NoDisponible("acuse-perdido")
+
+        with (
+            mock.patch.object(self.caso.almacen, "guardar", side_effect=corromper) as subir,
+            self.assertRaises(EntradaInvalida),
+        ):
+            lotes.guardar_lote(IDENTIDAD, self.caso.raiz, {"tich": TICH}, almacen=self.caso.almacen)
+        subir.assert_called_once()
+        self.assertIsNone(self.ultimo())
+
     def test_agrupa_dos_fuentes_bajo_un_solo_indice(self) -> None:
-        """El umbral del lote agrupa los cambios compartidos sin transferir un objeto por ficha."""
+        """Los cambios se agrupan y la lectura concilia un acuse perdido en su índice."""
         original, _, validado = _rutas("citilab")
         for relativa in (original, validado):
             (self.caso.raiz / relativa).mkdir(parents=True)
@@ -103,7 +161,16 @@ class PruebaLotesDeEntradas(unittest.TestCase):
             },
         )
         fuentes = {"citilab": CITILAB, "tich": TICH}
-        guardado = lotes.guardar_lote(IDENTIDAD, self.caso.raiz, fuentes, almacen=self.caso.almacen)
+        guardar_control = self.caso.almacen.guardar_control
+
+        def cortar_indice(clave: str, contenido: bytes, etag: str | None) -> bool:
+            respuesta = guardar_control(clave, contenido, etag)
+            if clave.startswith("agrupaciones/v1/entradas/"):
+                raise AlmacenS3NoDisponible("acuse-perdido")
+            return respuesta
+
+        with mock.patch.object(self.caso.almacen, "guardar_control", side_effect=cortar_indice):
+            guardado = lotes.guardar_lote(IDENTIDAD, self.caso.raiz, fuentes, almacen=self.caso.almacen)
         self.assertEqual(set(guardado), set(fuentes))
         self.assertEqual(sum(k.startswith("agrupaciones/v1/entradas/") for k in self.caso.almacen.controles), 1)
         self.assertEqual(guardado, lotes.recuperar_lote(IDENTIDAD, self.caso.destino, almacen=self.caso.almacen))

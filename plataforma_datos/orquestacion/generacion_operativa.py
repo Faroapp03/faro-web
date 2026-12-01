@@ -39,6 +39,7 @@ from plataforma_datos.orquestacion.archivos_de_generacion import (
     _json,
     _leer_manifiesto_acotado,
     _propio,
+    _resumen,
     _ruta,
 )
 from plataforma_datos.orquestacion.comprobaciones_remotas import ARCHIVO as COMPROBACIONES
@@ -72,6 +73,12 @@ MAX_TOTAL_BYTES = 16 * 1024**3
 MAX_MANIFIESTO_BYTES = 64 * 1024**2
 SHA256 = re.compile(r"[0-9a-f]{64}")
 REVISION = re.compile(r"[0-9a-f]{40}")
+
+
+class CotaDeExportacion(GeneracionInvalida):
+    """El exportador local alcanzó una cota declarada, sin confirmar el traslado."""
+
+
 NOMBRE_JSON = re.compile(r"[a-z0-9-]+\.json")
 ESTADO = f"{CARPETA_DE_INFORMES}/estado.json"
 # Los archivos del paquete que conservan su versión anterior y las aceptaciones pendientes viajan con su estado.
@@ -382,8 +389,9 @@ def _seleccion(raiz: Path, version: int = VERSION_INVENTARIO) -> set[str]:
         archivos |= evidencias_ediciones.archivos(raiz)
     if version >= VERSION_INVENTARIO:
         archivos |= evidencias_censos.archivos(raiz)
-    _exigir(len(archivos) <= MAX_ARCHIVOS)
     _admitidos(raiz)
+    if len(archivos) > MAX_ARCHIVOS:
+        raise CotaDeExportacion(ERROR_GENERICO)
     return archivos
 
 
@@ -395,19 +403,10 @@ def _registros(raiz: Path, nombres: set[str]) -> list[dict[str, Any]]:
         _propio(ruta)
         tamano = ruta.stat().st_size
         total += tamano
-        _exigir(total <= MAX_TOTAL_BYTES)
+        if total > MAX_TOTAL_BYTES:
+            raise CotaDeExportacion(ERROR_GENERICO)
         registros.append({"ruta": nombre, "bytes": tamano, "sha256": sha256(ruta)})
     return registros
-
-
-def _resumen(manifiesto: dict[str, Any], huella: str) -> dict[str, Any]:
-    return {
-        "version": 1,
-        "revisionCodigo": manifiesto["revisionCodigo"],
-        "sha256Manifiesto": huella,
-        "archivos": len(manifiesto["archivos"]),
-        "bytesTotales": manifiesto["bytesTotales"],
-    }
 
 
 def _comprobar_rutas(nombres: list[str]) -> None:
@@ -525,11 +524,32 @@ def _copiar(origen: Path, destino: Path, nombres: set[str]) -> None:
         shutil.copyfile(ruta, salida, follow_symlinks=False)
 
 
+def serializar_inventario(raiz: Path, revision_codigo: str, nombres: set[str]) -> tuple[dict[str, Any], str]:
+    """Prepara los mismos bytes para la exportación y su ensayo privado.
+
+    Returns:
+        Manifiesto y representación canónica de los archivos seleccionados y verificados.
+    """
+    registros = _registros(raiz, nombres)
+    manifiesto = {
+        "version": VERSION_INVENTARIO,
+        "revisionCodigo": revision_codigo,
+        "manifiestoPaqueteSha256": sha256(raiz / "datos/manifiesto.json"),
+        "estadoSha256": sha256(raiz / ESTADO) if ESTADO in nombres else None,
+        "archivos": registros,
+        "bytesTotales": sum(r["bytes"] for r in registros),
+    }
+    return manifiesto, json_compacto(manifiesto) + "\n"
+
+
 def exportar_generacion(raiz: Path, destino: Path, revision_codigo: str) -> dict[str, Any]:
     """Exporta bajo el cerrojo existente, sin cambiar datos o estado del origen.
 
     Returns:
         Recibo saneado de la generación promovida; destino debe ser nuevo.
+
+    Raises:
+        CotaDeExportacion: Si el inventario supera la cota declarada de archivos o bytes.
     """
     _hex(revision_codigo, REVISION)
     _destino_nuevo(raiz, destino)
@@ -537,17 +557,9 @@ def exportar_generacion(raiz: Path, destino: Path, revision_codigo: str) -> dict
     try:
         with cerrojo(raiz):
             nombres = _seleccion(raiz)
-            registros = _registros(raiz, nombres)
-            manifiesto = {
-                "version": VERSION_INVENTARIO,
-                "revisionCodigo": revision_codigo,
-                "manifiestoPaqueteSha256": sha256(raiz / "datos/manifiesto.json"),
-                "estadoSha256": sha256(raiz / ESTADO) if ESTADO in nombres else None,
-                "archivos": registros,
-                "bytesTotales": sum(r["bytes"] for r in registros),
-            }
-            serializado = json_compacto(manifiesto) + "\n"
-            _exigir(len(serializado.encode("utf-8")) <= MAX_MANIFIESTO_BYTES)
+            manifiesto, serializado = serializar_inventario(raiz, revision_codigo, nombres)
+            if len(serializado.encode("utf-8")) > MAX_MANIFIESTO_BYTES:
+                raise CotaDeExportacion(ERROR_GENERICO)
             contenido = temporal / "contenido"
             contenido.mkdir()
             _copiar(raiz, contenido, nombres)

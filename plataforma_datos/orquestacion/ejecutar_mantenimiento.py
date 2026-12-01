@@ -16,7 +16,12 @@ from pathlib import Path
 from typing import Any
 
 from plataforma_datos.comun.nucleo import RAIZ, ErrorFuente
-from plataforma_datos.orquestacion import archivo_diario, archivo_peticiones, vigencia_de_la_firma
+from plataforma_datos.orquestacion import (
+    archivo_diario,
+    archivo_peticiones,
+    diagnostico_tras_rechazo,
+    vigencia_de_la_firma,
+)
 from plataforma_datos.orquestacion import diario_mantenimiento as diario
 from plataforma_datos.orquestacion.activacion import ConfiguracionActivacion, activar_trabajo
 from plataforma_datos.orquestacion.almacen_generaciones import guardar_generacion
@@ -150,6 +155,12 @@ def _parser() -> argparse.ArgumentParser:
             accion.add_argument("--configuracion-cloudflare", type=Path, required=True)
             accion.add_argument("--configuracion-cloudflare-cursos", type=Path, required=True)
             accion.add_argument("--origen-publico", required=True)
+    diagnostico_local = acciones.add_parser(
+        "diagnosticar-rechazo", help="Comprobar el candidato del rechazo ya cerrado."
+    )
+    diagnostico_local.add_argument("directorio_trabajo", type=Path)
+    diagnostico_local.add_argument("revision")
+    diagnostico_local.add_argument("run")
     registro = acciones.add_parser("registro", help="Leer el diario privado conservado por un job.")
     registro.add_argument("run")
     registro.add_argument("--intento", default="1")
@@ -313,6 +324,24 @@ def resumen_publico(resumen: Mapping[str, Any]) -> dict[str, Any]:
     return publico
 
 
+def _habilitar_diagnostico(argumentos: argparse.Namespace, resumen: dict, entorno: Mapping[str, str]) -> None:
+    salida = entorno.get("GITHUB_OUTPUT")
+    if not salida:
+        return
+    if resumen.get("_diagnostico") == diagnostico_tras_rechazo.OMITIDO_SIN_GENERACION:
+        estado = diagnostico_tras_rechazo.OMITIDO_SIN_GENERACION
+    elif diagnostico_tras_rechazo.guardar_marca(argumentos.directorio_trabajo, resumen, entorno.get("GITHUB_SHA", "")):
+        estado = "disponible"
+    else:
+        return
+    try:
+        with Path(salida).open("a", encoding="utf-8") as archivo:
+            archivo.write(f"diagnostico_local={estado}\n")
+    except OSError:
+        # Un rechazo ya confirmado sigue siendo el resultado del trabajo.
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     """Imprime solo los campos públicos de un resumen confirmado; los errores no revelan rutas ni secretos.
 
@@ -321,6 +350,16 @@ def main(argv: list[str] | None = None) -> int:
     """
     argumentos = _parser().parse_args(argv)
     try:
+        if argumentos.accion == "diagnosticar-rechazo":
+            try:
+                totales = diagnostico_tras_rechazo.ejecutar(
+                    argumentos.directorio_trabajo, argumentos.revision, argumentos.run
+                )
+            except Exception:
+                print("Diagnóstico del rechazo interrumpido.", file=sys.stderr)
+                return 1
+            print(json.dumps(totales, separators=(",", ":")))
+            return 0
         if argumentos.accion in ("registro", "peticiones"):
             with AlmacenS3(configuracion_privada(os.environ)) as almacen:
                 print(_leer_archivado(argumentos, almacen), end="")
@@ -350,6 +389,8 @@ def main(argv: list[str] | None = None) -> int:
                     identidad[campo] = valor
             with diario.abrir(argumentos.registro, identidad):
                 resumen = _ejecutar(argumentos, os.environ)
+            if argumentos.accion == "ejecutar":
+                _habilitar_diagnostico(argumentos, resumen, os.environ)
     except (
         VarianteNoDeclarada,
         RechazoSinEfecto,

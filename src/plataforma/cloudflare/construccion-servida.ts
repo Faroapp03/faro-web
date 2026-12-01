@@ -2,6 +2,11 @@
 
 import { configuracionAdministrativaDelEntorno } from '../../administracion/configuracion.ts';
 import { configuracionActualizacionDelEntorno } from '../../administracion/configuracion-actualizacion.ts';
+import {
+  type CausaDisponibilidad,
+  FalloDisponibilidad,
+  registrar503,
+} from '../../administracion/diagnostico-disponibilidad.ts';
 import { type ConfianzaOidcGitHub, crearVerificadorOidcGitHub } from '../../administracion/oidc-github.ts';
 import {
   PLAZO_PRUEBA_MANIFIESTO_MS,
@@ -45,10 +50,10 @@ function error(estado: number, codigo: string): Response {
   return respuesta(estado, { error: codigo });
 }
 
-class RechazoLectura extends Error {
+class RechazoLectura extends FalloDisponibilidad {
   readonly estado: number;
-  constructor(estado: number, codigo: string) {
-    super(codigo);
+  constructor(estado: number, codigo: string, causa: CausaDisponibilidad = 'inesperado') {
+    super(causa, codigo);
     this.estado = estado;
   }
 }
@@ -78,7 +83,7 @@ function frontera(peticion: Request, variables: VariablesDelEntorno) {
   }
   const actualizacion = configuracionActualizacionDelEntorno(variables, configuracion.origen);
   if (!actualizacion) {
-    throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible');
+    throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible', 'capacidad-no-montada');
   }
   return { origen: configuracion.origen, confianza: actualizacion.confianza, token, pideManifiesto };
 }
@@ -89,7 +94,7 @@ function versionId(metadata: unknown): string {
     metadata.id.length !== LONGITUD_UUID ||
     !UUID.test(metadata.id)
   ) {
-    throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible');
+    throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible', 'metadata-version-invalida');
   }
   return metadata.id;
 }
@@ -105,7 +110,7 @@ function validarArchivo(archivo: Response): { cuerpo: ReadableStream<Uint8Array>
     (longitud !== null && (!/^[1-9][0-9]{0,6}$/.test(longitud) || Number(longitud) > MAX_MANIFIESTO_BYTES))
   ) {
     void archivo.body?.cancel().catch(() => undefined);
-    throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible');
+    throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible', 'manifiesto-no-disponible');
   }
   return { cuerpo: archivo.body, longitud: esperados };
 }
@@ -130,7 +135,7 @@ async function bytesDelManifiesto(archivo: Response, senal: AbortSignal): Promis
       }
       const siguiente = total + parte.value.byteLength;
       if (siguiente > bytes.byteLength) {
-        throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible');
+        throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible', 'manifiesto-no-disponible');
       }
       bytes.set(parte.value, total);
       total = siguiente;
@@ -141,7 +146,7 @@ async function bytesDelManifiesto(archivo: Response, senal: AbortSignal): Promis
     lector.releaseLock();
   }
   if (total === 0 || (longitud !== null && total !== longitud)) {
-    throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible');
+    throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible', 'manifiesto-no-disponible');
   }
   return bytes.subarray(0, total);
 }
@@ -198,7 +203,7 @@ async function responderLectura(
           return respuesta(ESTADO_HTTP.correcto, construccion);
         }
         if (!assets) {
-          throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible');
+          throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible', 'manifiesto-no-disponible');
         }
         const sha256ManifiestoWeb = await huellaDelManifiesto(origen, assets, senal);
         return respuesta(ESTADO_HTTP.correcto, { ...construccion, sha256ManifiestoWeb });
@@ -207,7 +212,7 @@ async function responderLectura(
       peticion.signal,
     );
   } catch (causa) {
-    return respuestaDelError(causa, peticion);
+    return registrar503('mantenimiento-construccion', respuestaDelError(causa, peticion), causa);
   } finally {
     if (!peticion.bodyUsed) {
       void peticion.body?.cancel().catch(() => undefined);

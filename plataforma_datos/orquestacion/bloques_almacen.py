@@ -13,8 +13,11 @@ import stat
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO, Protocol, runtime_checkable
+
+from plataforma_datos.orquestacion.controles_confirmados import escribir_confirmado, guardar_objeto_confirmado
 
 if TYPE_CHECKING:
     from plataforma_datos.orquestacion.almacen_generaciones import AlmacenGeneraciones
@@ -119,24 +122,26 @@ def _clave_indice(marcador: str) -> str:
     return "agrupaciones/v1/" + marcador.removesuffix(".json") + ".sha256"
 
 
-def guardar_archivos(
+def guardar_archivos(  # noqa: PLR0913 - El lote activa la conciliación sin cambiar los demás clientes.
     base: Path,
     archivos: list[dict[str, Any]],
     marcador: str,
     almacen: AlmacenGeneraciones,
     *,
     desde_contenidos: int | None = None,
+    conciliar: bool = False,
 ) -> None:
     """Conserva los bloques y el índice antes de que el llamador publique el marcador original."""
+    guardar = partial(guardar_objeto_confirmado, almacen) if conciliar else almacen.guardar
     contenidos = _contenidos(archivos)
     minimo = DESDE_CONTENIDOS if desde_contenidos is None else desde_contenidos
     if len(contenidos) < minimo or not isinstance(almacen, IndicesInmutables):
         for c in contenidos:
-            almacen.guardar(f"blobs/{c.sha256}", base / c.rutas[0], c.sha256, c.tamano)
+            guardar(f"blobs/{c.sha256}", base / c.rutas[0], c.sha256, c.tamano)
         return
     for c in contenidos:
         if c.tamano >= BYTES_BLOQUE:
-            almacen.guardar(f"blobs/{c.sha256}", base / c.rutas[0], c.sha256, c.tamano)
+            guardar(f"blobs/{c.sha256}", base / c.rutas[0], c.sha256, c.tamano)
     with tempfile.TemporaryDirectory(prefix=".bloques-almacen-") as nombre:
         bloque, indice = Path(nombre) / "bloque", Path(nombre) / "indice"
         with indice.open("xb") as indices:
@@ -145,16 +150,19 @@ def guardar_archivos(
                     for c in grupo:
                         _copiar_origen(base / c.rutas[0], salida, c)
                 huella = _hash(bloque)
-                almacen.guardar(f"blobs/{huella}", bloque, huella, bloque.stat().st_size)
+                guardar(f"blobs/{huella}", bloque, huella, bloque.stat().st_size)
                 indices.write(bytes.fromhex(huella))
                 bloque.unlink()
         huella = _hash(indice)
-        almacen.guardar(f"blobs/{huella}", indice, huella, indice.stat().st_size)
+        guardar(f"blobs/{huella}", indice, huella, indice.stat().st_size)
     clave = _clave_indice(marcador)
     esperado = huella.encode("ascii")
-    almacen.guardar_control(clave, esperado, None)
-    lectura = almacen.leer_control(clave, len(esperado))
-    _exigir(lectura is not None and lectura[0] == esperado)
+    if conciliar:
+        escribir_confirmado(clave, esperado, None, almacen)
+    else:
+        almacen.guardar_control(clave, esperado, None)
+        lectura = almacen.leer_control(clave, len(esperado))
+        _exigir(lectura is not None and lectura[0] == esperado)
 
 
 def _recuperar_blob(almacen: AlmacenGeneraciones, ruta: Path, huella: str, maximo: int) -> None:

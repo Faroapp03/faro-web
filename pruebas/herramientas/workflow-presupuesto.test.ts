@@ -13,7 +13,7 @@ import {
 } from '../../src/administracion/programacion-trabajos.ts';
 
 /**
- * El repositorio es privado: cada job descuenta sus minutos de los 2.000 gratuitos del mes. El del candidato cubre el
+ * Los topes por ejecución del runner se mantienen también en el repositorio público. El del candidato cubre el
  * motor de 290 minutos, que reserva 90 para componer Cursos, y lo que hace el supervisor antes y después.
  */
 const TOPE_CANDIDATO_MINUTOS = 359;
@@ -78,7 +78,7 @@ function ejecutar(guion: string, env: NodeJS.ProcessEnv) {
   });
 }
 
-test('cada job tiene el tope de minutos del presupuesto mensual', () => {
+test('cada job tiene el plazo operativo previsto', () => {
   const { candidato, activacion, aviso } = jobsDelCiclo();
   assert.equal(candidato['timeout-minutes'], TOPE_CANDIDATO_MINUTOS);
   assert.equal(aviso['timeout-minutes'], TOPE_AVISO_MINUTOS);
@@ -135,6 +135,10 @@ function supervisorMinimo(candidato: Record<string, unknown>, tope: number): num
       PATH: '/usr/bin:/bin',
       GITHUB_OUTPUT: salida,
       FARO_TOPE_CANDIDATO_MINUTOS: String(tope),
+      FARO_MINUTOS_DIAGNOSTICO: String(pasos(candidato).find((p) => p.id === 'diagnostico')?.['timeout-minutes']),
+      FARO_MINUTOS_ARCHIVO_DIAGNOSTICO: String(
+        pasos(candidato).find((p) => p.id === 'archivo_diagnostico')?.['timeout-minutes'],
+      ),
       FARO_NAVEGADORES_EN_EL_CICLO: 'si',
     };
     const r = ejecutar(guion, env);

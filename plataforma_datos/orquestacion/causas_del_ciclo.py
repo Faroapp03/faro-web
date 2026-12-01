@@ -15,6 +15,7 @@ import inspect
 import json
 import re
 import traceback
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -28,6 +29,7 @@ from plataforma_datos.orquestacion.actualizar import (
     ENSAMBLADO,
     EXPORTAR_EL_PAQUETE,
 )
+from plataforma_datos.orquestacion.comprobaciones_remotas import leer_registro
 from plataforma_datos.orquestacion.estado_de_la_actualizacion import VERDE
 from plataforma_datos.orquestacion.fallo_del_paso import CLASES_DE_ERROR
 from plataforma_datos.orquestacion.fallo_del_paso import leer as leer_fallo_del_paso
@@ -136,6 +138,14 @@ def causas_del_paquete(candidato: Path) -> dict[str, Any] | None:
     return _retencion_del_paquete(candidato)[0]
 
 
+def _es_del_ciclo(candidato: Path, comienzo: str) -> bool:
+    ciclo = leer_registro(candidato)["ultimo_ciclo"]
+    if ciclo is None:  # Los estados anteriores al registro conservan su propio intento.
+        return True
+    instante = datetime.fromisoformat(ciclo["inicio_utc"]).replace(microsecond=0)
+    return ciclo["resultado"] != "en-curso" and instante == datetime.fromisoformat(comienzo)
+
+
 def _retencion_del_paquete(candidato: Path) -> tuple[dict[str, Any] | None, str | None]:
     """Lee del informe del candidato por qué se retuvo el paquete y el diagnóstico de su paso en rojo.
 
@@ -148,7 +158,10 @@ def _retencion_del_paquete(candidato: Path) -> tuple[dict[str, Any] | None, str 
     """
     estado = _documento(candidato, ESTADO)
     actualizacion, paquete = estado["actualizacion"], estado["modulos"][PAQUETE]
-    if paquete["ultimo_intento_utc"] != actualizacion["comienzo_utc"] or paquete["veredicto"] == VERDE:
+    comienzo = actualizacion["comienzo_utc"]
+    if paquete["ultimo_intento_utc"] != comienzo or paquete["veredicto"] == VERDE:
+        return None, None
+    if not _es_del_ciclo(candidato, comienzo):
         return None, None
     relativa = PurePosixPath(actualizacion["informe"]).with_suffix(".json")
     if relativa.parent.as_posix() != CARPETA_DE_INFORMES or NOMBRE_DE_INFORME.fullmatch(relativa.name) is None:

@@ -15,6 +15,7 @@ import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as pausa } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { listarConPs } from '../../scripts/detener-arbol.ts';
 import {
@@ -42,6 +43,8 @@ const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const NOMBRE = 'doble';
 /** Cada cuánto se recorre el árbol del hijo mientras vive. */
 const RECORRIDO_MS = 50;
+/** Margen para observar la entrega de SIGKILL tras la salida del arnés. */
+const TOPE_DE_COMPROBACION_MS = 500;
 
 /** Si el proceso `pid` sigue vivo. */
 function vivo(pid) {
@@ -199,7 +202,20 @@ async function sinNadaVivo({ procesos, identidades, puertos }, hijo, { navegador
   if (navegador) {
     assert.ok(procesos.size >= 2, `Se han visto el navegador simulado y su nieto: ${[...procesos]}`);
   }
-  const vivos = [...procesos].filter(vivo);
+  const descendientesVivos = () => {
+    const tabla = listarConPs();
+    return [...procesos].filter((pid) => {
+      const actual = tabla.get(pid);
+      const visto = identidades.get(pid);
+      return actual && !actual.terminado && (visto === undefined || actual.inicio === visto?.inicio);
+    });
+  };
+  const limite = performance.now() + TOPE_DE_COMPROBACION_MS;
+  let vivos = descendientesVivos();
+  while (vivos.length && performance.now() < limite) {
+    await pausa(RECORRIDO_MS);
+    vivos = descendientesVivos();
+  }
   if (vivos.length) {
     terminarLosMismos(identidades);
   }

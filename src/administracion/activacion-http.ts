@@ -1,4 +1,5 @@
 /** Frontera privada de activación: identidad de máquina y CAS durable, separados del acceso humano. */
+
 import { PlazoAgotado } from '../api/errores.ts';
 import { dentroDelPlazo } from '../api/plazo.ts';
 import { ESTADO_HTTP } from '../comun/estados-http.ts';
@@ -22,6 +23,7 @@ import { leerRegistroCierreActivacion, type RegistroCierreActivacion } from './c
 import { type ConsultarFinEjecucion, cumplirCierre } from './cierre-activacion-http.ts';
 import { validarOrigenAdministrativo } from './configuracion.ts';
 import type { ResultadoConsultaIntentoActivacion } from './consulta-ejecucion-github.ts';
+import { registrar503 } from './diagnostico-disponibilidad.ts';
 import { type ConfianzaOidcGitHub, crearVerificadorOidcGitHub, type IdentidadEjecucionGitHub } from './oidc-github.ts';
 import { PLAZO_RECEPTOR_MANTENIMIENTO_MS } from './plazos-mantenimiento.ts';
 import type { TrabajoPrivado } from './trabajos.ts';
@@ -186,7 +188,7 @@ function respuestaDelError(error: unknown, peticion: Request): Response {
   }
   return error instanceof PlazoAgotado
     ? respuesta(ESTADO_HTTP.tiempoAgotado, 'plazo_agotado')
-    : respuesta(ESTADO_HTTP.noDisponible, 'no_disponible');
+    : registrar503('mantenimiento-activacion', respuesta(ESTADO_HTTP.noDisponible, 'no_disponible'), error);
 }
 function descartarCuerpo(peticion: Request): void {
   if (!peticion.bodyUsed) {

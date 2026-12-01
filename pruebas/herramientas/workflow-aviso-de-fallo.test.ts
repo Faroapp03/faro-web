@@ -96,6 +96,7 @@ test('el trabajo de aviso solo escribe incidencias y no recibe secretos, variabl
   }
   assert.deepEqual(Object.keys(entornoDelPaso(paso(PASO))).sort(), [
     'ENTRADA_A_DEMANDA',
+    'ESTADO_DIAGNOSTICO',
     'GH_REPO',
     'GH_TOKEN',
     'RESULTADO_ACTIVACION',
@@ -140,6 +141,7 @@ interface Caso {
   /** Salida `resultado_ciclo` del candidato; por defecto, un ciclo validado. */
   resultado?: string;
   aDemanda?: boolean;
+  diagnostico?: string;
   avisos?: string;
   fallaGh?: string;
 }
@@ -172,6 +174,7 @@ function ejecutar(t: { after: (f: () => void) => void }, caso: Caso, guion = tex
       RESULTADO_CANDIDATO: caso.candidato,
       RESULTADO_ACTIVACION: caso.activacion,
       RESULTADO_CICLO: caso.resultado ?? 'validado',
+      ESTADO_DIAGNOSTICO: caso.diagnostico ?? '',
       ENTRADA_A_DEMANDA: String(caso.aDemanda ?? false),
       FALSO_ABIERTA: caso.abierta ?? '',
       FALSO_TRABAJO: '555',
@@ -300,6 +303,15 @@ test('si no consta cómo terminó el ciclo, no se abre ni se cierra nada y el re
   }
   const sinEjecutar = ejecutar(t, { candidato: 'skipped', activacion: 'skipped', abierta: '7', resultado: '' });
   assert.deepEqual(escrituras(sinEjecutar), []);
+});
+
+test('el job independiente distingue un diagnóstico interrumpido de un ejecutor sin último acuse', (t) => {
+  const antes = { candidato: 'cancelled', activacion: 'skipped', resultado: '' };
+  assert.match(ejecutar(t, antes).resumen, /"diagnosticosEstadoDesconocido":1/);
+  const confirmado = { ...antes, resultado: 'rechazado', diagnostico: 'interrumpido' };
+  assert.match(ejecutar(t, confirmado).resumen, /"diagnosticosInterrumpidos":1/);
+  const terminado = ejecutar(t, { ...confirmado, diagnostico: 'terminado' });
+  assert.doesNotMatch(terminado.resumen, /"diagnosticos(?:Interrumpidos|EstadoDesconocido)"/);
 });
 
 test('un fallo sigue avisando aunque el resultado del ciclo sea validado o falte', (t) => {
