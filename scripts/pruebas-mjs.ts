@@ -26,6 +26,7 @@ const PRUEBAS_NAVEGADOR = new Set([
   'pruebas/navegadores/trabajador-de-cursos.test.mjs',
 ]);
 const PRUEBAS_MJS_UNIDAD = new Set([
+  'pruebas/herramientas/navegadores-imagen.test.mjs',
   'pruebas/navegadores/descargas-js-autenticacion.test.mjs',
   'pruebas/navegadores/portal-remoto-utilidades.test.mjs',
   'pruebas/navegadores/presupuesto-cifras.test.mjs',

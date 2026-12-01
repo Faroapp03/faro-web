@@ -38,7 +38,7 @@ const PLAZO_MS = 10_000;
 const INICIO = 'Anotar el inicio del job';
 const MINUTOS = 'Anunciar los minutos del job';
 const MOTORES_CICLO = 'bash herramientas/mantenimiento/preparar-navegadores.sh chromium';
-const MOTORES_CALIDAD = 'bash herramientas/mantenimiento/preparar-navegadores.sh chromium firefox webkit';
+const MOTORES_CALIDAD = 'bash herramientas/mantenimiento/navegadores-en-imagen.sh';
 
 function objeto(entrada: unknown): Record<string, unknown> {
   assert.ok(entrada !== null && typeof entrada === 'object' && !Array.isArray(entrada));
@@ -248,6 +248,6 @@ test('calidad comprueba tipos, estilo y juntas antes de preparar navegadores y b
     assert.ok(rapida.includes(orden), orden);
   }
   assert.ok(rapidas > ordenes.findIndex((o) => o.includes('preparar-runner.sh')));
-  assert.ok(rapidas < ordenes.indexOf(MOTORES_CALIDAD));
+  assert.ok(rapidas < ordenes.findIndex((o) => o.includes(MOTORES_CALIDAD)));
   assert.ok(rapidas < ordenes.findIndex((o) => o.includes('npm run verificar')));
 });

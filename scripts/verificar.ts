@@ -80,12 +80,22 @@ function carpetasDePruebas(raiz: string): readonly string[] {
   return [join(raiz, 'pruebas'), ...deMotores, ...deExtensiones];
 }
 
+/** Pruebas TypeScript que lanzan motores reales. El ciclo también invoca el humo de Chromium por su ruta. */
+const NAVEGADORES_TYPESCRIPT = new Set([
+  'pruebas/web-publicacion/barrera-descarga.test.ts',
+  'pruebas/web-publicacion/humo-de-datos.test.ts',
+]);
+
 function agregarPrueba(raiz: string, archivo: string, unidad: string[], navegador: string[]): void {
+  const ruta = relative(raiz, archivo).split(sep).join('/');
+  if (NAVEGADORES_TYPESCRIPT.has(ruta)) {
+    navegador.push(archivo);
+    return;
+  }
   if (!archivo.endsWith('.test.mjs')) {
     unidad.push(archivo);
     return;
   }
-  const ruta = relative(raiz, archivo).split(sep).join('/');
   const tipo = tipoPruebaMjs(ruta, PRUEBAS_DE_EXTENSIONES);
   if (tipo === 'navegador') {
     navegador.push(archivo);
@@ -288,6 +298,16 @@ export function pasoPruebasNavegador(archivos: readonly string[], entornoFirefox
   };
 }
 
+/** Conserva los argumentos, el entorno y el protocolo de la suite al mover solo su ejecución al contenedor. */
+export function pasoNavegadorEnImagen(paso: Paso, raiz: string): Paso {
+  return {
+    ...paso,
+    comando: 'bash',
+    argumentos: [join(raiz, 'herramientas/mantenimiento/navegadores-en-imagen.sh'), ...paso.argumentos],
+    entorno: { ...paso.entorno, FARO_NODE_IMAGEN: paso.comando },
+  };
+}
+
 /** Ejecuta la batería de navegador con carpetas de Firefox nuevas y las retira al terminar. */
 async function probarNavegador(raiz: string, navegador: readonly string[]): Promise<void> {
   if (!navegador.length) {
@@ -296,7 +316,10 @@ async function probarNavegador(raiz: string, navegador: readonly string[]): Prom
   comprobarControladorDeVideo();
   // Un fallo de la batería conserva su código; uno de la limpieza se informa aparte y nunca pasa por correcto.
   await conFirefox(tmpdir(), async (entorno) => {
-    const salida = await ejecutarPaso(pasoPruebasNavegador(navegador, entorno), raiz, PLAZO_SUITE_NAVEGADOR_MS);
+    const paso = pasoPruebasNavegador(navegador, entorno);
+    const enImagen = process.env.FARO_NAVEGADORES_EN_IMAGEN === 'si';
+    const orden = enImagen ? pasoNavegadorEnImagen(paso, raiz) : paso;
+    const salida = await ejecutarPaso(orden, raiz, PLAZO_SUITE_NAVEGADOR_MS);
     exigirPruebasNavegadorEjecutadas(salida, navegador);
     console.log(salida.trim());
   });

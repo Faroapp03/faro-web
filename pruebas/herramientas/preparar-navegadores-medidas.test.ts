@@ -80,12 +80,14 @@ test('las bibliotecas se intentan lo bastante para que agotar los intentos tenga
   assert.ok(sinEspejo ** (intentos - 1) >= PROBABILIDAD_ADMITIDA);
 });
 
-test('el plazo de la preparación suma los intentos cortados y los motores, en calidad y en el ciclo', () => {
+test('el plazo de la preparación de Chromium en el ciclo suma los intentos cortados y el arranque', () => {
   // Un intento cortado dura su tope, la gracia tras TERM y, si hace falta, otra tras KILL.
   const intento = valor('tope_intento_apt_s') + 2 * valor('gracia_apt_s');
   const segundos = valor('intentos_apt') * intento + MOTORES_MAS_LENTO_S * margen();
   const plazo = Math.ceil(segundos / SEGUNDOS_POR_MINUTO);
-  assert.equal(pasoDelGuion('calidad', 'calidad')['timeout-minutes'], plazo);
+  const calidad = pasosDe('calidad', 'calidad');
+  assert.ok(calidad.some((p) => p.run === 'bash herramientas/mantenimiento/navegadores-en-imagen.sh --preparar'));
+  assert.ok(calidad.every((p) => !String(p.run ?? '').includes(GUION)));
   assert.equal(pasoDelGuion('actualizar', 'candidato')['timeout-minutes'], plazo);
 });
 

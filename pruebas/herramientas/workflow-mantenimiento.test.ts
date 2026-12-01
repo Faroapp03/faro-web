@@ -985,8 +985,13 @@ test('calidad prepara los tres motores y el ciclo solo Chromium, cada uno antes 
   const pasosCalidad = objeto(objeto(objeto(calidad.toJS()).jobs).calidad).steps;
   assert.ok(Array.isArray(pasosCalidad));
   const orden = pasosCalidad.map((p) => texto(objeto(p).run));
-  assert.ok(orden.includes(COMANDO_CALIDAD));
-  assert.ok(orden.indexOf(COMANDO_CALIDAD) < orden.findIndex((s) => s.includes('npm run verificar')));
+  const motoresImagen = 'bash herramientas/mantenimiento/navegadores-en-imagen.sh';
+  const preparacion = orden.findIndex((p) => p.includes(`${motoresImagen} --preparar`));
+  assert.ok(preparacion >= 0);
+  assert.ok(preparacion < orden.findIndex((s) => s.includes('npm run verificar')));
+  const trabajo = objeto(objeto(objeto(calidad.toJS()).jobs).calidad);
+  assert.equal(trabajo.container, undefined);
+
   // En calidad un fallo de la preparación sí para el job: sin motores no hay batería que valga.
   assert.ok(pasosCalidad.every((p) => objeto(p)['continue-on-error'] === undefined));
   const construccion = workflow().construccion;
