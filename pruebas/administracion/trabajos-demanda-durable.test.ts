@@ -69,6 +69,8 @@ function transaccion<T>(db: DatabaseSync, accion: () => T): T {
   }
 }
 async function montaje(t: test.TestContext) {
+  // El presupuesto del caso admite la reserva a mitad de mes.
+  t.mock.method(Date, 'now', () => Date.parse('2026-10-17T03:00:00Z'));
   const db = new DatabaseSync(':memory:');
   const estado: EstadoAccesoPublicoDurable = {
     storage: {
