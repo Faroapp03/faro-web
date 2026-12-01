@@ -16,6 +16,7 @@ import { FalloDeComprobacion } from '../../scripts/fallo-de-comprobacion.ts';
 import {
   ejecutarPaso,
   listarPruebasNavegador,
+  pasoNavegadorEnImagen,
   pasoPruebasNavegador,
   pruebasNavegadorPedidas,
 } from '../../scripts/verificar.ts';
@@ -218,4 +219,18 @@ test('dentro de la batería, un lanzamiento directo reutiliza las MOZ_* del lanz
   assert.equal(entorno.MOZ_APP_DATA, deLaBateria.MOZ_APP_DATA);
   assert.equal(entorno.MOZ_LOCAL_APP_DATA, deLaBateria.MOZ_LOCAL_APP_DATA);
   assert.deepEqual(readdirSync(base), [], 'no hay carpetas propias que puedan quedar como restos');
+});
+
+test('la imagen conserva la selección, el reportero y el entorno de la batería original', () => {
+  const original = pasoPruebasNavegador(['/caso-uno.test.mjs', '/caso-dos.test.mjs'], {
+    MOZ_APP_DATA: '/tmp/app',
+    MOZ_LOCAL_APP_DATA: '/tmp/cache',
+  });
+  const envuelto = pasoNavegadorEnImagen(original, RAIZ);
+  assert.equal(envuelto.comando, 'bash');
+  assert.deepEqual(envuelto.argumentos.slice(1), original.argumentos);
+  assert.equal(envuelto.entorno?.NODE_OPTIONS, original.entorno?.NODE_OPTIONS);
+  assert.equal(envuelto.entorno?.MOZ_APP_DATA, '/tmp/app');
+  assert.equal(envuelto.entorno?.FARO_NODE_IMAGEN, original.comando);
+  assert.equal(envuelto.diagnosticosSeparados, original.diagnosticosSeparados);
 });

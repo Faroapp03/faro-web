@@ -18,9 +18,6 @@ permissions: {}
 jobs:
   calidad:
     runs-on: ubuntu-24.04
-    # Imagen oficial fijada por el manifiesto Linux/amd64, pareja exacta de playwright-core 1.64.0.
-    container:
-      image: mcr.microsoft.com/playwright@sha256:bc72a8df40831ded821e3cbc79c318c21b44d6e51dff9fd89ace7a8249c5b462
     # La instalación en frío, la verificación y los recorridos se ejecutan en serie.
     timeout-minutes: 192
     permissions:
@@ -108,8 +105,8 @@ jobs:
         env:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
-          FARO_RUTA_NAVEGADORES_IMAGEN: /ms-playwright
-        run: bash herramientas/mantenimiento/comprobar-navegadores-imagen.sh
+        run: bash herramientas/mantenimiento/navegadores-en-imagen.sh --preparar
+
 
       - name: Recuperar la base ESCO fijada por el manifiesto
         timeout-minutes: 10
@@ -137,7 +134,7 @@ jobs:
         run: |
           node herramientas/firmas/raiz-de-prueba.ts bash -euo pipefail -c '
             npm run construir -- --solo-nuevo --destino-cloudflare oficial --revision-codigo "$GITHUB_SHA" --destino "$RUNNER_TEMP/portal-oficial"
-            node --import ./pruebas/ayudas/precarga-de-la-raiz-de-prueba.ts pruebas/navegadores/portal-manifiestos.mjs "$RUNNER_TEMP/portal-oficial"
+            bash herramientas/mantenimiento/navegadores-en-imagen.sh --import ./pruebas/ayudas/precarga-de-la-raiz-de-prueba.ts pruebas/navegadores/portal-manifiestos.mjs "$RUNNER_TEMP/portal-oficial"
           '
 
       - name: Recorridos limpios en Chromium, Firefox y WebKit
@@ -146,7 +143,7 @@ jobs:
           NODE_OPTIONS: ''
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
-        run: npm run probar:navegadores -- --salida "$RUNNER_TEMP/resultados-navegadores"
+        run: bash herramientas/mantenimiento/navegadores-en-imagen.sh pruebas/navegadores/ensayo.ts --salida "$RUNNER_TEMP/resultados-navegadores"
 
       - name: Verificar código, navegadores y datos
         # Unidad 18 min, navegadores 12 y Python 75. Los demás controles también se ejecutan en serie.
@@ -155,6 +152,7 @@ jobs:
           NODE_OPTIONS: ''
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+          FARO_NAVEGADORES_EN_IMAGEN: 'si'
         run: npm run verificar
 
       - name: Conservar el resumen en el registro del job

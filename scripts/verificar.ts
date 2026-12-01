@@ -288,6 +288,16 @@ export function pasoPruebasNavegador(archivos: readonly string[], entornoFirefox
   };
 }
 
+/** Conserva los argumentos, el entorno y el protocolo de la suite al mover solo su ejecución al contenedor. */
+export function pasoNavegadorEnImagen(paso: Paso, raiz: string): Paso {
+  return {
+    ...paso,
+    comando: 'bash',
+    argumentos: [join(raiz, 'herramientas/mantenimiento/navegadores-en-imagen.sh'), ...paso.argumentos],
+    entorno: { ...paso.entorno, FARO_NODE_IMAGEN: paso.comando },
+  };
+}
+
 /** Ejecuta la batería de navegador con carpetas de Firefox nuevas y las retira al terminar. */
 async function probarNavegador(raiz: string, navegador: readonly string[]): Promise<void> {
   if (!navegador.length) {
@@ -296,7 +306,10 @@ async function probarNavegador(raiz: string, navegador: readonly string[]): Prom
   comprobarControladorDeVideo();
   // Un fallo de la batería conserva su código; uno de la limpieza se informa aparte y nunca pasa por correcto.
   await conFirefox(tmpdir(), async (entorno) => {
-    const salida = await ejecutarPaso(pasoPruebasNavegador(navegador, entorno), raiz, PLAZO_SUITE_NAVEGADOR_MS);
+    const paso = pasoPruebasNavegador(navegador, entorno);
+    const enImagen = process.env.FARO_NAVEGADORES_EN_IMAGEN === 'si';
+    const orden = enImagen ? pasoNavegadorEnImagen(paso, raiz) : paso;
+    const salida = await ejecutarPaso(orden, raiz, PLAZO_SUITE_NAVEGADOR_MS);
     exigirPruebasNavegadorEjecutadas(salida, navegador);
     console.log(salida.trim());
   });
