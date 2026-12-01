@@ -1,8 +1,10 @@
 """Recupera observaciones históricas de entradas acreditadas, con el cerrojo del motor."""
 
+import json
 from copy import deepcopy
+from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from plataforma_datos.orquestacion.comprobaciones_remotas import (
     RESULTADOS_EXITOSOS,
@@ -60,3 +62,62 @@ def recuperar_observacion_remota(raiz: Path, fuente: str, fila: dict[str, Any], 
         }
     _seguir_remoto(registro, fuente, fila)
     _guardar(raiz, registro)
+
+
+CARPETA = "entradas-recuperadas"
+
+
+class Observacion(NamedTuple):
+    """Instante admitido de la fuente y recepción histórica cuando hay evidencia remota."""
+
+    fecha: str
+    remota: dict[str, Any] | None
+    consulta_nueva: bool
+
+
+def _observada(fila: dict[str, Any], ciclo: str, dia: str) -> Observacion | None:
+    if fila["ciclo"] != ciclo or fila["resultado"] not in ("comprobada", "completa", "parcial", "local"):
+        return None
+    evidencia = fila["evidencia"]
+    con_peticiones = bool(fila["remoto"] and evidencia and evidencia["peticiones"])
+    instante = evidencia["fin_utc"] if con_peticiones else fila["fin_utc"]
+    fecha = datetime.fromisoformat(instante)
+    if fecha.date().isoformat() != dia:
+        return None
+    return Observacion(
+        fecha.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        fila if con_peticiones else None,
+        con_peticiones,
+    )
+
+
+def _fuentes_observadas(directorio: Path, fuentes: list[str], dia: str) -> dict[str, Observacion]:
+    registro = leer_registro(directorio / "candidato")
+    ciclo = registro["ultimo_ciclo"]
+    if not ciclo or ciclo["inicio_utc"][:10] != dia:
+        return {}
+    observaciones = {}
+    for fuente in fuentes:
+        usada = directorio / CARPETA / fuente / "usada"
+        fila = registro["fuentes"].get(fuente)
+        if usada.is_file():
+            entrada = json.loads(usada.with_name("entrada.json").read_bytes())
+            observada = Observacion(usada.read_text().strip(), entrada.get("observacionRemota"), False)
+        else:
+            observada = _observada(fila, ciclo["id"], dia) if fila else None
+            if observada is not None and observada.remota is not None:
+                _exigir_conjuntos_originales(registro, fuente, observada.remota)
+        if observada and observada.fecha[:10] == dia:
+            observaciones[fuente] = observada
+    return observaciones
+
+
+def _exigir_conjuntos_originales(registro: dict, fuente: str, fila: dict) -> None:
+    for identificador in fila["comprobados"]:
+        if registro["conjuntos"].get(identificador) != {
+            "fuente": fuente,
+            "ciclo": fila["ciclo"],
+            "comprobado_utc": fila["fin_utc"],
+            "sha256_evidencia": fila["evidencia"]["sha256"],
+        }:
+            raise ValueError("El registro no acredita los conjuntos declarados por la fuente")

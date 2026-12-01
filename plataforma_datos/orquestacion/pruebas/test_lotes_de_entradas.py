@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from plataforma_datos.comun.entrada_salida import guardar_json, sha256
-from plataforma_datos.comun.nucleo import CORRECTO
+from plataforma_datos.comun.nucleo import CORRECTO, HuellaIncorrecta
 from plataforma_datos.orquestacion import lotes_de_entradas as lotes
 from plataforma_datos.orquestacion.almacen_s3 import AlmacenS3NoDisponible
 from plataforma_datos.orquestacion.entradas_por_fuente import EntradaInvalida, EntradaNoDisponible, _rutas
@@ -108,6 +108,13 @@ class PruebaLotesDeEntradas(unittest.TestCase):
         self.assertEqual(sum(k.startswith("agrupaciones/v1/entradas/") for k in self.caso.almacen.controles), 1)
         self.assertEqual(guardado, lotes.recuperar_lote(IDENTIDAD, self.caso.destino, almacen=self.caso.almacen))
 
+    def test_lote_autosuficiente_no_pierde_archivos_si_se_pasa_base(self) -> None:
+        """Una base disponible no cambia qué objetos exige el índice autosuficiente."""
+        base, identidad = self._copia_base()
+        guardado = lotes.guardar_lote(identidad, self.caso.raiz, {"tich": TICH}, almacen=self.caso.almacen)
+        recuperado = lotes.recuperar_lote(identidad, self.caso.destino, almacen=self.caso.almacen, base_sellada=base)
+        self.assertEqual(guardado, recuperado)
+
     def _copia_base(self) -> tuple[Path, lotes.IdentidadEntradas]:
         base = self.caso.base / "base-sellada"
         contenido = base / "contenido"
@@ -165,3 +172,49 @@ class PruebaLotesDeEntradas(unittest.TestCase):
         with self.assertRaises(EntradaInvalida):
             lotes.recuperar_lote(identidad, destino, almacen=self.caso.almacen, base_sellada=base)
         self.assertFalse(destino.exists())
+
+    def test_fuente_sin_evidencia_no_impide_fuente_sana(self) -> None:
+        """La omisión de una fuente no hace visible su contenido ni impide recuperar otra."""
+        original, _, validado = _rutas("citilab")
+        for relativa in (original, validado):
+            (self.caso.raiz / relativa).mkdir(parents=True)
+        ruta = self.caso.raiz / original / "captura.json"
+        ruta.write_text("{}")
+        guardar_json(self.caso.raiz / original / "procedencia.json", {"archivo": ruta.name, "sha256": sha256(ruta)})
+        guardar_json(self.caso.raiz / validado / "citilab.json", {})
+        guardar_json(
+            self.caso.raiz / validado / "validacion.json",
+            {"estado": "Admitido", "controles": [{"control": "fichas", "resultado": CORRECTO}]},
+        )
+        base, identidad = self._copia_base()
+        guardado = lotes.guardar_lote(
+            identidad, self.caso.raiz, {"tich": TICH, "citilab": CITILAB}, almacen=self.caso.almacen, base_sellada=base
+        )
+        self.assertEqual(set(guardado), {"tich", "citilab"})
+        comprobar_omisiones = lotes._comprobar_omisiones
+
+        def comprobar(fuente: str, *args: object) -> object:
+            if fuente == "citilab":
+                raise lotes.EvidenciaHistoricaNoDisponible("ausente")
+            return comprobar_omisiones(fuente, *args)
+
+        omitidas = {}
+        with mock.patch.object(lotes, "_comprobar_omisiones", side_effect=comprobar):
+            recibido = lotes.recuperar_lote(
+                identidad, self.caso.destino, almacen=self.caso.almacen, base_sellada=base, omitir_invalidas=omitidas
+            )
+        self.assertEqual(set(recibido), {"tich"})
+        self.assertEqual(omitidas, {"citilab": "EvidenciaHistoricaNoDisponible"})
+        self.assertFalse((self.caso.destino / _rutas("citilab")[0]).exists())
+        self.assertTrue((self.caso.destino / _rutas("tich")[2] / "tich.json").exists())
+        with (
+            mock.patch.object(lotes, "_comprobar_omisiones", side_effect=HuellaIncorrecta("conflicto")),
+            self.assertRaises(lotes.EntradaInvalida),
+        ):
+            lotes.recuperar_lote(
+                identidad,
+                self.caso.base / "rechazada",
+                almacen=self.caso.almacen,
+                base_sellada=base,
+                omitir_invalidas={},
+            )

@@ -1,13 +1,19 @@
 """Sella un lote de fuentes, con bloques comunes y reutilización de la base operativa exacta."""
 
 import hashlib
+import shutil
 import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from plataforma_datos.orquestacion import observacion_de_entradas
+from plataforma_datos.orquestacion import (
+    evidencias_censos,
+    evidencias_ediciones,
+    observacion_de_entradas,
+    originales_troceados,
+)
 from plataforma_datos.orquestacion.almacen_trabajos import AlmacenTrabajos
 from plataforma_datos.orquestacion.archivos_de_generacion import MAX_ARCHIVOS, MAX_MANIFIESTO_BYTES, _camino, _propio
 from plataforma_datos.orquestacion.bloques_almacen import (
@@ -295,17 +301,46 @@ def _reponer(
         _copiar_origen(origen, salida, Contenido(archivo["sha256"], archivo["bytes"], [relativa]))
 
 
+class EvidenciaHistoricaNoDisponible(ValueError):
+    """Una referencia histórica no está incluida en el lote antiguo."""
+
+
+def _comprobar_omisiones(fuente: str, contenido: Path) -> None:
+    """Distingue una referencia histórica ausente de un contenido presente alterado.
+
+    Raises:
+        EvidenciaHistoricaNoDisponible: El lote antiguo omitió una referencia histórica.
+    """
+    lector = {"fundae": evidencias_ediciones.referencias, "barcelonactiva": evidencias_censos.referencias}.get(fuente)
+    if lector is None:
+        return
+    referencias = lector(contenido)
+    ausentes = {ruta for ruta in referencias if not (contenido / ruta).exists() and not (contenido / ruta).is_symlink()}
+    if not ausentes:
+        return
+    for ruta, huella in referencias.items():
+        if ruta not in ausentes:
+            originales_troceados.seleccionar(contenido, ruta, huella, _camino, _propio)
+    raise EvidenciaHistoricaNoDisponible("Evidencia histórica omitida en el lote")
+
+
 def recuperar_lote(
     identidad: IdentidadEntradas,
     destino_nuevo: Path,
     *,
     almacen: AlmacenTrabajos,
     base_sellada: Path | None = None,
+    omitir_invalidas: dict[str, str] | None = None,
 ) -> dict[str, dict[str, Any]] | None:
     """Materializa en un árbol nuevo los archivos verificados de las fuentes solicitadas al supervisor.
 
+    Si se pasa `omitir_invalidas`, anota las fuentes sin evidencia histórica en lugar de fallar el lote.
+
     Returns:
         Descriptores por fuente, o None exclusivamente si no hay un sello del intento.
+
+    Raises:
+        EvidenciaHistoricaNoDisponible: Cuando no se permite omitir una fuente cuya evidencia está ausente.
     """
     with _verificable():
         control = _control(identidad, almacen)
@@ -335,6 +370,18 @@ def recuperar_lote(
                 desde_contenidos=MINIMO_PARA_AGRUPAR,
             )
             for fuente, entrada in documento["fuentes"].items():
-                _verificar_materializado(contenido, _rutas(fuente), entrada["inventario"]["archivos"])
+                try:
+                    inventario = entrada["inventario"]["archivos"]
+                    _comprobar_omisiones(fuente, contenido)
+                    _verificar_materializado(contenido, _rutas(fuente), inventario)
+                except EvidenciaHistoricaNoDisponible as error:
+                    if omitir_invalidas is None:
+                        raise
+                    omitir_invalidas[fuente] = type(error).__name__
+                    del descriptores[fuente]
+                    for ruta in _rutas(fuente):
+                        carpeta = contenido / ruta
+                        if carpeta.exists():
+                            shutil.rmtree(carpeta)
             promover_directorio(contenido, destino_nuevo)
         return descriptores

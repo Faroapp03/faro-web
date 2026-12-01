@@ -14,11 +14,13 @@ from contextlib import AbstractContextManager, contextmanager, nullcontext
 from contextvars import copy_context
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any
 
-from plataforma_datos.orquestacion import comprobaciones_remotas, observacion_de_entradas, sustitucion
+from plataforma_datos.orquestacion import observacion_de_entradas, sustitucion
 from plataforma_datos.orquestacion.hora_limite_del_motor import segundos_hasta_la_hora_limite
 from plataforma_datos.orquestacion.modulos import MODULOS, Modulo, carpetas
+from plataforma_datos.orquestacion.observacion_de_entradas import Observacion as Observacion
+from plataforma_datos.orquestacion.observacion_de_entradas import _fuentes_observadas as _fuentes_observadas
 from plataforma_datos.orquestacion.piezas_de_la_actualizacion import FUENTES
 from plataforma_datos.orquestacion.reconstruir import FUENTES_EN_ORDEN
 
@@ -30,7 +32,7 @@ if TYPE_CHECKING:
     from plataforma_datos.orquestacion.entradas_por_fuente import IdentidadEntradas
     from plataforma_datos.orquestacion.estado_de_la_actualizacion import ResultadoDelModulo
 
-CARPETA = "entradas-recuperadas"
+CARPETA = observacion_de_entradas.CARPETA
 PUNTO_DE_CORTE = "entradas-admitidas.json"
 CONFIRMACION = "entradas-confirmadas.json"
 PLAZO_LOTE_S = 8 * 60
@@ -65,14 +67,6 @@ _ENTRADAS_COMUNES = ("config/identidad-web.json", "config/dependencias-python.lo
 
 class ReanudacionNoDisponible(ValueError):
     """La petición de reanudación no puede usar un lote acreditado."""
-
-
-class Observacion(NamedTuple):
-    """Instante admitido de la fuente y recepción histórica cuando hay evidencia remota."""
-
-    fecha: str
-    remota: dict[str, Any] | None
-    consulta_nueva: bool
 
 
 def _huella(valor: object) -> str:
@@ -253,54 +247,6 @@ def _identidad(tupla: dict[str, Any], base: dict[str, str], dia: str) -> Identid
     )
 
 
-def _observada(fila: dict[str, Any], ciclo: str, dia: str) -> Observacion | None:
-    if fila["ciclo"] != ciclo or fila["resultado"] not in ("comprobada", "completa", "parcial", "local"):
-        return None
-    evidencia = fila["evidencia"]
-    con_peticiones = bool(fila["remoto"] and evidencia and evidencia["peticiones"])
-    instante = evidencia["fin_utc"] if con_peticiones else fila["fin_utc"]
-    fecha = datetime.fromisoformat(instante)
-    if fecha.date().isoformat() != dia:
-        return None
-    return Observacion(
-        fecha.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-        fila if con_peticiones else None,
-        con_peticiones,
-    )
-
-
-def _fuentes_observadas(directorio: Path, fuentes: list[str], dia: str) -> dict[str, Observacion]:
-    registro = comprobaciones_remotas.leer_registro(directorio / "candidato")
-    ciclo = registro["ultimo_ciclo"]
-    if not ciclo or ciclo["inicio_utc"][:10] != dia:
-        return {}
-    observaciones = {}
-    for fuente in fuentes:
-        usada = directorio / CARPETA / fuente / "usada"
-        fila = registro["fuentes"].get(fuente)
-        if usada.is_file():
-            entrada = json.loads(usada.with_name("entrada.json").read_bytes())
-            observada = Observacion(usada.read_text().strip(), entrada.get("observacionRemota"), False)
-        else:
-            observada = _observada(fila, ciclo["id"], dia) if fila else None
-            if observada is not None and observada.remota is not None:
-                _exigir_conjuntos_originales(registro, fuente, observada.remota)
-        if observada and observada.fecha[:10] == dia:
-            observaciones[fuente] = observada
-    return observaciones
-
-
-def _exigir_conjuntos_originales(registro: dict, fuente: str, fila: dict) -> None:
-    for identificador in fila["comprobados"]:
-        if registro["conjuntos"].get(identificador) != {
-            "fuente": fuente,
-            "ciclo": fila["ciclo"],
-            "comprobado_utc": fila["fin_utc"],
-            "sha256_evidencia": fila["evidencia"]["sha256"],
-        }:
-            raise ValueError("El registro no acredita los conjuntos declarados por la fuente")
-
-
 def _conservar(
     configuracion: ConfiguracionEjecutorOperativo,
     directorio: Path,
@@ -465,7 +411,27 @@ def preparar_si_pedida(
             if base_del_lote != base:
                 base_sellada = directorio / "generacion-base-entradas"
                 recuperar_generacion(base_sellada, identidad.revision_base, identidad.sha256_base, almacen)
-            entradas = recuperar_lote(identidad, plan / "contenido", almacen=almacen, base_sellada=base_sellada) or {}
+            omitidas: dict[str, str] = {}
+            entradas = (
+                recuperar_lote(
+                    identidad,
+                    plan / "contenido",
+                    almacen=almacen,
+                    base_sellada=base_sellada,
+                    omitir_invalidas=omitidas,
+                )
+                or {}
+            )
+            if omitidas:
+                from plataforma_datos.orquestacion import diario_mantenimiento as diario
+
+                diario.anotar(
+                    "punto-de-retorno",
+                    "descartado",
+                    parte="entradas",
+                    motivo="no-verificable",
+                    fuentes=sorted(omitidas),
+                )
     except (EntradaInvalida, EntradaNoDisponible, AlmacenGeneracionesInvalido, AlmacenTrabajoInvalido) as error:
         raise ReanudacionNoDisponible("El almacén privado no ha devuelto un lote de entradas verificable") from error
     if time.monotonic() >= plazo:

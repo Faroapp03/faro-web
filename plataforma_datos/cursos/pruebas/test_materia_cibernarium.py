@@ -1,6 +1,7 @@
 """Evidencia de materia Cibernàrium sin red ni textos en la salida."""
 
 import hashlib
+import json
 import shutil
 import unittest
 from copy import deepcopy
@@ -22,6 +23,7 @@ from plataforma_datos.cursos.fuentes.barcelonactiva import actualizacion, adquis
 from plataforma_datos.cursos.pruebas import test_cibernarium_adquisicion as recepcion
 from plataforma_datos.cursos.pruebas import test_cibernarium_ia as prueba_ia
 from plataforma_datos.cursos.pruebas import test_contenido_cibernarium as contenido
+from plataforma_datos.orquestacion import entradas_por_fuente as entradas
 from plataforma_datos.orquestacion import evidencias_censos, recuperar_ediciones
 
 
@@ -446,6 +448,29 @@ class SeleccionAdmitida(unittest.TestCase):
         )
         self.assertEqual(ciclo["corte_utc"], "2026-10-23T21:45:01Z")
         self.assertIsNone(materia.leer_censo_archivado(self.raiz, self.conjunto, self.CORTE, pendiente=True))
+
+    def test_inventario_incluye_los_dos_censos(self) -> None:
+        """El inventario preserva las pruebas de ambos canales de Cibernàrium."""
+        self.recibir()
+        base = self.raiz / evidencias_censos.ORIGINALES
+        contenido = b"consulta principal barcelona"
+        huella = hashlib.sha256(contenido).hexdigest()
+        (base / (huella + ".body")).write_bytes(contenido)
+        (base / "procedencia.json").write_text(json.dumps({"archivo": huella + ".body", "sha256": huella}))
+        rutas = (
+            evidencias_censos.ORIGINALES,
+            "var/actualizacion/preparados/barcelonactiva",
+            "var/actualizacion/validados/barcelonactiva",
+        )
+        seleccion = entradas._archivos_de_entrada(self.raiz, rutas)
+        necesarias = evidencias_censos.archivos(self.raiz)
+        self.assertTrue(any("/cibernarium-ia/" in n for n in necesarias))
+        self.assertTrue(necesarias <= seleccion)
+        for nombre in seleccion:
+            destino = self.raiz / "reconstruida" / nombre
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.raiz / nombre, destino)
+        self.assertEqual(evidencias_censos.archivos(self.raiz / "reconstruida"), necesarias)
 
 
 if __name__ == "__main__":

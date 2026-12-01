@@ -232,7 +232,19 @@ def _elegir_entradas(
     descartadas: dict[str, str] = {}
     for numero, identidad in enumerate(_lotes_de_la_base(configuracion, base, ahora.date(), almacen)):
         lote = plan / f"lote-{numero}"
-        entradas = recuperar_lote(identidad, lote, almacen=almacen, base_sellada=directorio / "generacion-base") or {}
+        invalidas: dict[str, str] = {}
+        entradas = (
+            recuperar_lote(
+                identidad,
+                lote,
+                almacen=almacen,
+                base_sellada=directorio / "generacion-base",
+                omitir_invalidas=invalidas,
+            )
+            or {}
+        )
+        for fuente in invalidas:
+            descartadas.setdefault(fuente, NO_VERIFICABLE)
         for fuente, entrada in entradas.items():
             if fuente in elegidas:
                 continue

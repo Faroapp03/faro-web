@@ -263,6 +263,32 @@ class ReanudacionDeEntradasTest(unittest.TestCase):
             reanudar.preparar_si_pedida(config, self.trabajo, {"baseOperativa": BASE}, object())
         recuperar.assert_not_called()
 
+    def test_reanudacion_pedida_omite_fuente_con_evidencia_historica_ausente(self) -> None:
+        """La entrada pública registra la omisión y prepara la fuente aún verificable."""
+        solicitud = "22222222-2222-4222-8222-222222222222"
+        identidad = IdentidadEntradas(
+            "100", "1", solicitud, 7, BASE["revisionCodigo"], BASE["sha256Manifiesto"], AHORA.date().isoformat()
+        )
+        config = SimpleNamespace(run_id="101", revision_reserva=8, solicitud_id="nueva", reanudar_entradas=True)
+        entrada = {"observadoEn": OBSERVADA, "lectorSha256": self.lectores["oit"]}
+
+        def recuperar(*args: object, **kwargs: object) -> dict:
+            kwargs["omitir_invalidas"]["fundae"] = "EvidenciaHistoricaNoDisponible"
+            return {"oit": entrada}
+
+        with (
+            mock.patch.object(reanudar, "datetime", wraps=datetime) as reloj,
+            mock.patch.object(reanudar, "_buscar_lote", return_value=(identidad, BASE)),
+            mock.patch.object(reanudar, "_codigo_de_lectores", return_value=self.lectores),
+            mock.patch.object(lotes, "recuperar_lote", side_effect=recuperar),
+            mock.patch.object(diario_mantenimiento, "anotar") as anotar,
+        ):
+            reloj.now.return_value = AHORA
+            reanudar.preparar_si_pedida(config, self.trabajo, {"baseOperativa": BASE}, object())
+        self.assertTrue((self.plan / "oit/entrada.json").exists())
+        self.assertFalse((self.plan / "fundae/entrada.json").exists())
+        self.assertEqual(anotar.call_args.kwargs["fuentes"], ["fundae"])
+
     def test_una_composicion_cortada_deja_el_lote_usable_sin_recibo(self) -> None:
         """El supervisor confirma el lote antes del corte, y otra reserva recupera los bytes exactos."""
         fixture = fixture_lotes.PruebaLotesDeEntradas()

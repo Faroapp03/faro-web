@@ -10,7 +10,10 @@ import zipfile
 from pathlib import Path
 from unittest.mock import Mock
 
+from plataforma_datos.comun.nucleo import HuellaIncorrecta
+from plataforma_datos.orquestacion import entradas_por_fuente as entradas
 from plataforma_datos.orquestacion import evidencias_ediciones as pruebas
+from plataforma_datos.orquestacion import lotes_de_entradas as lotes
 from plataforma_datos.orquestacion import recuperar_ediciones as archivo
 from plataforma_datos.orquestacion.almacen_de_ensayo import AlmacenDeEnsayo
 from plataforma_datos.orquestacion.archivos_de_generacion import GeneracionInvalida
@@ -140,3 +143,36 @@ class EvidenciasEdicionesTest(unittest.TestCase):
         ruta.unlink()
         with self.assertRaises(FileNotFoundError):
             pruebas.archivos(self.copia)
+
+    def test_inventario_incluye_originales_de_ediciones(self) -> None:
+        """La omisión de ediciones se detecta sin encubrir una prueba alterada."""
+        shutil.copytree(self.origen / pruebas.BASE, self.copia / pruebas.BASE)
+        ruta = self.copia / pruebas.BASE
+        contenido = b"consulta principal"
+        huella = hashlib.sha256(contenido).hexdigest()
+        (ruta / (huella + ".body")).write_bytes(contenido)
+        (ruta / "procedencia.json").write_text(json.dumps({"archivo": huella + ".body", "sha256": huella}))
+        preparado = self.copia / "var/actualizacion/preparados/fundae"
+        preparado.mkdir(parents=True)
+        rutas = (pruebas.BASE, "var/actualizacion/preparados/fundae", "var/actualizacion/validados/fundae")
+        necesarias = pruebas.archivos(self.copia)
+        seleccion = entradas._archivos_de_entrada(self.copia, rutas)
+        antiguo = {n for n in seleccion if "/fundae/ediciones/" not in n}
+        for nombre in antiguo:
+            destino = self.zona / "lote-antiguo" / nombre
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.copia / nombre, destino)
+        with self.assertRaises(FileNotFoundError) as error:
+            entradas._verificar_materializado(self.zona / "lote-antiguo", rutas, [{"ruta": n} for n in antiguo])
+        self.assertIn("/fundae/ediciones", str(error.exception))
+        with self.assertRaises(lotes.EvidenciaHistoricaNoDisponible):
+            lotes._comprobar_omisiones("fundae", self.zona / "lote-antiguo")
+        catalogo = next(nombre for nombre in pruebas.referencias(self.zona / "lote-antiguo") if "/catalogos/" in nombre)
+        (self.zona / "lote-antiguo" / catalogo).write_bytes(b"corrupto")
+        with self.assertRaises(HuellaIncorrecta):
+            lotes._comprobar_omisiones("fundae", self.zona / "lote-antiguo")
+        for nombre in seleccion:
+            destino = self.zona / "reconstruida" / nombre
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.copia / nombre, destino)
+        self.assertEqual(pruebas.archivos(self.zona / "reconstruida"), necesarias)
