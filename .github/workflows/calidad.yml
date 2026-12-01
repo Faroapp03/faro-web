@@ -18,6 +18,9 @@ permissions: {}
 jobs:
   calidad:
     runs-on: ubuntu-24.04
+    # Imagen oficial fijada por el manifiesto Linux/amd64, pareja exacta de playwright-core 1.64.0.
+    container:
+      image: mcr.microsoft.com/playwright@sha256:bc72a8df40831ded821e3cbc79c318c21b44d6e51dff9fd89ace7a8249c5b462
     # La instalación en frío, la verificación y los recorridos se ejecutan en serie.
     timeout-minutes: 192
     permissions:
@@ -100,12 +103,13 @@ jobs:
           .venv/bin/python -m ruff check .
           .venv/bin/python -m ruff format --check .
 
-      - name: Preparar los tres motores
+      - name: Comprobar los tres motores de la imagen fijada
         timeout-minutes: 6
         env:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
-        run: bash herramientas/mantenimiento/preparar-navegadores.sh chromium firefox webkit
+          FARO_RUTA_NAVEGADORES_IMAGEN: /ms-playwright
+        run: bash herramientas/mantenimiento/comprobar-navegadores-imagen.sh
 
       - name: Recuperar la base ESCO fijada por el manifiesto
         timeout-minutes: 10
