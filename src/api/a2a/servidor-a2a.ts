@@ -14,7 +14,7 @@ import type { ContextoApi } from '../contexto-api.ts';
 import { TIPO_JSON } from '../errores.ts';
 import { cabecerasApi, respuestaPreflight } from '../http.ts';
 import type { Respondido } from '../mcp/despacho.ts';
-import { HERRAMIENTA_DE_BUSQUEDA, llamarHerramientaConElMotor } from '../mcp/herramientas.ts';
+import { fechaParaHerramienta, HERRAMIENTA_DE_BUSQUEDA, llamarHerramientaConElMotor } from '../mcp/herramientas.ts';
 import { CODIGO, ErrorMcp, errorRpc, type IdPeticion, leerMensaje, respuestaRpc } from '../mcp/protocolo.ts';
 import { comprobarAntesDeLeer, errorDeLaApi, leerJson, type ServidorDeAgentes } from '../mcp/servidor-mcp.ts';
 import { conRegistroOperativo } from '../registro-operativo.ts';
@@ -96,7 +96,7 @@ async function enviarMensaje(
     datos: contexto.datos,
     ...(contexto.datosGlobales !== undefined ? { datosGlobales: contexto.datosGlobales } : {}),
     politica: contexto.politica,
-    hoy: servidor.hoy(),
+    hoy: fechaParaHerramienta(servidor, pedido.name),
     puertaDeCursos: contexto.motorDeCursos,
   };
   const uso = { canal: 'a2a', habilidad: esConsultaOperativa(pedido.name) ? pedido.name : 'no_identificada' } as const;

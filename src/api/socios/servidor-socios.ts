@@ -1,6 +1,7 @@
 /** Consultas institucionales: identidad vigente, cuotas y revocaciones persistidas, y respuestas sin caché. */
 import type { AlmacenAccesos } from '../../administracion/accesos.ts';
 import { type AlmacenInstituciones, LIMITES_CONECTIVIDAD } from '../../administracion/instituciones.ts';
+import { diaActual } from '../../catalogo-cursos/calendarios.ts';
 import { hoyUtc, MS_POR_MINUTO, MS_POR_SEGUNDO } from '../../comun/tiempo.ts';
 import type { SecretoDeFirma } from '../../seguridad/firma.ts';
 import { crearLimitador, type Limitador, VENTANA_LIMITADOR_MS } from '../../seguridad/limitador.ts';
@@ -37,6 +38,7 @@ export interface ServidorDeSocios {
   readonly revocaciones: RevocacionesDeTokens;
   readonly limites: { readonly credencialesPorRed: Limitador };
   readonly hoy: () => string;
+  readonly hoyFormacion?: () => string;
 }
 /** Todas las capacidades son obligatorias; nunca se adopta un registro alternativo en memoria o desde el entorno. */
 export async function crearServidorDeSocios(
@@ -62,6 +64,7 @@ export async function crearServidorDeSocios(
       credencialesPorRed: redAdmite,
     },
     hoy: opciones.hoy ?? hoyUtc,
+    hoyFormacion: opciones.hoy ?? (() => diaActual(ahora())),
   };
 }
 export function destinoDe(peticion: Request): Destino {

@@ -1,5 +1,6 @@
 """Composición Git/generación/validador reales; motor interceptado sin descargas ni secretos."""
 
+import errno
 import json
 import os
 import subprocess
@@ -681,12 +682,23 @@ class PruebaEjecutorOperativo(unittest.TestCase):
         self.assertEqual(referencia["ultimaValidada"], self.base)
 
     def test_validado_sin_exportacion_falla_sin_indice_cas_ni_callback(self) -> None:
-        """Un recibo verde local no acredita conservación durable y queda disponible para diagnóstico."""
+        """Un recibo verde conserva el diagnóstico cerrado sin confirmar una generación incompleta."""
+        ruta = self.raiz / "diario.jsonl"
+        error = OSError(errno.ENOSPC, "mensaje privado", "/ruta/privada")
         with (
-            mock.patch.object(ejecutor, "exportar_generacion", side_effect=ValueError("no exportable")),
-            self.assertRaises(ValueError),
+            diario.abrir(ruta, {}, consola=False),
+            mock.patch.object(ejecutor, "exportar_generacion", side_effect=error),
+            self.assertRaisesRegex(ValueError, ejecutor.ERROR),
         ):
             self.ejecutar()
+        texto = ruta.read_text(encoding="utf-8")
+        retenciones = [f for f in map(json.loads, texto.splitlines()) if f["fase"] == "generacion"]
+        self.assertEqual(
+            [(f["estado"], f["causa"], f["clase"]) for f in retenciones],
+            [("no-conservada", "espacio-insuficiente", "OSError")],
+        )
+        self.assertNotIn("mensaje privado", texto)
+        self.assertNotIn("/ruta/privada", texto)
         self.assertEqual(self.cliente.recibos, [])
         self.assertEqual(leer_referencia(self.almacen), self.inicial)
         self.assertTrue((self.trabajo / "run-123-1/recibo-callback.json").is_file())

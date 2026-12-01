@@ -103,7 +103,8 @@ export function esCalendario(valor: unknown): valor is CalendarioCatalogo {
 function periodos(calendario: CalendarioCatalogo): readonly PeriodoCalendario[] {
   return calendario.tipo === 'sesiones' ? calendario.sesiones : [calendario];
 }
-function diaActual(ahora: number): string {
+/** Día civil de los cursos en Cataluña, independiente del huso del dispositivo. */
+export function diaActual(ahora: number): string {
   return fechaIso(partesEnZona(ahora, ZONA_BARCELONA));
 }
 export function diaCivilDeInstante(instante: bigint): string {

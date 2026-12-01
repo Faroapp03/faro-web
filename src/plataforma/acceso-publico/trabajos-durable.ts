@@ -146,11 +146,15 @@ export interface AlmacenTrabajosDemanda {
   operarDemanda(peticion: PeticionDemanda): Promise<ResultadoDemanda>;
 }
 function leerIdentidadDemanda(entrada: unknown): IdentidadDemandaGitHub {
-  const o = objetoTrabajo(entrada, 'actor,ejecucion');
+  const publica = Object.getOwnPropertyDescriptor(entrada ?? {}, 'repositorioPublico')?.value === true;
+  const o = objetoTrabajo(entrada, publica ? 'actor,ejecucion,repositorioPublico' : 'actor,ejecucion');
   const actor = objetoTrabajo(o.actor, 'id,nombre');
   exigirTrabajo(esIdentificadorGitHub(actor.id) && esNombreDeActorGitHub(actor.nombre));
-  const ejecucion = leerIdentidadTrabajoDurable(o.ejecucion);
-  return Object.freeze({ ejecucion, actor: Object.freeze({ id: actor.id, nombre: actor.nombre }) });
+  return Object.freeze({
+    ejecucion: leerIdentidadTrabajoDurable(o.ejecucion),
+    actor: Object.freeze({ id: actor.id, nombre: actor.nombre }),
+    ...(publica && { repositorioPublico: true as const }),
+  });
 }
 export function leerPeticionDemanda(entrada: unknown): PeticionDemanda {
   exigirTrabajo(entrada !== null && typeof entrada === 'object');

@@ -184,6 +184,9 @@ node herramientas/cloudflare/desplegar.ts publicar --entorno ensayo --servicio c
   }
   ```
 
+  El presupuesto de minutos del ejemplo se aplica a la reserva manual por GitHub cuando el token no acredita un
+  repositorio público. Los topes por número de solicitudes se aplican con cualquier visibilidad.
+
   ```sh
   node herramientas/cloudflare/desplegar.ts ensayar --entorno produccion --servicio principal --sha256 "$SHA256_ARTEFACTO" --privadas "$PRIVADAS_PRODUCCION"
   node herramientas/cloudflare/desplegar.ts publicar --entorno produccion --servicio principal --sha256 "$SHA256_ARTEFACTO" --instalacion "$REGISTRO_PRODUCCION" --privadas "$PRIVADAS_PRODUCCION"

@@ -10,6 +10,7 @@ el informe del ciclo (el final saneado y acotado de su salida): es el campo `dia
 está en ninguna lista de la consola ni del resumen.
 """
 
+import errno
 import inspect
 import json
 import re
@@ -79,7 +80,11 @@ CAUSAS_DE_LA_GENERACION = {
     "catalogo": "catalogo-no-admitido",
     "admitidos": "admision-no-verificable",
 }
-CAUSAS_DE_LA_GENERACION_NO_CONSERVADA = (*sorted(set(CAUSAS_DE_LA_GENERACION.values())), "comprobacion-fallida")
+CAUSAS_DE_LA_GENERACION_NO_CONSERVADA = (
+    *sorted(set(CAUSAS_DE_LA_GENERACION.values())),
+    "comprobacion-fallida",
+    "espacio-insuficiente",
+)
 
 
 def _documento(raiz: Path, relativa: str) -> Any:  # noqa: ANN401 - JSON del candidato, validado por quien lo usa.
@@ -225,10 +230,13 @@ def causa_de_la_generacion(error: BaseException) -> dict[str, str]:
     if comprobacion not in COMPROBACIONES_DE_LA_GENERACION:
         comprobacion = "otra"
     clase = type(error).__name__
+    causa = CAUSAS_DE_LA_GENERACION.get(comprobacion, "comprobacion-fallida")
+    if isinstance(error, OSError) and error.errno in {errno.ENOSPC, errno.EDQUOT}:
+        causa = "espacio-insuficiente"
     return {
         "clase": clase if clase in CLASES_DE_ERROR else "otra",
         "comprobacion": comprobacion,
-        "causa": CAUSAS_DE_LA_GENERACION.get(comprobacion, "comprobacion-fallida"),
+        "causa": causa,
     }
 
 

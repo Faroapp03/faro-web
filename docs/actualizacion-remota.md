@@ -299,9 +299,13 @@ rechazado y su consulta responde que ya no hay reserva; la petición sigue conta
 actualización a demanda que ya empezó sigue ocupando, y la tarea programada se omite como con cualquier trabajo en
 curso.
 
-El gasto de cada trabajo se cuenta con un margen fijo de minutos sobre lo medido entre el permiso de inicio y el
-recibo, porque esa medida no incluye la preparación ni la activación. El mismo margen se suma a cada ciclo
-programado que queda en el mes al calcular la reserva que las peticiones a demanda no pueden consumir.
+Las solicitudes a demanda conservan la separación mínima, el máximo total por día y el máximo mensual de cada acción.
+Cuando GitHub acredita `repository_visibility: public` en el token firmado del ejecutor, Faro admite esas solicitudes
+con independencia de los minutos consumidos y de los ciclos pendientes del mes.
+
+Para los demás repositorios y los tokens sin visibilidad acreditada, la autoridad aplica el presupuesto configurado.
+Cuenta lo medido entre el permiso de inicio y el recibo, más un margen por la preparación y la activación.
+El mismo margen se suma a la reserva de minutos de cada ciclo programado que queda en el mes.
 
 El servidor local de Node no tiene la autoridad de la reserva a demanda: allí `POST /mantenimiento/reserva` responde
 siempre `404`.

@@ -200,7 +200,7 @@ export const OPERACIONES: readonly Operacion[] = [
         in: 'query',
         required: false,
         schema: { type: 'string', format: 'date' },
-        description: 'El día de la bolsa (AAAA-MM-DD); por defecto, hoy en UTC.',
+        description: 'El día de la bolsa (AAAA-MM-DD). Si se omite, se usa el día civil de Cataluña (Europe/Madrid).',
       },
     ],
     respuesta: objeto(

@@ -441,7 +441,7 @@
               "type": "string",
               "format": "date"
             },
-            "description": "El día de la bolsa (AAAA-MM-DD); por defecto, hoy en UTC."
+            "description": "El día de la bolsa (AAAA-MM-DD). Si se omite, se usa el día civil de Cataluña (Europe/Madrid)."
           }
         ],
         "responses": {
@@ -1621,7 +1621,7 @@
       "get": {
         "tags": ["socios"],
         "summary": "Formación oficial en Cataluña",
-        "description": "La formación oficial relacionada con un grupo (o una ocupación ESCO del grupo): especialidades del SEPE, cursos abiertos del SOC y ediciones del Consorci para personas que trabajan, con sus fechas.",
+        "description": "La formación oficial relacionada con un grupo (o una ocupación ESCO del grupo): especialidades del SEPE, cursos abiertos del SOC y ediciones del Consorci para personas que trabajan, con sus fechas. La vigencia usa el día civil de Cataluña (Europe/Madrid).",
         "parameters": [
           {
             "name": "isco",

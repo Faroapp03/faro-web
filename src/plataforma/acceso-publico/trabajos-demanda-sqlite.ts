@@ -166,7 +166,10 @@ export function reservarDemandaSqlite(
     return rechazar(sql, peticion, admision.motivo, ahora);
   }
   const historial = leerHistorialDelMesSqlite(sql, ahora);
-  const topes = decidirTopes(lectura.configuracion, peticion.accion, ahora, historial);
+  const configuracion = peticion.identidad.repositorioPublico
+    ? { ...lectura.configuracion, presupuestoMinMes: null }
+    : lectura.configuracion;
+  const topes = decidirTopes(configuracion, peticion.accion, ahora, historial);
   if (topes.decision === 'rechazada') {
     return rechazar(sql, peticion, topes.motivo, ahora);
   }

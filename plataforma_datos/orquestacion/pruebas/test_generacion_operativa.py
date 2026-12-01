@@ -410,6 +410,27 @@ class PruebaGeneracionOperativa(unittest.TestCase):
         generacion.restaurar_generacion(self.bundle, self.destino, REVISION, recibo["sha256Manifiesto"])
         self.assertFalse((self.destino / relativa).exists())
 
+    def test_manifiesto_excesivo_rechaza_antes_de_copiar(self) -> None:
+        """La cota de exportación evita preparar una copia que el lector no admitirá."""
+        with (
+            mock.patch.object(generacion, "MAX_MANIFIESTO_BYTES", 1),
+            mock.patch.object(generacion, "_copiar") as copiar,
+            self.assertRaises(generacion.GeneracionInvalida),
+        ):
+            self.exportar()
+        copiar.assert_not_called()
+        self.assertFalse(self.bundle.exists())
+        self.assertEqual(list(self.temporal.glob(".generacion-*")), [])
+
+    def test_ruta_historica_larga_se_exporta_y_restaura(self) -> None:
+        """Se conserva una ruta válida profunda sin imponer un nuevo límite por registro."""
+        carpeta = "var/actualizacion/validados/clasificaciones/"
+        ruta = carpeta + "/".join(["a" * 180] * 3) + "/anotación.json"
+        escribir(self.raiz, ruta, {"fixture": True})
+        recibo = self.exportar()
+        generacion.restaurar_generacion(self.bundle, self.destino, REVISION, recibo["sha256Manifiesto"])
+        self.assertEqual((self.destino / ruta).read_bytes(), (self.raiz / ruta).read_bytes())
+
     def test_revision_y_huella_de_confianza_son_argumentos_obligatorios(self) -> None:
         """El contenido no se autoriza a sí mismo ni cambia la revisión esperada."""
         recibo = self.exportar()

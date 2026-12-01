@@ -5,6 +5,7 @@ import {
   type AccionDemanda,
   type ConfiguracionDemanda,
   leerConfiguracionDemanda,
+  TECHOS_DEMANDA,
 } from '../../src/administracion/configuracion-demanda.ts';
 import {
   decidirTopes,
@@ -56,6 +57,20 @@ test('sin historial se admite cada acción de la lista cerrada; otra acción es 
     assert.deepEqual(decidirTopes(C, accion, AHORA, []), ADMITIDA);
   }
   assert.throws(() => decidirTopes(C, 'comprobar-programada' as AccionDemanda, AHORA, []), /no válidos/);
+});
+
+test('sin límite de minutos, el gasto y el cambio de mes permiten reservar y se conservan los topes de frecuencia', () => {
+  const publica = { ...C, presupuestoMinMes: null };
+  const primero = Date.parse('2026-12-01T04:15:00Z');
+  const gastado = t('2026-12-01T00:00:00Z', null, TECHOS_DEMANDA.presupuestoMinMes);
+  assert.deepEqual(decidirTopes(publica, 'actualizar-datos', primero, [gastado]), ADMITIDA);
+  assert.deepEqual(decidirTopes(publica, 'actualizar-datos', AHORA, [antes(1)]), rechazo('separacion'));
+  assert.deepEqual(
+    decidirTopes(publica, 'actualizar-datos', AHORA, [antes(SEPARACION_MIN), antes(2 * SEPARACION_MIN)]),
+    rechazo('tope_dia'),
+  );
+  const mes = [t('2026-11-02T00:00:00Z', 'actualizar-datos'), t('2026-11-03T00:00:00Z', 'actualizar-datos')];
+  assert.deepEqual(decidirTopes(publica, 'actualizar-datos', AHORA, mes), rechazo('tope_mes'));
 });
 
 test('separación: una solicitud de hace menos de la separación rechaza; justo la separación, admite', () => {

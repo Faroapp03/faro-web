@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { crearApi } from '../../src/api/api.ts';
-import { RUTA_TOKEN } from '../../src/api/socios/metadatos.ts';
+import { RUTA_CONSULTAS, RUTA_TOKEN } from '../../src/api/socios/metadatos.ts';
 import { huellaDelSecreto } from '../../src/api/socios/registro.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
 import { SociosDePrueba } from '../ayudas/socios-api.ts';
+import { CURSO_DE_PRUEBA, datosConCurso, OCUPACION_DE_PRUEBA } from '../fixtures/curso-de-prueba.ts';
 
 const ORIGEN = 'https://publico.test';
 const FIRMA = 'firma-sintetica-estable-de-mas-de-treinta-y-dos-caracteres';
@@ -29,17 +30,17 @@ function token(scope = 'faro.lectura') {
     body: new URLSearchParams({ grant_type: 'client_credentials', scope }),
   });
 }
-async function preparar() {
+async function preparar(consultasPorHora = 1, hoy?: () => string, datosDeConsulta = datos) {
   const capacidades = new SociosDePrueba();
-  capacidades.socios.set(ID, { id: ID, huellas: [huellaDelSecreto(SECRETO)], consultasPorHora: 1 });
+  capacidades.socios.set(ID, { id: ID, huellas: [huellaDelSecreto(SECRETO)], consultasPorHora });
   const crear = () =>
     crearApi({
-      datos,
+      datos: datosDeConsulta,
       origenesPermitidos: [],
       seguridad: { secretoFirma: FIRMA },
       administracion: {
         leerControles: async () => ({ version: 2, revision: 0, api: 'habilitada', mcp: false, a2a: false }),
-        socios: capacidades.opciones(),
+        socios: { ...capacidades.opciones(), ...(hoy ? { hoy } : {}) },
         registrarAcceso: async (uso) => {
           capacidades.usos.push(uso);
         },
@@ -47,6 +48,34 @@ async function preparar() {
     });
   return { capacidades, uno: await crear(), dos: await crear() };
 }
+test('Socios deja de mostrar el curso al cambiar el día civil de Cataluña, salvo reloj explícito', async (t) => {
+  const dia = '2027-07-14';
+  const medianoche = Date.parse(`${dia}T22:00:00Z`);
+  const paquete = datosConCurso(dia);
+  const busqueda = new URLSearchParams(OCUPACION_DE_PRUEBA);
+  const consultasPorHora = 3;
+  t.mock.timers.enable({ apis: ['Date'], now: medianoche - 1 });
+  const { uno } = await preparar(consultasPorHora, undefined, paquete);
+  const { uno: fijo } = await preparar(consultasPorHora, () => dia, paquete);
+  const emitido = await uno(token());
+  assert.equal(emitido.status, OK);
+  const { access_token: bearer } = (await emitido.json()) as { access_token: string };
+  const consultar = async (api: typeof uno) => {
+    const r = await api(
+      new Request(`${ORIGEN}${RUTA_CONSULTAS}/formacion_oficial?${busqueda}`, {
+        headers: { authorization: `Bearer ${bearer}` },
+      }),
+    );
+    assert.equal(r.status, OK);
+    const { cursos } = (await r.json()) as { cursos: { mostrados: { id: string }[] } };
+    return cursos.mostrados.some((curso) => curso.id === CURSO_DE_PRUEBA);
+  };
+  assert.equal(await consultar(uno), true);
+  t.mock.timers.setTime(medianoche);
+  assert.equal(await consultar(fijo), true);
+  assert.equal(await consultar(uno), false);
+});
+
 test('OAuth entre dos servidores conserva ámbitos, cuotas UTC exactas y registro mínimo', async () => {
   const { uno, dos } = await preparar();
   const respuesta = await uno(token());

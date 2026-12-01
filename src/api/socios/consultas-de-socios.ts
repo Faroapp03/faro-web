@@ -12,7 +12,7 @@ import { type Esquema, validar } from '../../comun/esquema.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import type { ContextoApi } from '../contexto-api.ts';
 import { type MotivoDelProblema, problema, registrarErrorInterno, respuestaDeError } from '../errores.ts';
-import { HERRAMIENTAS, llamarHerramientaConElMotor } from '../mcp/herramientas.ts';
+import { fechaParaHerramienta, HERRAMIENTAS, llamarHerramientaConElMotor } from '../mcp/herramientas.ts';
 import { AccesoPublicoNoDisponible, operacionPublica } from './acceso-publico.ts';
 import {
   consumirConsulta,
@@ -133,7 +133,7 @@ async function responderConsulta(
     datos: contexto.datos,
     ...(contexto.datosGlobales !== undefined ? { datosGlobales: contexto.datosGlobales } : {}),
     politica: contexto.politica,
-    hoy: servidor.hoy(),
+    hoy: fechaParaHerramienta(servidor, herramienta.name),
     puertaDeCursos: contexto.motorDeCursos,
   };
   const resultado = await llamarHerramientaConElMotor(ambito, {

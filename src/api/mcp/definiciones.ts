@@ -134,7 +134,7 @@ export const HERRAMIENTAS: readonly Omit<DefinicionDeHerramienta, 'annotations'>
     outputSchema: ESQUEMA_CONSULTA_FORMACION,
     title: 'Formación oficial en Cataluña',
     description:
-      'La formación oficial relacionada con un grupo (o una ocupación ESCO del grupo): especialidades del SEPE, cursos abiertos del SOC y ediciones del Consorci para personas que trabajan, con sus fechas.',
+      'La formación oficial relacionada con un grupo (o una ocupación ESCO del grupo): especialidades del SEPE, cursos abiertos del SOC y ediciones del Consorci para personas que trabajan, con sus fechas. La vigencia usa el día civil de Cataluña (Europe/Madrid).',
     inputSchema: GRUPO_Y_OCUPACION,
   },
   {

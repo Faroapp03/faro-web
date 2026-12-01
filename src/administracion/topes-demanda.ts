@@ -1,6 +1,6 @@
 /**
- * Si una solicitud a demanda (o del panel) cabe en los topes. Decisión pura: la hora y el historial llegan como datos,
- * y los días y meses son UTC, como el ciclo programado. Los ciclos programados no gastan topes, pero sí minutos.
+ * Topes de la reserva a demanda desde GitHub, con hora e historial explícitos y días y meses UTC.
+ * El historial del panel cuenta para la frecuencia. El de los ciclos programados solo cuenta al presupuestar minutos.
  */
 import { diaUtc, MS_POR_MINUTO } from '../comun/tiempo.ts';
 import { ACCIONES_DEMANDA, type AccionDemanda, type ConfiguracionDemanda } from './configuracion-demanda.ts';
@@ -85,6 +85,9 @@ function cabeEnElPresupuesto(
   ahora: number,
   delMes: readonly TrabajoDelHistorial[],
 ): boolean {
+  if (configuracion.presupuestoMinMes === null) {
+    return true;
+  }
   const hoy = diaUtc(ahora);
   const gastados = delMes.reduce((suma, t) => suma + (t.minutos ?? costeEstimado(t.accion, delMes, configuracion)), 0);
   const programadoDeHoy = delMes.some((t) => t.accion === null && diaUtc(t.en) === hoy);

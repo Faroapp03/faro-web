@@ -40,7 +40,6 @@ from plataforma_datos.orquestacion.archivos_de_generacion import (
     _propio,
     _ruta,
 )
-from plataforma_datos.orquestacion.archivos_de_generacion import MAX_MANIFIESTO_BYTES as MAX_MANIFIESTO_BYTES
 from plataforma_datos.orquestacion.comprobaciones_remotas import ARCHIVO as COMPROBACIONES
 from plataforma_datos.orquestacion.comprobaciones_remotas import leer_registro as leer_comprobaciones
 from plataforma_datos.orquestacion.cuarentena_del_paquete import ARCHIVO_DE_CUARENTENA, leer_cuarentena
@@ -67,6 +66,9 @@ from plataforma_datos.orquestacion.sustitucion import ANTERIOR, NUEVO, Actualiza
 VERSION_EDICIONES = 2
 VERSION_INVENTARIO = 3
 MAX_TOTAL_BYTES = 16 * 1024**3
+# Cota del inventario de generación, como la del inventario de composición. Los controles y los lotes
+# tienen su propia cota, y la validación de rutas no depende de la longitud del manifiesto.
+MAX_MANIFIESTO_BYTES = 64 * 1024**2
 SHA256 = re.compile(r"[0-9a-f]{64}")
 REVISION = re.compile(r"[0-9a-f]{40}")
 NOMBRE_JSON = re.compile(r"[a-z0-9-]+\.json")
@@ -451,8 +453,9 @@ def leer_manifiesto_generacion(origen: Path, revision: str, huella: str) -> dict
     _propio(origen, directorio=True)
     ruta = origen / "manifiesto.json"
     _propio(ruta)
+    _exigir(ruta.stat().st_size <= MAX_MANIFIESTO_BYTES)
     comprobar_huella(ruta, huella)
-    manifiesto = _json(ruta)
+    manifiesto = _json(ruta, limite=MAX_MANIFIESTO_BYTES)
     claves = {"version", "revisionCodigo", "manifiestoPaqueteSha256", "estadoSha256", "archivos", "bytesTotales"}
     _exigir(isinstance(manifiesto, dict) and set(manifiesto) == claves)
     _exigir(type(manifiesto["version"]) is int and manifiesto["version"] in (1, VERSION_EDICIONES, VERSION_INVENTARIO))
@@ -539,9 +542,6 @@ def exportar_generacion(raiz: Path, destino: Path, revision_codigo: str) -> dict
         with cerrojo(raiz):
             nombres = _seleccion(raiz)
             registros = _registros(raiz, nombres)
-            contenido = temporal / "contenido"
-            contenido.mkdir()
-            _copiar(raiz, contenido, nombres)
             manifiesto = {
                 "version": VERSION_INVENTARIO,
                 "revisionCodigo": revision_codigo,
@@ -550,7 +550,12 @@ def exportar_generacion(raiz: Path, destino: Path, revision_codigo: str) -> dict
                 "archivos": registros,
                 "bytesTotales": sum(r["bytes"] for r in registros),
             }
-            escribir_atomico(temporal / "manifiesto.json", json_compacto(manifiesto) + "\n")
+            serializado = json_compacto(manifiesto) + "\n"
+            _exigir(len(serializado.encode("utf-8")) <= MAX_MANIFIESTO_BYTES)
+            contenido = temporal / "contenido"
+            contenido.mkdir()
+            _copiar(raiz, contenido, nombres)
+            escribir_atomico(temporal / "manifiesto.json", serializado)
             huella = sha256(temporal / "manifiesto.json")
             verificar_generacion(temporal, revision_codigo, huella)
             _exigir(not destino.exists() and not destino.is_symlink())

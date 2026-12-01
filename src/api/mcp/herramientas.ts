@@ -147,6 +147,11 @@ export function llamarHerramienta(ambito: AmbitoConsulta, parametros: Record<str
 /** Las herramientas que necesitan el motor de cursos: antes de atenderlas, se pide por su puerta. */
 const HERRAMIENTAS_CON_EL_MOTOR: ReadonlySet<unknown> = new Set(['formacion_oficial']);
 
+/** Solo la formación oficial usa el día civil de los cursos por defecto. */
+export function fechaParaHerramienta(reloj: { hoy(): string; hoyFormacion?: () => string }, nombre: unknown): string {
+  return nombre === 'formacion_oficial' && reloj.hoyFormacion ? reloj.hoyFormacion() : reloj.hoy();
+}
+
 /**
  * La ocupación de una llamada a formacion_oficial, o null si sus argumentos no valen: entonces llamarHerramienta da el
  * error de la herramienta, sin pedir nada al motor.

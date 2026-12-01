@@ -42,8 +42,8 @@ export interface ConfiguracionDemanda {
   readonly separacionMin: number;
   readonly maxDia: number;
   readonly maxMes: Readonly<Record<AccionDemanda, number>>;
-  /** Minutos de GitHub Actions del mes, para todos los ciclos: programados, del panel y a demanda. */
-  readonly presupuestoMinMes: number;
+  /** Minutos mensuales aplicables. La autoridad usa null cuando GitHub acredita un repositorio público. */
+  readonly presupuestoMinMes: number | null;
   /** Minutos que se guardan para cada ciclo programado que queda en el mes. */
   readonly reservaProgramadaMin: number;
 }

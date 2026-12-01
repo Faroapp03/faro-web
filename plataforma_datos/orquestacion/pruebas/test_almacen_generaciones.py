@@ -9,7 +9,9 @@ from pathlib import Path
 from unittest import mock
 
 from plataforma_datos.orquestacion import almacen_generaciones as almacen
+from plataforma_datos.orquestacion import almacen_trabajos, archivos_de_generacion, lotes_de_entradas
 from plataforma_datos.orquestacion import generacion_operativa as generacion
+from plataforma_datos.orquestacion.entradas_por_fuente import IdentidadEntradas
 from plataforma_datos.orquestacion.pruebas.test_generacion_operativa import REVISION, preparar
 from plataforma_datos.orquestacion.sustitucion import huellas_del_arbol
 
@@ -274,8 +276,28 @@ class PruebaAlmacenGeneraciones(unittest.TestCase):
             self.sin_destino()
         self.assertFalse((self.base / "fuera").exists())
 
+    def test_manifiesto_de_generacion_mayor_de_ocho_mib_viaja_y_sirve_de_base(self) -> None:
+        """El límite de un JSON ordinario no afecta ni a la generación ni a su reanudación."""
+        manifiesto = self.origen / "manifiesto.json"
+        # Los espacios son JSON válido y permiten ejercitar la cota física con poco contenido de fixture.
+        contenido = manifiesto.read_bytes() + b" " * archivos_de_generacion.MAX_MANIFIESTO_BYTES
+        manifiesto.write_bytes(contenido)
+        self.huella = hashlib.sha256(contenido).hexdigest()
+        guardado = self.guardar()
+        self.assertEqual(self.recuperar(), guardado)
+        self.assertEqual((self.destino / manifiesto.name).read_bytes(), contenido)
+        self.assertEqual(huellas_del_arbol(self.destino), huellas_del_arbol(self.origen))
+        identidad = IdentidadEntradas(
+            "123", "1", "00000000-0000-4000-8000-000000000001", 1, REVISION, self.huella, "2026-10-01"
+        )
+        inventario = {r["ruta"]: r for r in self.manifiesto["archivos"]}
+        self.assertEqual(lotes_de_entradas._base(identidad, self.destino), inventario)
+        self.assertEqual(almacen_trabajos._manifestado(guardado, self.remoto), self.manifiesto)
+        with self.assertRaises(archivos_de_generacion.GeneracionInvalida):
+            archivos_de_generacion._json(manifiesto)
+
     def test_manifiesto_truncado_json_duplicado_y_cota_rechazan(self) -> None:
-        """Solo se solicita el manifiesto, siempre con la cota pública de ocho MiB."""
+        """Solo se solicita el manifiesto, siempre con la cota del inventario de generación."""
         for contenido in (b"{", b'{"version":1,"version":1}', b"\xff"):
             huella = self.poner_manifiesto(contenido)
             with self.subTest(contenido=contenido), self.assertRaises(almacen.AlmacenGeneracionesInvalido):

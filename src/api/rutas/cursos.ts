@@ -3,16 +3,16 @@
 // límite de lecturas por red, como las demás consultas (exigirLecturaDeLaRed, api/contexto-api.ts).
 // La consulta admite `q` (texto del nombre, la entidad o la familia), `cuando`, `modalidad`, `tema` («ia» o una familia
 // profesional), `nivel`, `quien`, `fuente` y `pagina`, y `fecha` (AAAA-MM-DD) para la bolsa de ese día; por defecto,
-// hoy en UTC.
+// hoy en Cataluña (Europe/Madrid).
 // Los filtros se validan con su contrato (compartido/contratos/filtros-de-cursos.ts), sin cargar el motor; el catálogo
 // se pide al motor de cursos por su puerta (plataforma/motor-de-cursos.ts), en su trabajador si lo tiene: si no está
 // disponible, la ruta responde 503 y el resto de la API sigue igual.
 
 import { FUENTES_DE_CURSOS, OPCIONES_DE_CURSOS } from '../../../compartido/contratos/filtros-de-cursos.ts';
 import type { FiltrosDeCursos } from '../../../motores/cursos/src/index.ts';
+import { diaActual } from '../../catalogo-cursos/calendarios.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { RAIZ_DE_LOS_PROBLEMAS } from '../../comun/protocolo-web.ts';
-import { hoyUtc } from '../../comun/tiempo.ts';
 import { motorDeCursos, type PuertaDelMotor, type SinMotor } from '../../plataforma/motor-de-cursos.ts';
 import { MAX_BUSQUEDA, MAX_RELATO } from '../../seguridad/limites.ts';
 import { textoParaBuscar } from '../../seguridad/texto-para-buscar.ts';
@@ -41,7 +41,7 @@ function opcion<Valor extends string>(url: URL, nombre: string, admitidas: reado
 function fechaDe(url: URL): string {
   const fecha = url.searchParams.get('fecha');
   if (fecha === null) {
-    return hoyUtc();
+    return diaActual(Date.now());
   }
   const leida = new Date(`${fecha}T00:00:00Z`);
   if (!(FECHA.test(fecha) && !Number.isNaN(leida.getTime()) && leida.toISOString().slice(0, LARGO_FECHA) === fecha)) {

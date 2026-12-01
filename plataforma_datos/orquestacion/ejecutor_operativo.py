@@ -243,9 +243,9 @@ def _conservar_generacion(
     try:
         resumen = exportar_generacion(directorio / "candidato", generacion, configuracion.revision_codigo)
     except (ErrorFuente, OSError, ValueError) as error:
-        _exigir(resultado == "rechazado")
-        # El rechazo deja la base operativa como estaba; el diario dice qué comprobación impidió conservar el intento.
+        # También se anota el fallo de un candidato validado antes de detener el supervisor sin confirmar nada.
         registrar_generacion_no_conservada(error)
+        _exigir(resultado == "rechazado")
         return None
     # Un fallo de transporte no se degrada a ausencia: no confirma referencia ni habilita la llamada de retorno.
     anterior = None

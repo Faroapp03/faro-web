@@ -34,6 +34,8 @@ export interface ActorDemandaGitHub {
 export interface IdentidadDemandaGitHub {
   readonly ejecucion: IdentidadEjecucionGitHub;
   readonly actor: ActorDemandaGitHub;
+  /** Solo se incluye cuando GitHub acredita la visibilidad pública en el token firmado. */
+  readonly repositorioPublico?: true;
 }
 
 /**
@@ -90,8 +92,18 @@ export function crearVerificadorDemandaGitHub(
   const admitir = crearAdmisorOidcGitHub(confianza, pedir, ahora);
   return async (token) => {
     const admision = await admitir(token);
-    const actor = admision === null ? null : actorDeDemanda(admision.afirmaciones, actores);
-    return admision === null || actor === null ? null : Object.freeze({ ejecucion: admision.identidad, actor });
+    if (admision === null) {
+      return null;
+    }
+    const actor = actorDeDemanda(admision.afirmaciones, actores);
+    if (actor === null) {
+      return null;
+    }
+    return Object.freeze({
+      ejecucion: admision.identidad,
+      actor,
+      ...(admision.afirmaciones.repository_visibility === 'public' && { repositorioPublico: true as const }),
+    });
   };
 }
 /** Solo el primer intento reserva; cualquier intento del mismo run puede consultar la reserva que aquel obtuvo. */

@@ -351,6 +351,26 @@ test('la frontera: cuerpo de más de 1 KiB, método y tipo incorrectos', async (
   assert.equal((await f.enviar(peticion(token))).status, ESTADO_HTTP.correcto);
 });
 
+test('el repositorio público puede reservar sin minutos y conserva el tope de solicitudes por acción', async (t) => {
+  const { firmar } = await GITHUB;
+  const f = await montaje(t, { FARO_ACTUALIZACION_DEMANDA: JSON.stringify({ ...DEMANDA, presupuestoMinMes: 1 }) });
+  const reserva = async (visibilidad: string, run: string, cuerpo = RESERVAR) =>
+    json(await f.enviar(peticion(await firmar({ repository_visibility: visibilidad, run_id: run }), cuerpo)));
+  assert.deepEqual(await reserva('private', '801'), {
+    estado: ESTADO_HTTP.conflicto,
+    cuerpo: { error: 'presupuesto' },
+  });
+  assert.deepEqual(await reserva('internal', '802'), {
+    estado: ESTADO_HTTP.conflicto,
+    cuerpo: { error: 'presupuesto' },
+  });
+  assert.deepEqual(await reserva('public', '803', { ...RESERVAR, accion: 'actualizar-cursos' }), {
+    estado: ESTADO_HTTP.conflicto,
+    cuerpo: { error: 'tope_mes' },
+  });
+  assert.equal((await reserva('public', '804')).cuerpo.estado, 'reservada');
+});
+
 test('los topes de la autoridad llegan como 409 con su motivo exacto', async (t) => {
   const { firmar } = await GITHUB;
   const cursos = { operacion: 'reservar', accion: 'actualizar-cursos' };

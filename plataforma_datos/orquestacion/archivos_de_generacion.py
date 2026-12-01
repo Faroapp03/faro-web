@@ -69,11 +69,11 @@ def _constante_invalida(_texto: str) -> None:
     raise GeneracionInvalida(ERROR_GENERICO)
 
 
-def _json(ruta: Path) -> Json:
+def _json(ruta: Path, *, limite: int = MAX_MANIFIESTO_BYTES) -> Json:
     _propio(ruta)
     with ruta.open("rb") as archivo:
-        contenido = archivo.read(MAX_MANIFIESTO_BYTES + 1)
-    _exigir(len(contenido) <= MAX_MANIFIESTO_BYTES)
+        contenido = archivo.read(limite + 1)
+    _exigir(len(contenido) <= limite)
     return json.loads(contenido.decode("utf-8"), object_pairs_hook=_pares, parse_constant=_constante_invalida)
 
 

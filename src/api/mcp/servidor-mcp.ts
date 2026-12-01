@@ -3,6 +3,7 @@
 // respuesta: JSON cuando hay mensaje y sin cuerpo para los casos del protocolo; no usa SSE. Se enciende con
 // FARO_MCP=si (docs/mcp.md); apagado, /mcp no existe.
 
+import { diaActual } from '../../catalogo-cursos/calendarios.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { esObjeto } from '../../comun/json.ts';
 import { hoyUtc } from '../../comun/tiempo.ts';
@@ -23,6 +24,7 @@ import {
 import { conRegistroOperativo } from '../registro-operativo.ts';
 import { despachar, type Respondido } from './despacho.ts';
 import type { FirmadorMcp } from './firma-de-respuesta.ts';
+import { fechaParaHerramienta } from './herramientas.ts';
 import {
   CODIGO,
   ErrorMcp,
@@ -52,8 +54,10 @@ const ADMITIDOS_EN_MCP = {
  */
 export interface ServidorDeAgentes {
   limitador: Limitador;
-  /** La fecha de hoy (AAAA-MM-DD): decide qué cursos siguen abiertos y si una comprobación es antigua. */
+  /** Día civil de las consultas generales (AAAA-MM-DD), por defecto en UTC. */
   hoy: () => string;
+  /** Día civil de la formación oficial, por defecto en Cataluña. */
+  hoyFormacion?: () => string;
   /**
    * Quien firma cada respuesta del servidor MCP con la clave diaria (firma-de-respuesta.ts), o null: sin claves no
    * se firma, que es lo de hoy mientras la raíz de las firmas no exista (docs/mcp.md, «Respuestas firmadas»).
@@ -114,7 +118,7 @@ async function atenderJsonRpc(
 }
 
 /**
- * Crea el servidor MCP o el agente A2A, con la fecha en UTC; las pruebas le dan su propio límite y una fecha fija.
+ * Crea el servidor MCP o el agente A2A. El reloj explícito sigue fijando la fecha de sus consultas.
  *
  * @param opciones - Lo que se sustituye: el límite, la fecha o el firmador.
  * @returns El servidor, con lo que falte por defecto.
@@ -123,6 +127,7 @@ export function crearServidorDeAgentes(opciones: Partial<ServidorDeAgentes> = {}
   return {
     limitador: opciones.limitador ?? crearLimitador(MAX_CONSULTAS_MCP_POR_RED, VENTANA_LIMITADOR_MS),
     hoy: opciones.hoy ?? hoyUtc,
+    hoyFormacion: opciones.hoyFormacion ?? opciones.hoy ?? (() => diaActual(Date.now())),
     firmador: opciones.firmador ?? null,
   };
 }
@@ -239,7 +244,7 @@ export async function atenderMcp(
       datos: contexto.datos,
       ...(contexto.datosGlobales !== undefined ? { datosGlobales: contexto.datosGlobales } : {}),
       politica: contexto.politica,
-      hoy: servidor.hoy(),
+      hoy: fechaParaHerramienta(servidor, mensaje.metodo === 'tools/call' ? mensaje.parametros.name : undefined),
       puertaDeCursos: contexto.motorDeCursos,
     };
     const resolver = () => despachar(ambito, peticion.headers, mensaje, servidor.firmador);

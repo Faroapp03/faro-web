@@ -80,6 +80,8 @@ Cada `EspecialidadRelacionada` incluye `relacion` y `correspondencia`:
 
 El mismo esquema de formación aparece en el informe del motor del dispositivo, en la consulta `formacion_oficial` de [socios](socios.md) y en su definición [MCP](../mcp.md). A2A entrega los datos de la misma consulta. Los consumidores deben admitir `null` y no atribuir carácter oficial a una sugerencia.
 
+`GET /api/cursos` usa el día civil de Cataluña (`Europe/Madrid`) cuando se omite `fecha`. Los clientes pueden indicar `fecha` como `AAAA-MM-DD`. La consulta `formacion_oficial` usa también el día civil de Cataluña.
+
 Los esquemas de salida usan JSON Schema 2020-12, incluidas alternativas `oneOf`. El validador de entradas de `src/comun/esquema.ts` solo implementa un subconjunto: no sirve para validar estas alternativas. OpenAPI describe los campos principales de las demás salidas; no afirma una descripción exhaustiva de todos los objetos anidados.
 
 
