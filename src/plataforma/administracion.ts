@@ -346,7 +346,7 @@ export async function montarAdministracion(opciones: OpcionesMontajeAdministrati
       ...(opciones.accesos ? { accesos: opciones.accesos } : {}),
       ...encuesta.conEncuesta(opciones),
       ...fuentesDatosDelMontaje(opciones),
-      ...(trabajosCatalogo ? { leerCatalogoPrivado: () => trabajosCatalogo.leerDatosDelUltimoTrabajo() } : {}),
+      ...(trabajosCatalogo ? { leerPaginaOfertas: (consulta) => trabajosCatalogo.leerPaginaOfertas(consulta) } : {}),
       ...(almacenActivacion ? { leerActivacion: () => almacenActivacion.leerActivacionPrivada() } : {}),
       ...(trabajosCatalogo ? { leerTrabajosDeActivacion: () => trabajosCatalogo.leerTrabajoPrivado() } : {}),
       ...(actualizacion ? { actualizacion: actualizacion.capacidad } : {}),

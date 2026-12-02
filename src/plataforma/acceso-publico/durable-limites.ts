@@ -1,5 +1,6 @@
 /** Tamaños y rutas del protocolo privado del enlace del entorno. */
 import { MAX_RESPUESTA_ADMINISTRADORES, RUTAS_ADMINISTRADORES_DURABLE } from '../../administracion/administradores.ts';
+import { MAX_REFERENCIAS_UNIDAD, TAMANO_PAGINA_CATALOGO } from '../../administracion/catalogo-privado.js';
 import { MAX_OBSERVACION_DATOS_BYTES } from '../../administracion/datos-trabajo.ts';
 import { MAX_RESPUESTA_REGISTRO_PANEL, RUTA_REGISTRO_PANEL_DURABLE } from '../../administracion/sesion-unica.ts';
 import { esRutaEncuestaDurable, MAX_RESPUESTA_ENCUESTA } from '../../encuesta/protocolo-durable.ts';
@@ -9,7 +10,7 @@ import {
   MAX_MENSAJE_ACTIVACION_DURABLE,
   MAX_RESPUESTA_ACTIVACION_DURABLE,
 } from './activacion-durable.ts';
-import { MAX_RESPUESTA_DATOS_PANEL_DURABLE, RUTA_DATOS_PANEL } from './datos-panel-durable.ts';
+import { MAX_RESPUESTA_DATOS_PANEL_DURABLE, RUTA_DATOS_PANEL, RUTA_OFERTAS_OCULTAS } from './datos-panel-durable.ts';
 import { esRutaInstitucionesDurable, MAX_RESPUESTA_INSTITUCIONES } from './instituciones-durable.ts';
 import {
   esRutaTrabajosDurable,
@@ -20,6 +21,10 @@ import {
 import { esRutaVigilanteDurable, MAX_RESPUESTA_VIGILANTE } from './vigilante-durable.ts';
 
 const MAX_MENSAJE = 16_384;
+/** En la página cada referencia única añade {"id":9999,"referencia":…} a la representación guardada. */
+const MAX_BYTES_ENVOLTURA_REFERENCIA = 32;
+const MAX_RESPUESTA_OFERTAS =
+  MAX_OBSERVACION_DATOS_BYTES + TAMANO_PAGINA_CATALOGO * MAX_REFERENCIAS_UNIDAD * MAX_BYTES_ENVOLTURA_REFERENCIA;
 export const MAX_RESPUESTA = 2048;
 export const PLAZO_LECTURA_MS = 2000;
 /** Dentro de los diez segundos del recibo quedan cuatro para validarlo, escribirlo y contestar. */
@@ -48,6 +53,9 @@ const SALIDAS_DEL_PANEL: ReadonlyMap<string, number> = new Map([
   [RUTAS_ADMINISTRADORES_DURABLE.cambiar, MAX_RESPUESTA_ADMINISTRADORES],
 ]);
 function salidaDeTrabajos(ruta: string): number {
+  if (ruta === RUTA_OFERTAS_OCULTAS) {
+    return MAX_RESPUESTA_OFERTAS;
+  }
   if (ruta === '/trabajos/datos') {
     return MAX_OBSERVACION_DATOS_BYTES;
   }

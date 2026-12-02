@@ -45,7 +45,7 @@ import {
   type SolicitudTrabajo,
 } from '../../administracion/trabajos.ts';
 import { RUTA_CIERRE_SIN_RECIBO_DURABLE } from './cierre-sin-recibo-durable.ts';
-import { type AlmacenDatosDelPanel, estadoParaFuentes, RUTA_DATOS_PANEL } from './datos-panel-durable.ts';
+import * as lecturas from './datos-panel-durable.ts';
 import type { MotivoSolicitud } from './solicitudes-sqlite.ts';
 
 export const MAX_MENSAJE_TRABAJO_DURABLE = 8192;
@@ -63,7 +63,8 @@ const RUTAS = new Set([
   '/trabajos/reservar',
   '/trabajos/privado',
   '/trabajos/datos',
-  RUTA_DATOS_PANEL,
+  lecturas.RUTA_DATOS_PANEL,
+  lecturas.RUTA_OFERTAS_OCULTAS,
   '/trabajos/despacho',
   '/trabajos/recibo',
   '/trabajos/inicio',
@@ -258,23 +259,16 @@ function programada(almacen: Partial<AlmacenTrabajosProgramados>, ruta: string, 
   return reservar ? () => reservar(solicitud, confianza) : undefined;
 }
 type AlmacenTrabajosDurable = AlmacenTrabajosActualizacion &
-  AlmacenDatosDelPanel &
+  lecturas.AlmacenDatosDelPanel &
   Partial<AlmacenTrabajosProgramados> &
   Partial<AlmacenTrabajosDemanda>;
-/** Las operaciones que no llevan cuerpo: preparar, leer el documento privado y las dos lecturas de la observación. */
-type OperacionSinCuerpo = (almacen: AlmacenTrabajosDurable) => Promise<unknown>;
-const SIN_CUERPO: ReadonlyMap<string, OperacionSinCuerpo> = new Map<string, OperacionSinCuerpo>([
-  [
-    '/trabajos/preparar',
-    async (almacen) => {
-      await almacen.prepararTrabajos();
-      return { correcto: true };
-    },
-  ],
-  ['/trabajos/privado', (almacen) => almacen.leerTrabajoPrivado()],
-  ['/trabajos/datos', (almacen) => almacen.leerDatosDelUltimoTrabajo()],
-  [RUTA_DATOS_PANEL, async (almacen) => estadoParaFuentes(await almacen.leerDatosDelPanel())],
-]);
+function preparar(almacen: AlmacenTrabajosActualizacion, cuerpo: unknown) {
+  objetoTrabajo(cuerpo, '');
+  return async () => {
+    await almacen.prepararTrabajos();
+    return { correcto: true };
+  };
+}
 function accionValida(
   almacen: AlmacenTrabajosDurable,
   ruta: string,
@@ -284,10 +278,12 @@ function accionValida(
     return undefined;
   }
   try {
-    const sinCuerpo = SIN_CUERPO.get(ruta);
-    if (sinCuerpo) {
-      objetoTrabajo(cuerpo, '');
-      return () => sinCuerpo(almacen);
+    if (ruta === '/trabajos/preparar') {
+      return preparar(almacen, cuerpo);
+    }
+    const lectura = lecturas.lecturaDelPanelDurable(almacen, ruta, cuerpo);
+    if (lectura) {
+      return lectura;
     }
     if (ruta === '/trabajos/programada' || ruta === '/trabajos/programada/fallo') {
       return programada(almacen, ruta, cuerpo);

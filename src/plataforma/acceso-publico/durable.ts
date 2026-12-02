@@ -65,6 +65,7 @@ import {
   type IdentidadEjecucionGitHub,
   leerConfianzaOidcGitHub,
 } from '../../administracion/oidc-github.ts';
+import { type ConsultaOfertas, leerPaginaOfertas } from '../../administracion/pagina-ofertas-ocultas.ts';
 import type {
   AlmacenTrabajosProgramados,
   SolicitudTrabajoProgramado,
@@ -140,7 +141,12 @@ import { responderPanelConSesionDurable } from './avisos-destino-durable.ts';
 import { accesosDiferidos, institucionesDiferidas } from './capacidades-diferidas.ts';
 import { leerTransicionCierreDurable, RUTA_CIERRE_SIN_RECIBO_DURABLE } from './cierre-sin-recibo-durable.ts';
 import { RUTA_CONSULTA_PORTAL, responderConsultaPortal } from './consulta-portal-durable.ts';
-import { type AlmacenDatosDelPanel, leerDatosDelPanelDurable, RUTA_DATOS_PANEL } from './datos-panel-durable.ts';
+import {
+  type AlmacenDatosDelPanel,
+  leerDatosDelPanelDurable,
+  RUTA_DATOS_PANEL,
+  RUTA_OFERTAS_OCULTAS,
+} from './datos-panel-durable.ts';
 import type { ObservacionDelPanel } from './datos-trabajo-sqlite.ts';
 import {
   esRutaEjecucion,
@@ -807,6 +813,9 @@ export class AlmacenPublicoDurable
   }
   async leerTrabajoPrivado(): Promise<EstadoTrabajosPrivado> {
     return this.enviar('/trabajos/privado', {}, leerEstadoTrabajosPrivado);
+  }
+  async leerPaginaOfertas(consulta: ConsultaOfertas) {
+    return this.enviar(RUTA_OFERTAS_OCULTAS, consulta, (valor) => leerPaginaOfertas(valor, consulta));
   }
   async leerDatosDelUltimoTrabajo(): Promise<ObservacionDatosTrabajo | null> {
     return this.enviar('/trabajos/datos', {}, (valor) => (valor === null ? null : leerObservacionDatosTrabajo(valor)));

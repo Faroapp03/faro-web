@@ -22,8 +22,8 @@ import {
   objetoTrabajo,
   type UltimoFallo,
 } from './estado-trabajos.js';
-
 import { type ConfianzaOidcGitHub, type IdentidadEjecucionGitHub, leerConfianzaOidcGitHub } from './oidc-github.ts';
+import type { LeerPaginaOfertas } from './pagina-ofertas-ocultas.ts';
 import {
   type AccesoSesionPanel,
   leerEstadoSesionPanel,
@@ -160,6 +160,7 @@ export type ResultadoRetiradaTrabajo =
   | SesionPanelInactiva;
 /** Capacidad separada: los almacenes/dobles de sesión anteriores no están obligados a implementarla. */
 export interface AlmacenTrabajosActualizacion {
+  readonly leerPaginaOfertas: LeerPaginaOfertas;
   prepararTrabajos(): Promise<void>;
   leerTrabajoDeSesion(acceso: AccesoSesionPanel): Promise<ResultadoLecturaTrabajo>;
   reservarTrabajoDeSesion(

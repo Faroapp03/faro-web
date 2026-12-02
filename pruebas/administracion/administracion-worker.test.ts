@@ -542,13 +542,17 @@ test('mantenimiento queda reservado aun OFF o sin capacidad y todos sus alias ev
 });
 
 interface CasoDatosWorker {
+  readonly rutas: string[];
   readonly env: ReturnType<typeof fixture>['env'];
   readonly jwt: string;
   readonly sesion: string;
   readonly cuerpo: ReturnType<typeof resultadoCandidato>;
   readonly oidc: string;
 }
-async function verificarObservacionAdmitida(t: TestContext, { env, jwt, sesion, cuerpo, oidc }: CasoDatosWorker) {
+async function verificarObservacionAdmitida(
+  t: TestContext,
+  { env, jwt, sesion, cuerpo, oidc, rutas }: CasoDatosWorker,
+) {
   const estado = await worker.fetch(panel('datos/estado', jwt, sesion), env);
   assert.equal(estado.status, EXITO);
   assert.equal(estado.headers.get('cache-control'), 'no-store');
@@ -566,7 +570,14 @@ async function verificarObservacionAdmitida(t: TestContext, { env, jwt, sesion, 
     objeto(await (await worker.fetch(panel('datos/estado', jwt, sesion), env)).json()).datos,
     cuerpo.estado,
   );
+  const revisionAjena = await worker.fetch(
+    panel('datos/ofertas-ocultas', jwt, sesion, { tipo: 'todos', pagina: 0, revision: '0'.repeat(TAM_HUELLA) }),
+    env,
+  );
+  assert.equal(revisionAjena.status, CONFLICTO);
+  assert.deepEqual(await revisionAjena.json(), { error: 'conflicto' });
   const inicioLectura = performance.now();
+  const inicioRutas = rutas.length;
   const ocultas = await worker.fetch(
     panel('datos/ofertas-ocultas', jwt, sesion, { tipo: 'todos', pagina: 0, revision: null }),
     env,
@@ -575,6 +586,8 @@ async function verificarObservacionAdmitida(t: TestContext, { env, jwt, sesion, 
     `Ofertas ocultas con catálogo grande: HTTP ${ocultas.status} en ${Math.round(performance.now() - inicioLectura)} ms en Node`,
   );
   assert.equal(ocultas.status, EXITO);
+  assert.ok(rutas.slice(inicioRutas).includes('/trabajos/ofertas-ocultas'));
+  assert.ok(!rutas.slice(inicioRutas).includes('/trabajos/datos'));
   const pagina = leerPaginaCatalogoPrivado(objeto(await ocultas.json()).ofertasOcultas);
   assert.equal(pagina.catalogo?.total, UNIDADES_CATALOGO_GRANDE);
   assert.equal(pagina.catalogo?.siguiente, 1);
@@ -638,7 +651,7 @@ test('Worker y binding real reservan antes de dispatch y reciben candidato OIDC 
     const respuesta = await worker.fetch(callback(cuerpo, oidc), f.env);
     assert.equal(respuesta.status, EXITO);
     assert.deepEqual(await respuesta.json(), { estado: 'aplicado' });
-    const caso = { env: f.env, jwt, sesion, cuerpo, oidc };
+    const caso = { env: f.env, rutas: f.rutas, jwt, sesion, cuerpo, oidc };
     await verificarObservacionAdmitida(t, caso);
     await verificarObservacionAnteriorMarcada(caso);
     assert.deepEqual(f.estaticos, []);

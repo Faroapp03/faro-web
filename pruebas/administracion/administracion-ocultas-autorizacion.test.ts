@@ -49,7 +49,7 @@ async function preparar(t: test.TestContext, leer: () => Promise<null>) {
   const router = crearRouterAdministrativo({
     origen: ORIGEN,
     almacen,
-    leerCatalogoPrivado: leer,
+    leerPaginaOfertas: leer,
     guardiaAdministrativa: async (p) =>
       p.headers.get('x-identidad-prueba') === 'si' ? principalDePrueba(ORIGEN, 'principal-sintetico') : null,
   });

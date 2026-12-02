@@ -9,7 +9,7 @@ export const MAX_CATALOGO_PRIVADO_BYTES = 4_194_304;
 export const MAX_UNIDADES_CATALOGO_PRIVADO = 10_000;
 export const TAMANO_PAGINA_CATALOGO = 50;
 const MAX_TEXTO = 2048;
-const MAX_REFERENCIAS_UNIDAD = 128;
+export const MAX_REFERENCIAS_UNIDAD = 128;
 const MAX_REFERENCIAS = 10_000;
 const MAX_PAGINA = 200;
 const SHA = /^[0-9a-f]{64}$/;
@@ -239,13 +239,18 @@ export function leerCatalogoPrivado(entrada) {
   exigir(new TextEncoder().encode(JSON.stringify(resultado)).byteLength <= MAX_CATALOGO_PRIVADO_BYTES);
   return resultado;
 }
-/** Paginación de la decisión conservada: no recalcula caducidad, vigencia ni disponibilidad.
- * @param {CatalogoPrivado|null} catalogo @param {unknown} entrada */
-export function paginarCatalogoPrivado(catalogo, entrada) {
+/** @param {unknown} entrada @returns {Readonly<{tipo:'todos'|'recurso'|'edicion',pagina:number,revision:string|null}>} */
+export function leerConsultaCatalogoPrivado(entrada) {
   const o = objeto(entrada, 'tipo,pagina,revision');
   exigir(o.tipo === 'todos' || o.tipo === 'recurso' || o.tipo === 'edicion');
   exigir(typeof o.pagina === 'number' && Number.isSafeInteger(o.pagina) && o.pagina >= 0 && o.pagina <= MAX_PAGINA);
   exigir(o.revision === null || (typeof o.revision === 'string' && SHA.test(o.revision)));
+  return Object.freeze({ tipo: o.tipo, pagina: o.pagina, revision: o.revision });
+}
+/** Paginación de la decisión conservada: no recalcula caducidad, vigencia ni disponibilidad.
+ * @param {CatalogoPrivado|null} catalogo @param {unknown} entrada */
+export function paginarCatalogoPrivado(catalogo, entrada) {
+  const o = leerConsultaCatalogoPrivado(entrada);
   if (catalogo === null) {
     return Object.freeze({ estado: 'sin-registro', catalogo: null });
   }

@@ -1,10 +1,10 @@
-import { paginarCatalogoPrivado } from './catalogo-privado.js';
+import { leerConsultaCatalogoPrivado } from './catalogo-privado.js';
 import type { CerrarPublicacion } from './cierre-publicacion.ts';
-import { leerObservacionDatosTrabajo, type ObservacionDatosTrabajo } from './datos-trabajo.ts';
 import { registrar503 } from './diagnostico-disponibilidad.ts';
 import { operarCierrePublicacion } from './http-cierre-publicacion.ts';
 import { recuperarActualizacion } from './http-recuperacion.ts';
 import { type CapacidadVigilantePanel, errorVigilanteHttp, operarVigilante } from './http-vigilante.ts';
+import type { LeerPaginaOfertas } from './pagina-ofertas-ocultas.ts';
 // Enrutador portable del panel; la composición lo monta antes del servidor público cuando corresponda.
 // Access identifica cada petición. El token exclusivo de cada página se transmite solo en X-Faro-Sesion:
 // abrir es una toma explícita del panel, nunca un reintento automático, un sondeo ni una renovación de identidad.
@@ -164,7 +164,7 @@ export interface OpcionesRouterAdministrativo extends FuentesDatosPanel {
   readonly origen: string;
   /** Excepción explícita para http://localhost, 127.0.0.1 o [::1], con su puerto. */
   readonly permitirHttpLocal?: boolean;
-  readonly leerCatalogoPrivado?: () => Promise<ObservacionDatosTrabajo | null>;
+  readonly leerPaginaOfertas?: LeerPaginaOfertas;
   /** Lectura del registro existente; nunca prepara tablas ni habilita efectos de activación. */
   readonly leerActivacion?: AlmacenActivacion['leerActivacionPrivada'];
   /** El almacén de trabajos que acompaña a la activación, para saber si un reintento sigue posible. */
@@ -386,38 +386,25 @@ async function consultarCatalogoPrivado(
     return respuestaSesion(inicial);
   }
   senal.throwIfAborted();
-  if (!opciones.leerCatalogoPrivado) {
+  if (!opciones.leerPaginaOfertas) {
     return respuesta({ error: 'no_disponible' }, ESTADO_HTTP.noDisponible);
   }
+  let consulta: ReturnType<typeof leerConsultaCatalogoPrivado>;
   try {
-    paginarCatalogoPrivado(null, cuerpo);
+    consulta = leerConsultaCatalogoPrivado(cuerpo);
   } catch {
     rechazar(ESTADO_HTTP.solicitudIncorrecta, 'solicitud_invalida');
   }
-  const entrada = await opciones.leerCatalogoPrivado();
+  const pagina = await opciones.leerPaginaOfertas(consulta);
   senal.throwIfAborted();
-  const observacion = entrada === null ? null : leerObservacionDatosTrabajo(entrada);
-  const catalogo = observacion?.catalogo ?? null;
-  if (cuerpo.revision !== null && cuerpo.revision !== catalogo?.revision) {
-    return respuesta({ error: 'conflicto' }, ESTADO_HTTP.conflicto);
-  }
-  const pagina = paginarCatalogoPrivado(catalogo, cuerpo);
-  const ids = new Set(pagina.catalogo?.unidades.map((u) => u.fuenteId));
-  const intentosFuentes =
-    observacion?.datos.modulos
-      .filter((m) => ids.has(m.id))
-      .map((m) => ({ id: m.id, ultimoIntento: m.ultimoIntento, veredicto: m.veredicto })) ?? [];
   const sesion = leerEstadoSesionPanel(await opciones.almacen.comprobarSesion(acceso));
   senal.throwIfAborted();
-  return sesion.estado === 'activa'
-    ? respuesta({
-        estado: 'activa',
-        sesion,
-        ofertasOcultas: pagina,
-        reciboTerminadoEn: observacion?.recibo.terminadoEn ?? null,
-        intentosFuentes,
-      })
-    : respuestaSesion(sesion);
+  if (sesion.estado !== 'activa') {
+    return respuestaSesion(sesion);
+  }
+  return pagina === null
+    ? respuesta({ error: 'conflicto' }, ESTADO_HTTP.conflicto)
+    : respuesta({ estado: 'activa', sesion, ...pagina });
 }
 /** Valida la instantánea privada completa antes de proyectar; ni trabajo, confianza ni evidencia cruzan la frontera. */
 async function consultarActivacion(

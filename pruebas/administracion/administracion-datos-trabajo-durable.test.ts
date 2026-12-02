@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { paginarCatalogoPrivado } from '../../src/administracion/catalogo-privado.js';
 import type { PoliticaControles } from '../../src/administracion/controles.ts';
 import { leerObservacionDatosTrabajo, MAX_OBSERVACION_DATOS_BYTES } from '../../src/administracion/datos-trabajo.ts';
 import { type EstadoDatosPanel, leerEstadoDatosPanel } from '../../src/administracion/estado-datos.js';
@@ -572,6 +573,79 @@ test('catálogo privado v2 comparte transacción, replay exacto y única observa
   const distinto = { ...catalogo, revision: '0'.repeat(TAM_HUELLA) };
   assert.equal((await m.cliente.registrarRecibo(r, HUELLA, identidad(), estado, distinto)).estado, 'conflicto');
   assert.deepEqual(m.db.prepare('SELECT * FROM administracion_datos_trabajo').all(), antes);
+});
+
+test('la proyección distingue sin observación, recibo v1 y conflicto de revisión después de reiniciar', async (t) => {
+  const m = montaje(t);
+  await preparar(m);
+  const consulta = { tipo: 'todos', pagina: 0, revision: null } as const;
+  const vacia = {
+    ofertasOcultas: { estado: 'sin-registro', catalogo: null },
+    reciboTerminadoEn: null,
+    intentosFuentes: [],
+  };
+  assert.deepEqual(await m.cliente.leerPaginaOfertas(consulta), vacia);
+  const r = recibo();
+  await m.cliente.registrarRecibo(r, HUELLA, identidad(), datos(r.terminadoEn));
+  m.reiniciar();
+  assert.deepEqual(await m.cliente.leerPaginaOfertas(consulta), { ...vacia, reciboTerminadoEn: r.terminadoEn });
+  assert.equal(await m.cliente.leerPaginaOfertas({ ...consulta, revision: HUELLA }), null);
+  const antes = m.consultas();
+  const invalida = await m.fetch(peticion('/trabajos/ofertas-ocultas', JSON.stringify({ ...consulta, pagina: -1 })));
+  assert.equal(invalida.status, HTTP_INVALIDO);
+  assert.equal(m.consultas(), antes);
+});
+
+test('la página del enlace rechaza datos añadidos, filtros cruzados e intentos de otra fuente', async (t) => {
+  const m = montaje(t);
+  await preparar(m);
+  const r = recibo();
+  const catalogo = catalogoPrivado(1, (u) => ({ ...u, fuenteId: 'fuente_0' }));
+  await m.cliente.registrarRecibo(r, HUELLA, identidad(), datos(r.terminadoEn), catalogo);
+  const consulta = { tipo: 'todos', pagina: 0, revision: catalogo.revision } as const;
+  const valida = await m.cliente.leerPaginaOfertas(consulta);
+  assert.ok(valida?.ofertasOcultas.catalogo);
+  const c = valida.ofertasOcultas.catalogo;
+  const intento = valida.intentosFuentes[0];
+  const pagina = (cambio: Record<string, unknown>) => ({
+    ...valida,
+    ofertasOcultas: { ...valida.ofertasOcultas, catalogo: { ...c, ...cambio } },
+  });
+  for (const invalida of [
+    { ...valida, catalogo },
+    { ...valida, reciboTerminadoEn: null },
+    { ...valida, intentosFuentes: [{ ...intento, id: 'fuente_1' }] },
+    { ...valida, intentosFuentes: [intento, intento] },
+    { ...valida, intentosFuentes: [{ ...intento, ultimoIntento: 'inválido' }] },
+    pagina({ tipo: 'recurso' }),
+    pagina({ revision: '0'.repeat(TAM_HUELLA) }),
+    pagina({ referencias: [...c.referencias, { ...c.referencias[0], id: 1 }] }),
+  ]) {
+    const cliente = clienteInterceptado(m, async () => Response.json(invalida));
+    await assert.rejects(cliente.leerPaginaOfertas(consulta), AlmacenPublicoNoDisponible);
+  }
+  const sinRespuesta = clienteInterceptado(m, async () => Response.json(null));
+  await assert.rejects(sinRespuesta.leerPaginaOfertas({ ...consulta, revision: null }), AlmacenPublicoNoDisponible);
+});
+
+test('Ofertas ocultas transporta únicamente la página solicitada desde SQLite', async (t) => {
+  const m = montaje(t);
+  await preparar(m);
+  const r = recibo();
+  const catalogo = catalogoPrivado(CATALOGO_GRANDE, (u) => ({ ...u, fuenteId: 'fuente_0' }));
+  await m.cliente.registrarRecibo(r, HUELLA, identidad(), datos(r.terminadoEn), catalogo);
+  const consulta = { tipo: 'recurso', pagina: 1, revision: catalogo.revision };
+  const antes = m.lecturasObservacion();
+  const respuesta = await m.fetch(peticion('/trabajos/ofertas-ocultas', JSON.stringify(consulta)));
+  assert.equal(respuesta.status, HTTP_CORRECTO);
+  const texto = await respuesta.text();
+  assert.ok(Buffer.byteLength(texto) < TRES_MIB / 10);
+  assert.deepEqual(JSON.parse(texto), {
+    ofertasOcultas: paginarCatalogoPrivado(catalogo, consulta),
+    reciboTerminadoEn: r.terminadoEn,
+    intentosFuentes: [{ id: 'fuente_0', ultimoIntento: r.terminadoEn, veredicto: 'verde' }],
+  });
+  assert.equal(m.lecturasObservacion() - antes, 1);
 });
 
 test('Fuentes lee una vez la observación y recibe el estado sin transportar el catálogo de Ofertas ocultas', async (t) => {

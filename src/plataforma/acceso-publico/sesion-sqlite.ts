@@ -15,7 +15,6 @@ import {
   leerPoliticaControles,
   type PoliticaControles,
 } from '../../administracion/controles.ts';
-import type { ObservacionDatosTrabajo } from '../../administracion/datos-trabajo.ts';
 import type { ResultadoDespacho } from '../../administracion/ejecutor-github.ts';
 import type { EstadoDatosPanel } from '../../administracion/estado-datos.js';
 import type { FalloProgramado } from '../../administracion/fallo-programado.ts';
@@ -38,6 +37,7 @@ import {
   type IdentidadEjecucionGitHub,
   leerConfianzaOidcGitHub,
 } from '../../administracion/oidc-github.ts';
+import { type ConsultaOfertas, proyectarPaginaOfertas } from '../../administracion/pagina-ofertas-ocultas.ts';
 import type {
   AlmacenTrabajosProgramados,
   SolicitudTrabajoProgramado,
@@ -118,7 +118,6 @@ import {
   leerControlesSqlite,
   leerSeccionesSqlite,
 } from './controles-sqlite.ts';
-import type { ObservacionDelPanel } from './datos-trabajo-sqlite.ts';
 import { anotarInicioRechazadoSqlite } from './inicio-rechazado-sqlite.ts';
 import {
   activarInvitacionSqlite,
@@ -524,10 +523,13 @@ export class AlmacenSesionPanelSqlite
   async leerTrabajoPrivado(): Promise<EstadoTrabajosPrivado> {
     return this.conTrabajos((ahora) => leerTrabajosSqlite(this.sql, ahora));
   }
-  async leerDatosDelUltimoTrabajo(): Promise<ObservacionDatosTrabajo | null> {
+  async leerPaginaOfertas(consulta: ConsultaOfertas) {
+    return proyectarPaginaOfertas(await this.leerDatosDelUltimoTrabajo(), consulta);
+  }
+  async leerDatosDelUltimoTrabajo() {
     return this.conTrabajos((ahora) => leerDatosDelUltimoTrabajoSqlite(this.sql, ahora));
   }
-  async leerDatosDelPanel(): Promise<ObservacionDelPanel | null> {
+  async leerDatosDelPanel() {
     return this.conTrabajos((ahora) => leerDatosDelPanelSqlite(this.sql, ahora));
   }
   async leerTrabajoDeSesion(acceso: AccesoSesionPanel): Promise<ResultadoLecturaTrabajo> {
