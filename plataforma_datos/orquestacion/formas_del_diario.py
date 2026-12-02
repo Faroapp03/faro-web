@@ -23,6 +23,7 @@ CAUSAS_DEL_DIARIO = (
     "censo-cibernarium-no-reproducible",
     "archivo-ediciones-ausente",
     "entrada-salida",
+    "disco-lleno",
     "comprobacion-fallida",
     "proyeccion-no-verificable",
     "inventario-no-verificable",

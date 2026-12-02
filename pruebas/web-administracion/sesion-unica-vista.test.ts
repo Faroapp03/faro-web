@@ -67,7 +67,7 @@ test('bienvenida libre: saluda, dice quién ha entrado como «Usuario» y ofrece
   const { accion } = pintarBienvenida(html(destino), libre);
   assert.match(destino.textContent, /^Identidad verificadaBienvenido al Panel de Control/);
   assert.match(destino.textContent, /Tu entradaUsuarioana@faro\.invalidEntradaE-7K2M9QXA/);
-  assert.match(destino.textContent, /VerificaciónCorreo, contraseña y segundo factorHora10:00PanelLibre$/);
+  assert.match(destino.textContent, /VerificaciónCloudflare AccessHora10:00PanelLibre$/);
   assert.doesNotMatch(destino.textContent, /Persona/);
   assert.match(destino.textContent, /nadie más puede hacer cambios/);
   assert.equal(accion?.textContent, 'Abrir sesión única');

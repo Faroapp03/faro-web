@@ -61,6 +61,7 @@ from plataforma_datos.ia_y_trabajo.fuentes.tic_llars.coherencia import (
     incoherencias,
     motivo_calculado_por_tich,
 )
+from plataforma_datos.ia_y_trabajo.fuentes.tic_llars.presentacion import pagina_equivalente
 from plataforma_datos.orquestacion.admision import cerrar_validacion, leer_validado
 from plataforma_datos.orquestacion.ordenes import principal_fuente_con_descarga
 
@@ -477,9 +478,9 @@ def motivos_no_uso(conjunto: dict[str, Any]) -> dict[str, Any]:
 def descargar(aceptar_cambio: bool = False) -> None:
     """Comprueba el catálogo antes de descargar las dos tablas del contrato anual conocido."""
     descubrimiento = _descubrir_edicion()
-    archivos = []
-    for archivo in ARCHIVOS:
-        archivos.extend(descargar_originales([archivo], ORIGINAL, aceptar_cambio))
+    archivos = descargar_originales(
+        ARCHIVOS, ORIGINAL, aceptar_cambio, equivalentes=lambda _: pagina_equivalente, guardar_descarga_equivalente=True
+    )
     guardar_json(
         PROCEDENCIA,
         {

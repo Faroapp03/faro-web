@@ -208,6 +208,7 @@ test('el wrapper oficial conserva credenciales institucionales y falla cerrado s
   const f = await montar(t);
   const env = {
     ...f.env,
+    FARO_PUENTE_CODIGO: 'pin-sintetico-del-puente',
     FARO_PRUEBAS_CLAVE: 'residuo',
     FARO_PRUEBAS_LIMITE: 'residuo',
     FARO_PRUEBAS_ADMINISTRACION: 'si',

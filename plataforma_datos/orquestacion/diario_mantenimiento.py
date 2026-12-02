@@ -1,5 +1,6 @@
 """Diario privado del supervisor y recuperación acotada de lecturas antes de cualquier efecto."""
 
+import errno
 import hashlib
 import json
 import os
@@ -174,7 +175,10 @@ def linea_de_consola(evento: dict[str, object]) -> str:
 
 def _causa(error: Exception) -> str:
     # Un proceso que se pasa de su plazo llega envuelto en el error cerrado de quien lo lanzó.
-    if isinstance(origen(error), subprocess.TimeoutExpired):
+    primera = origen(error)
+    if isinstance(primera, OSError) and primera.errno == errno.ENOSPC:
+        return "disco-lleno"
+    if isinstance(primera, subprocess.TimeoutExpired):
         return "plazo-agotado"
     if isinstance(error, MotorSinRecibo):
         return error.causa
@@ -184,9 +188,8 @@ def _causa(error: Exception) -> str:
     for clases, causa in CAUSAS_DEL_ALMACEN:
         if isinstance(error, clases):
             return causa
-    if str(error) in CAUSAS_POR_MENSAJE:
-        return CAUSAS_POR_MENSAJE[str(error)]
-    return "entrada-salida" if isinstance(error, OSError) else CAUSA_POR_OMISION
+    por_omision = "entrada-salida" if isinstance(error, OSError) else CAUSA_POR_OMISION
+    return CAUSAS_POR_MENSAJE.get(str(error), por_omision)
 
 
 @contextmanager
@@ -253,7 +256,9 @@ def _con_reintento[T](fase: str, operacion: Callable[[], T]) -> T:
             except AlmacenS3Ausente:
                 # El almacén ha respondido que el objeto no existe: repetir no lo hace aparecer.
                 raise
-            except (AlmacenGeneracionesNoDisponible, AlmacenS3NoDisponible):
+            except (AlmacenGeneracionesNoDisponible, AlmacenS3NoDisponible) as error:
+                if _causa(error) == "disco-lleno":
+                    raise
                 anotar(fase, "reintento", causa="almacen-no-disponible", intento=intento + 1, esperaSegundos=pausa)
                 time.sleep(pausa)
         return operacion()

@@ -463,13 +463,13 @@ def descargar_url(  # noqa: PLR0913 - Perfil explícito sin romper la interfaz d
         return min(segundos, restante)
 
     def intento() -> Descarga:
-        with abrir_peticion(peticion, timeout=espera_para_abrir(), **apertura) as respuesta:
-            PAUSAS.anotar_codigo(respuesta.status)
-            descarga = _leer_descarga(
+        with (
+            abrir_peticion(peticion, timeout=espera_para_abrir(), **apertura) as respuesta,
+            PAUSAS.respuesta_recibida(respuesta.status, respuesta.headers.get("Retry-After")),
+        ):
+            return _leer_descarga(
                 respuesta, url, cuerpo, hasta=hasta, maximo=maximo, comprobar=comprobar, cabeceras=comprobar_cabeceras
             )
-            PAUSAS.anotar_bytes(len(descarga.datos))
-            return descarga
 
     return consulta_con_ritmo(url, intento, reintentable=cuerpo is None, hasta=hasta)
 
@@ -498,6 +498,7 @@ def _leer_descarga(  # noqa: PLR0913 - lo que descargar_url comprueba de cada re
             raise FormatoInesperado("Estado HTTP no verificable.")
         cabeceras(status, respuesta.url, respuesta.headers)
     datos = leer_respuesta_hasta(respuesta, url, hasta, maximo)
+    PAUSAS.anotar_bytes(len(datos))
     if comprobar is not None:
         cabeceras_logicas = respuesta.headers
         if respuesta.headers.get("Content-Encoding"):
@@ -534,15 +535,21 @@ def conservar_o_sustituir(destino: Path, descarga: Descarga, regla: ReglaDeCambi
     misma que se validó. En los dos casos, `regla.aceptar_cambio` permite sustituirlo a propósito.
 
     Returns:
-        Los bytes que quedan como original: los registrados si la regla los da por equivalentes; si no, los nuevos.
+        Los bytes que quedan como original según la regla y su política de guardar la respuesta equivalente.
     """
     destino.parent.mkdir(parents=True, exist_ok=True)
     # Se lee una sola vez: la comparación y lo que se devuelve son los mismos bytes.
     previo = destino.read_bytes() if destino.exists() else None
+    huella_base = regla.huella_registrada if regla.guardar_descarga_equivalente else None
+    if previo is not None and huella_base is not None and sha256_bytes(previo) != huella_base:
+        _exigir_cambio_aceptado(destino.name, "el original en disco no coincide con su huella registrada", regla)
     if previo is not None and previo != descarga.datos:
-        if regla.equivalentes is not None and regla.equivalentes(previo, descarga.datos):
-            return previo
-        _exigir_cambio_aceptado(destino.name, "la versión oficial ha cambiado", regla)
+        acreditado = not regla.guardar_descarga_equivalente or regla.huella_registrada is not None
+        if acreditado and regla.equivalentes is not None and regla.equivalentes(previo, descarga.datos):
+            if not regla.guardar_descarga_equivalente:
+                return previo
+        else:
+            _exigir_cambio_aceptado(destino.name, "la versión oficial ha cambiado", regla)
     elif previo is None and regla.huella_registrada not in (None, sha256_bytes(descarga.datos)):
         _exigir_cambio_aceptado(destino.name, "falta el original y la descarga no coincide con su huella", regla)
     _escribir_bytes_entero(destino, descarga.datos)
@@ -606,13 +613,15 @@ def _sin_equivalencia(_archivo: ArchivoDescargable) -> Callable[[bytes, bytes], 
     return None
 
 
-def descargar_originales(
+def descargar_originales(  # noqa: PLR0913 - firma pública con controles optativos de cuerpo y de procedencia
     archivos: list[ArchivoDescargable],
     carpeta: Path,
     aceptar_cambio: bool,
     equivalentes: Callable[[ArchivoDescargable], Callable[[bytes, bytes], bool] | None] = _sin_equivalencia,
     *,
     comprobar: Callable[[bytes, Mapping[str, str]], None] | None = None,
+    guardar_descarga_equivalente: bool = False,
+    registros_anteriores: Mapping[str, dict[str, Any]] | None = None,
 ) -> list[EntradaDeDescarga]:
     """Descarga cada original de su dirección oficial a `carpeta` y devuelve sus entradas de procedencia.
 
@@ -620,15 +629,20 @@ def descargar_originales(
     original que ya no coincide con la procedencia guardada en `carpeta` detiene la descarga, salvo con
     `aceptar_cambio` o si `equivalentes` (por archivo) admite la descarga nueva como igual a la conservada.
     `comprobar` permite exigir un contrato específico de cuerpo y cabeceras antes de conservar los bytes.
+    `guardar_descarga_equivalente` guarda los bytes recibidos tras probar la equivalencia con el original acreditado.
+    `registros_anteriores` permite usar la procedencia común de una edición que conserva sus originales por año.
 
     Returns:
         Las entradas de procedencia, una por archivo y en el orden de `archivos`.
     """
-    previos = registros_previos(carpeta / ARCHIVO_DE_PROCEDENCIA)
+    previos = (
+        registros_previos(carpeta / ARCHIVO_DE_PROCEDENCIA) if registros_anteriores is None else registros_anteriores
+    )
     registros = []
     for archivo in archivos:
         previo = previos.get(archivo["archivo"])
-        regla = ReglaDeCambio(equivalentes(archivo), previo["sha256"] if previo else None, aceptar_cambio)
+        huella = previo["sha256"] if previo else None
+        regla = ReglaDeCambio(equivalentes(archivo), huella, aceptar_cambio, guardar_descarga_equivalente)
         descarga = (
             descargar_url(archivo["url"]) if comprobar is None else descargar_url(archivo["url"], comprobar=comprobar)
         )

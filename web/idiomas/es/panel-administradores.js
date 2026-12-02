@@ -2,7 +2,7 @@
 export const TEXTOS_ADMINISTRADORES = {
   'panel.administradores.titulo': 'Administradores',
   'panel.administradores.explicacion':
-    'Quién puede entrar en el Panel de Control. Cada administrador entra con su correo y un segundo factor; para añadir o retirar a alguien necesitas tener abierta la sesión única.',
+    'Cloudflare Access verifica la identidad de cada administrador. Abre la sesión única para añadir o retirar a alguien.',
   'panel.administradores.resumen.total.uno': '{cantidad} administrador',
   'panel.administradores.resumen.total.varios': '{cantidad} administradores',
   'panel.administradores.resumen.pendientes.uno': '{cantidad} invitación pendiente',
@@ -16,7 +16,7 @@ export const TEXTOS_ADMINISTRADORES = {
   'panel.administradores.csv.anadido-por': 'Añadido por',
   'panel.administradores.csv.fecha': 'Fecha de alta',
   'panel.administradores.csv.entrada': 'Última entrada',
-  'panel.administradores.csv.segundo-factor': 'Segundo factor',
+  'panel.administradores.csv.segundo-factor': 'Segundo factor acreditado por Access',
   'panel.administradores.csv.si': 'Sí',
   'panel.administradores.csv.no': 'No',
   'panel.administradores.tu': 'tú',
@@ -32,7 +32,8 @@ export const TEXTOS_ADMINISTRADORES = {
   'panel.administradores.anadido.por': 'por {correo}',
   'panel.administradores.entrada.nunca': 'Todavía no ha entrado',
   'panel.administradores.entrada.con-segundo-factor': 'con segundo factor',
-  'panel.administradores.entrada.sin-segundo-factor': 'sin segundo factor',
+  'panel.administradores.entrada.sin-segundo-factor': 'Access no acreditó un segundo factor',
+  'panel.administradores.entrada.factor-desconocido': 'sin información sobre el segundo factor',
   'panel.administradores.retirar': 'Retirar',
   'panel.administradores.retirar-a': 'Retirar a {correo}',
   'panel.administradores.confirmar.administrador':
@@ -58,7 +59,7 @@ export const TEXTOS_ADMINISTRADORES = {
   'panel.administradores.alta.ejemplo': 'nombre@institucion.cat',
   'panel.administradores.alta.enviar': 'Añadir',
   'panel.administradores.alta.ayuda':
-    'La persona figurará como «Pendiente» hasta que entre por primera vez. Al entrar, Cloudflare le pedirá confirmar su correo y registrar su segundo factor.',
+    'La persona figurará como «Pendiente» hasta que entre por primera vez. Cloudflare Access verificará su identidad antes de que pueda usar el panel.',
   'panel.administradores.hecho.anadir': 'Administrador añadido.',
   'panel.administradores.hecho.retirar': 'Administrador retirado. Ya no puede entrar en el Panel de Control.',
   'panel.administradores.hecho.reintentar': 'Retirada completada también en Cloudflare Access.',

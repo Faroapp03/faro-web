@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import BinaryIO
 
-VERSION_PYPDF = "6.21.2"
+VERSION_PYPDF = "6.21.4"
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PAGINAS = 20
 MAX_CARACTERES = 1_000_000

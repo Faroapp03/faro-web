@@ -84,7 +84,9 @@ CARPETA_GUARDIA = Path(__file__).resolve().parent / "sin_red"
 RAIZ = Path(__file__).resolve().parents[1]
 CURSOS = "plataforma_datos.cursos."
 CIRCUITO = "plataforma_datos.orquestacion.pruebas.test_ensayo_circuito"
+ACTUALIZACION_POR_MODULOS = "plataforma_datos.orquestacion.pruebas.test_actualizacion_por_modulos"
 DOS_CPU = 2
+MIN_MODULOS_POR_LOTE = 2
 SEGUNDOS_MODULO_LENTO = 5
 
 
@@ -309,8 +311,17 @@ def con_temporal(carpeta: Path) -> Iterator[None]:
             os.environ["TMPDIR"] = variable
 
 
-def _cursos(modulos: dict[str, list[unittest.TestCase]]) -> dict[str, list[unittest.TestCase]]:
-    return {nombre: casos for nombre, casos in modulos.items() if nombre.startswith(CURSOS)}
+def _lote_cursos(modulos: dict[str, list[unittest.TestCase]]) -> dict[str, list[unittest.TestCase]]:
+    # El lote general tardó 351 s más en Calidad. El módulo de actualización ocupó 173 s.
+    cursos = {nombre: casos for nombre, casos in modulos.items() if nombre.startswith(CURSOS)}
+    # La instalación mínima conserva los dos módulos necesarios en cada lote para abrir el segundo proceso.
+    if (
+        len(cursos) >= MIN_MODULOS_POR_LOTE
+        and len(modulos) - len(cursos) > MIN_MODULOS_POR_LOTE
+        and ACTUALIZACION_POR_MODULOS in modulos
+    ):
+        cursos[ACTUALIZACION_POR_MODULOS] = modulos[ACTUALIZACION_POR_MODULOS]
+    return cursos
 
 
 def ejecutar_cursos(hijo: Path, esperada: str) -> int:
@@ -319,7 +330,7 @@ def ejecutar_cursos(hijo: Path, esperada: str) -> int:
     Returns:
         El estado de la ejecución del hijo. La admisión de omisiones se decide en el padre.
     """
-    cursos = _cursos(agrupar(descubrir()))
+    cursos = _lote_cursos(agrupar(descubrir()))
     if firma_casos(cursos) != esperada:
         print("El descubrimiento de pruebas de Cursos cambió entre procesos", file=sys.stderr)
         return 1
@@ -357,7 +368,8 @@ def dos_lotes(modulos: dict[str, list[unittest.TestCase]], cursos: dict[str, lis
         ]
         n_cursos = sum(map(len, cursos.values()))
         n_general = sum(map(len, resto.values()))
-        print(f"Python: 2 procesos, Cursos {n_cursos} casos y general {n_general} casos.", flush=True)
+        nombre_lote = "Cursos y actualización por módulos" if ACTUALIZACION_POR_MODULOS in cursos else "Cursos"
+        print(f"Python: 2 procesos, {nombre_lote} {n_cursos} casos y general {n_general} casos.", flush=True)
         with subprocess.Popen(orden, env={**os.environ, "TMPDIR": str(hijo)}) as proceso:
             try:
                 with con_temporal(padre):
@@ -410,8 +422,8 @@ def principal(*, secuencial: bool = False, lote_cursos: list[str] | None = None)
         pruebas = descubrir()
         if not secuencial and admite_dos_procesos() and _suite_ordinaria(pruebas):
             modulos = agrupar(pruebas)
-            cursos = _cursos(modulos)
-            if len(cursos) > 1 and len(modulos) - len(cursos) > 1:
+            cursos = _lote_cursos(modulos)
+            if len(cursos) >= MIN_MODULOS_POR_LOTE and len(modulos) - len(cursos) >= MIN_MODULOS_POR_LOTE:
                 anterior = signal.signal(signal.SIGTERM, _al_terminar)
                 try:
                     return concluir(dos_lotes(modulos, cursos), time.monotonic() - inicio)

@@ -17,11 +17,11 @@ interface InstanciaPanel {
 }
 let panelActivo: InstanciaPanel | null = null;
 
-/** Las variables de texto del entorno (configuración y secretos), sin los enlaces de Cloudflare como ASSETS. */
+/** Variables del perfil del servicio. El pin del relevo de código pertenece al mantenimiento. */
 export function variablesDeTexto(env: Entorno, excluir?: ReadonlySet<string>): Record<string, string> {
   const salida: Record<string, string> = Object.create(null);
   for (const [nombre, valor] of Object.entries(env)) {
-    if (typeof valor === 'string' && !excluir?.has(nombre)) {
+    if (typeof valor === 'string' && nombre !== 'FARO_PUENTE_CODIGO' && !excluir?.has(nombre)) {
       salida[nombre] = valor;
     }
   }
@@ -103,11 +103,15 @@ export function mantenimientoDelEntorno(env: Entorno) {
           comprobar: env.COMPROBAR_RESERVA,
         }
       : undefined;
+  const variables = variablesDeTexto(env);
+  if (typeof env.FARO_PUENTE_CODIGO === 'string') {
+    variables.FARO_PUENTE_CODIGO = env.FARO_PUENTE_CODIGO;
+  }
   return {
     ...(accesoComprobacionReserva ? { accesoComprobacionReserva } : {}),
     ...(env.COMPROBAR_PUENTE ? { comprobarPuente: env.COMPROBAR_PUENTE } : {}),
     administrado: modoAdministrado(env),
-    variables: variablesDeTexto(env),
+    variables,
     metadatosVersion: env.CF_VERSION_METADATA,
     assets: env.ASSETS,
     obtenerPanel: async () => (await panelDelEntorno(env)).obtenerPanel(),

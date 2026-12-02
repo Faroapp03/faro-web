@@ -175,7 +175,7 @@ async function cloudflare(
       },
     },
   };
-  const entorno = variables(encendida, administrada);
+  const entorno = { ...variables(encendida, administrada), FARO_PUENTE_CODIGO: 'pin-sintetico-del-puente' };
   let durable: AccesoPublicoDurable | undefined;
   const env = {
     ...entorno,

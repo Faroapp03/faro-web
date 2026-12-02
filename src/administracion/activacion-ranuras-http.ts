@@ -1,4 +1,5 @@
 /** Operaciones OIDC cerradas de reserva y progreso de dos ranuras sobre la autoridad existente. */
+import { esObjeto } from '../comun/json.ts';
 import { leerSolicitudActivacion, type SolicitudActivacion } from './activacion.ts';
 import type { IdentidadEjecucionGitHub } from './oidc-github.ts';
 import { exigirTrabajo, leerReferenciaTrabajo, objetoTrabajo, type ReferenciaTrabajo } from './trabajos.ts';
@@ -50,7 +51,7 @@ export async function ejecutarOperacionRanuras(
   const a = almacen as Partial<AlmacenRanuras>;
   if (operacion.operacion === 'reservar-ranuras') {
     exigirTrabajo(
-      identidad.runAttempt === '1' &&
+      (identidad.runAttempt === '1' || (esObjeto(operacion.ancla) && operacion.ancla.tipo === 'sin-cambio')) &&
         identidad.runId === operacion.solicitud.runId &&
         typeof a.reservarRanuras === 'function',
     );

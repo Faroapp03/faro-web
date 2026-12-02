@@ -17,7 +17,7 @@ export const TEXTOS_SESION_UNICA = {
   'panel.sesion-unica.propia': 'Tienes el Panel de Control abierto en otro dispositivo.',
   'panel.sesion-unica.retomar': 'Cerrar aquella y abrirla aquí',
   'panel.sesion-unica.tu-entrada': 'Tu entrada',
-  'panel.sesion-unica.verificacion': 'Correo, contraseña y segundo factor',
+  'panel.sesion-unica.verificacion': 'Cloudflare Access',
   'panel.sesion-unica.panel-libre': 'Libre',
   'panel.sesion-unica.panel-ocupado': 'Abierto',
   'panel.sesion-unica.panel-ocupado-id': 'Abierto · {id}',

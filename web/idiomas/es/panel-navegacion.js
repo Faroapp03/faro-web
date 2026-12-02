@@ -26,7 +26,7 @@ export const TEXTOS_NAVEGACION = {
   'panel.frase.secciones': 'Qué páginas de la web están abiertas al público.',
   'panel.frase.conectividad': 'Las conexiones para aplicaciones, asistentes y agentes de IA.',
   'panel.frase.administradores':
-    'Quién puede entrar en el Panel de Control. Cada administrador entra con su correo, su contraseña y un segundo factor; los cambios necesitan la sesión única.',
+    'Consulta quién puede entrar en el Panel de Control. Para cambiar la lista, abre la sesión única.',
   'panel.frase.instituciones': 'Las instituciones invitadas y sus claves para la API.',
   'panel.frase.claves': 'Los registros de uso de la API, de los asistentes y de los agentes.',
   'panel.frase.avisos': 'A qué dirección llegan los avisos por correo si la actualización se para.',

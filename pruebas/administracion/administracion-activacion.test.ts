@@ -22,6 +22,7 @@ import {
   type SolicitudActivacion,
 } from '../../src/administracion/activacion.ts';
 import { activacionObservada } from '../../src/administracion/activacion-observada.ts';
+import { ejecutarOperacionRanuras, leerOperacionRanuras } from '../../src/administracion/activacion-ranuras-http.ts';
 import type { PoliticaControles } from '../../src/administracion/controles.ts';
 import { FASES_ACTIVACION as FASES_PUBLICAS } from '../../src/administracion/estado-activacion.js';
 import { FASES_ACTIVACION } from '../../src/administracion/fases-activacion.ts';
@@ -39,11 +40,14 @@ import {
   type EstadoAccesoPublicoDurable,
 } from '../../src/plataforma/acceso-publico/durable.ts';
 import { crearAlmacenPublicoNode } from '../../src/plataforma/acceso-publico/node.ts';
+import type { EnviarDurable } from '../../src/plataforma/acceso-publico/programacion-almacen.ts';
 import {
   autorizarComprobacionReservaSqlite,
   registrarPasoIntermedioSqlite,
 } from '../../src/plataforma/acceso-publico/progreso-ranuras-sqlite.ts';
+import { reservarRanurasDurable } from '../../src/plataforma/acceso-publico/ranuras-almacen.ts';
 import {
+  confirmarSinCambioSqlite,
   prepararAnclasRanurasSqlite,
   reservarConAnclaSqlite,
 } from '../../src/plataforma/acceso-publico/reserva-ranuras-sqlite.ts';
@@ -236,6 +240,112 @@ const ANCLA_RANURAS = {
   sha256Pareja: '9'.repeat(TAM_HASH),
   sha256ManifiestoPaquete: 'd'.repeat(TAM_PAQUETE) + '8'.repeat(TAM_HASH - TAM_PAQUETE),
 };
+
+async function casoSinCambio(t: TestContext) {
+  const { backend, db, sql } = sqlFixture(t);
+  await prepararActivacionAnterior(backend);
+  const a = (await backend.leerActivacionPrivada()).ultimaActivacion;
+  assert.ok(a?.evidencia);
+  const siguiente = await construir(backend, OTRO_ID, '124');
+  const trabajo = (await backend.leerTrabajoPrivado()).ultimoTrabajo;
+  assert.ok(trabajo);
+  const { solicitudId, revisionReserva, runId, huellaRecibo } = a.trabajo;
+  const prueba = {
+    tipo: 'sin-cambio',
+    principal: ANCLA_RANURAS.principal,
+    cursos: ANCLA_RANURAS.cursos,
+    ranura: 'A',
+    artefacto: a.evidencia.artefacto,
+    huellaRecibo: trabajo.huellaRecibo,
+    generacionAnterior: a.evidencia.generacion,
+    actaAnterior: { solicitudId, revisionReserva, runId, huellaRecibo },
+  };
+  prepararAnclasRanurasSqlite(sql);
+  const cerrar = (entrada: unknown, intento = '1') =>
+    sql.transaccion(() =>
+      confirmarSinCambioSqlite(sql, siguiente, entrada, {
+        identidad: { ...identidad('124'), runAttempt: intento },
+        ahora: Date.now(),
+      }),
+    );
+  return { backend, db, sql, prueba, cerrar, siguiente, a };
+}
+
+test('sin cambio retira solo su recibo, persiste un único acuse y mantiene la publicación confirmada', async (t) => {
+  const { backend, db, sql, prueba, cerrar, siguiente, a } = await casoSinCambio(t);
+  for (const variacion of [
+    { huellaRecibo: '1'.repeat(TAM_HASH) },
+    { artefacto: { ...prueba.artefacto, sha256Artefacto: '1'.repeat(TAM_HASH) } },
+    { cursos: { ...prueba.cursos, versionId: OTRO_ID } },
+    { principal: { ...prueba.principal, deploymentId: OTRO_ID } },
+  ]) {
+    assert.throws(() => cerrar({ ...prueba, ...variacion }));
+  }
+
+  assert.equal(
+    sql.filas('SELECT revision FROM administracion_candidato_pendiente')[0]?.revision,
+    siguiente.revisionReserva,
+  );
+  db.exec(
+    "CREATE TRIGGER cortar_sin_cambio BEFORE INSERT ON administracion_sin_cambio BEGIN SELECT RAISE(ABORT,'corte'); END",
+  );
+  assert.throws(() => cerrar(prueba));
+  assert.equal(
+    sql.filas('SELECT revision FROM administracion_candidato_pendiente')[0]?.revision,
+    siguiente.revisionReserva,
+  );
+  db.exec('DROP TRIGGER cortar_sin_cambio');
+  assert.equal(cerrar(prueba, '2').estado, 'aplicado');
+  assert.equal(cerrar(prueba, '2').estado, 'repetido');
+  assert.deepEqual((await backend.leerActivacionPrivada()).ultimaActivacion, a);
+  assert.equal(sql.filas('SELECT revision FROM administracion_candidato_pendiente').length, 0);
+  assert.equal(sql.filas('SELECT revision FROM administracion_sin_cambio').length, 1);
+  assert.equal((await backend.reservarActivacion(siguiente, identidad('124'))).estado, 'conflicto');
+  await construir(backend, VERSION, '125');
+});
+
+test('una activación reservada o rechazada conserva su propia salida cuando el artefacto coincide', async (t) => {
+  const { backend, cerrar, prueba, siguiente } = await casoSinCambio(t);
+  const reservado = await backend.reservarActivacion(siguiente, identidad('124'));
+  assert.equal(reservado.estado, 'aplicado');
+  assert.throws(() => cerrar(prueba));
+  const registro = {
+    ...siguiente,
+    revisionEsperada: reservado.activacion.revision,
+    paso: { tipo: 'rechazar' as const, error: 'candidato_no_verificable' as const },
+  };
+  const rechazado = await backend.registrarPasoActivacion(registro, identidad('124'));
+  assert.equal(rechazado.estado, 'aplicado');
+  assert.throws(() => cerrar(prueba));
+  assert.deepEqual(await backend.leerActivacionPrivada(), rechazado.activacion);
+});
+
+test('el mensaje sin cambio atraviesa el receptor OIDC, su enlace durable y SQLite en el primer intento y en un reintento', async (t) => {
+  const { sql, siguiente, prueba } = await casoSinCambio(t);
+  const durable = new AlmacenSesionRanurasSqlite(sql, { cubrir: async (_fecha, escribir) => escribir() });
+  const enviar: EnviarDurable = async (ruta, cuerpo, leer) => {
+    const valor = leer(await operarActivacionDurable(durable, ruta, cuerpo));
+    assert.ok(valor !== undefined, 'El cliente pudo validar la respuesta de la autoridad');
+    return valor;
+  };
+  const proxy = {
+    reservarRanuras: (sol: SolicitudActivacion, id: IdentidadEjecucionGitHub, datos: unknown) =>
+      reservarRanurasDurable(enviar, sol, id, datos),
+  };
+  const op = leerOperacionRanuras({ operacion: 'reservar-ranuras', solicitud: siguiente, ancla: prueba });
+  assert.ok(op);
+  assert.deepEqual(await ejecutarOperacionRanuras(proxy, op, identidad('124')), {
+    estado: 'aplicado',
+    solicitud: siguiente,
+    comprobacion: prueba,
+  });
+  assert.deepEqual(await ejecutarOperacionRanuras(proxy, op, { ...identidad('124'), runAttempt: '2' }), {
+    estado: 'repetido',
+    solicitud: siguiente,
+    comprobacion: prueba,
+  });
+  await assert.rejects(ejecutarOperacionRanuras(proxy, op, identidad('125')));
+});
 
 test('reserva fija generación y acta realmente servidas, y rechaza una historia ajena', async (t) => {
   const { backend, sql } = sqlFixture(t);

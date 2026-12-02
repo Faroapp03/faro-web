@@ -1,5 +1,6 @@
 """Artefactos pequeños reales y CLI TypeScript confiable, sin bucket, SDK, red ni compilación."""
 
+import errno
 import hashlib
 import json
 import os
@@ -12,6 +13,9 @@ from pathlib import Path
 from unittest import mock
 
 from plataforma_datos.orquestacion import almacen_artefactos as almacen
+from plataforma_datos.orquestacion import bloques_almacen
+from plataforma_datos.orquestacion import diario_mantenimiento as diario
+from plataforma_datos.orquestacion.almacen_s3 import AlmacenS3NoDisponible
 from plataforma_datos.orquestacion.pruebas import firmas_de_prueba
 from plataforma_datos.orquestacion.pruebas.test_almacen_generaciones import AlmacenDeDisco
 from plataforma_datos.orquestacion.sustitucion import huellas_del_arbol
@@ -256,6 +260,120 @@ class PruebaAlmacenArtefactos(unittest.TestCase):
         with self.assertRaises(almacen.AlmacenArtefactosInvalido):
             self.guardar()
         self.assertEqual(self.remoto.guardados, [])
+
+    def test_acuse_perdido_concilia_blob_y_descriptor_sin_segundo_put(self) -> None:
+        """El almacén confirmó los bytes pero se perdió la respuesta al subir cada objeto."""
+        real = self.remoto.guardar
+
+        def perder(clave: str, archivo: Path, huella: str, tamano: int) -> None:
+            real(clave, archivo, huella, tamano)
+            raise AlmacenS3NoDisponible(SECRETO)
+
+        with mock.patch.object(self.remoto, "guardar", side_effect=perder):
+            resumen = self.guardar()
+        self.assertEqual(resumen["sha256Artefacto"], self.huella)
+        self.assertEqual(len(self.remoto.guardados), len(set(self.remoto.guardados)))
+        self.assertEqual(self.remoto.recuperados, self.remoto.guardados)
+
+    def test_ausencia_confirmada_permite_un_reintento_del_mismo_objeto(self) -> None:
+        """Con un 404 después del fallo previo al PUT solo se vuelve a intentar ese mismo contenido."""
+        real = self.remoto.guardar
+        claves = []
+
+        def interrumpir(clave: str, archivo: Path, huella: str, tamano: int) -> None:
+            claves.append(clave)
+            if len(claves) == 1:
+                raise AlmacenS3NoDisponible(SECRETO)
+            real(clave, archivo, huella, tamano)
+
+        with mock.patch.object(self.remoto, "guardar", side_effect=interrumpir):
+            self.guardar()
+        self.assertEqual(claves, [self.remoto.guardados[0], *self.remoto.guardados])
+
+    def test_lectura_incierta_no_repite_y_el_diario_distingue_la_indisponibilidad(self) -> None:
+        """El fallo de transporte no es corrupción; el diario conserva la subetapa sin ningún valor remoto."""
+        ruta = self.base / "diario.jsonl"
+        with (
+            diario.abrir(ruta, {}, consola=False),
+            mock.patch.object(self.remoto, "guardar", side_effect=AlmacenS3NoDisponible(SECRETO)) as guardar,
+            mock.patch.object(self.remoto, "recuperar", side_effect=AlmacenS3NoDisponible(SECRETO)),
+            self.assertRaises(AlmacenS3NoDisponible) as capturado,
+            diario.paso("conservar-artefacto"),
+        ):
+            self.guardar()
+        guardar.assert_called_once()
+        cadena = ruta.read_text()
+        self.assertNotIn(SECRETO, cadena)
+        self.assertNotIn(SECRETO, str(capturado.exception))
+        fallo = json.loads(cadena.splitlines()[-1])
+        self.assertEqual(
+            (fallo["causa"], fallo["pasoDeOrigen"]), ("almacen-no-disponible", "conservar-piezas-artefacto")
+        )
+
+    def test_disco_lleno_deja_errno_sin_exponer_ruta_y_no_publica_marcador(self) -> None:
+        """El diario privado distingue el fallo local de una validación fallida y conserva su subetapa."""
+        ruta = self.base / "diario.jsonl"
+        with (
+            diario.abrir(ruta, {}, consola=False),
+            mock.patch.object(self.remoto, "guardar", side_effect=OSError(errno.ENOSPC, SECRETO, str(self.origen))),
+            self.assertRaises(almacen.AlmacenArtefactosInvalido) as capturado,
+            diario.paso("conservar-artefacto"),
+        ):
+            self.guardar()
+        cadena = ruta.read_text()
+        fallo = json.loads(cadena.splitlines()[-1])
+        self.assertEqual(fallo["pasoDeOrigen"], "conservar-piezas-artefacto")
+        self.assertEqual(fallo.get("origen"), "OSError")
+        self.assertEqual(fallo["causa"], "disco-lleno")
+        self.assertNotIn("mensaje", fallo)
+        self.assertNotIn(SECRETO, cadena)
+        self.assertNotIn(str(self.origen), cadena)
+        self.assertEqual(str(capturado.exception), almacen.ERROR_GENERICO)
+        self.assertFalse(self.remoto.ruta(f"artefactos/{self.huella}.json").exists())
+
+    def test_acuse_del_indice_de_bloques_se_concilia_antes_del_marcador(self) -> None:
+        """El índice de un artefacto con contenidos agrupados exige lectura exacta antes del descriptor."""
+        controles = {}
+
+        def guardar_control(clave: str, cuerpo: bytes, etag: str | None) -> bool:
+            self.assertIsNone(etag)
+            controles[clave] = cuerpo
+            raise AlmacenS3NoDisponible(SECRETO)
+
+        with (
+            mock.patch.object(bloques_almacen, "DESDE_CONTENIDOS", 1),
+            mock.patch.object(self.remoto, "guardar_control", create=True, side_effect=guardar_control) as escribir,
+            mock.patch.object(
+                self.remoto,
+                "leer_control",
+                create=True,
+                side_effect=lambda k, _max: (controles[k], '"1"'),
+            ) as leer,
+        ):
+            self.guardar()
+        clave = f"agrupaciones/v1/artefactos/{self.huella}.sha256"
+        escribir.assert_called_once()
+        self.assertIn(clave, controles)
+        self.assertEqual(leer.call_args.args[0], clave)
+        self.assertEqual(self.remoto.guardados[-1], f"artefactos/{self.huella}.json")
+
+    def test_acuse_perdido_con_bytes_alterados_no_promueve_marcador(self) -> None:
+        """La lectura discrepante después del fallo incierto mantiene la barrera de integridad."""
+        real = self.remoto.guardar
+
+        def alterar(clave: str, archivo: Path, huella: str, tamano: int) -> None:
+            real(clave, archivo, huella, tamano)
+            self.remoto.ruta(clave).write_bytes(b"alterado")
+            raise AlmacenS3NoDisponible(SECRETO)
+
+        with (
+            mock.patch.object(self.remoto, "guardar", side_effect=alterar),
+            self.assertRaises(almacen.AlmacenArtefactosInvalido),
+        ):
+            self.guardar()
+        self.assertEqual(len(self.remoto.guardados), 1)
+        self.assertEqual(self.remoto.recuperados, self.remoto.guardados)
+        self.assertFalse(self.remoto.ruta(f"artefactos/{self.huella}.json").exists())
 
     def test_fallo_blob_y_fallo_marcador_no_devuelven_exito(self) -> None:
         """La incertidumbre conserva objetos confirmados sin simular descriptor publicado."""

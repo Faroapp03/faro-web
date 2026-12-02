@@ -604,13 +604,18 @@ class PruebaDescubrimientoTicLlars(unittest.TestCase):
                         self.CATALOGO.encode(), "https://www.idescat.cat/estad/ticl?lang=es", "text/html"
                     ),
                 ),
-                patch.object(tic_llars, "descargar_originales", return_value=[{"tabla": "original"}]),
+                patch.object(
+                    tic_llars,
+                    "descargar_originales",
+                    side_effect=lambda archivos, *_, **__: [{"tabla": a["archivo"]} for a in archivos],
+                ) as consultar_tablas,
                 patch("time.sleep") as pausa,
                 patch.object(tic_llars, "guardar_json") as guardar,
             ):
                 tic_llars.descargar()
             registro = guardar.call_args.args[1]
-            self.assertEqual(registro["archivos"], [{"tabla": "original"}] * len(tic_llars.ARCHIVOS))
+            self.assertEqual(registro["archivos"], [{"tabla": a["archivo"]} for a in tic_llars.ARCHIVOS])
+            self.assertEqual(consultar_tablas.call_args.args[0], tic_llars.ARCHIVOS)
             pausa.assert_not_called()  # la pausa entre peticiones la lleva red, no la fuente
             self.assertEqual(len(registro["descubrimiento"]), 1)
             self.assertEqual(registro["descubrimiento"][0]["url"], tic_llars.CATALOGO["url"])

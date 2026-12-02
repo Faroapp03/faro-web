@@ -8,7 +8,7 @@ six==1.17.0
 urllib3==2.8.0
 
 # Lectura textual acotada de PDF de Biblioteca; sin extras.
-pypdf==6.21.2
+pypdf==6.21.4
 
 # Confianza TLS explícita del mantenimiento; misma CA que la semilla de bootstrap.
 certifi==2026.10.23

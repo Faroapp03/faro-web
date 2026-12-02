@@ -6,6 +6,7 @@ redirecciones, descubren credenciales o borran objetos. Los directorios de traba
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import io
 import math
@@ -79,6 +80,18 @@ class AlmacenS3NoDisponible(OSError):
 
 class AlmacenS3Ausente(AlmacenS3NoDisponible, FileNotFoundError):
     """Una lectura recibió 404: el objeto no existe. Quien no lo distingue lo trata como no disponible."""
+
+
+def causa_de_espacio_local(error: BaseException) -> OSError | None:
+    """Conserva el código que acredita un disco lleno sin arrastrar el mensaje ni la ruta.
+
+    Returns:
+        Un OSError de texto fijo si consta ENOSPC en el error o su causa inmediata.
+    """
+    for causa in (error, error.__cause__):
+        if isinstance(causa, OSError) and causa.errno == errno.ENOSPC:
+            return OSError(errno.ENOSPC, "Sin espacio disponible")
+    return None
 
 
 class _ObjetoExistente(Exception):
@@ -428,8 +441,8 @@ class AlmacenS3:
                     self._guardar_copia(clave, cuerpo, bytes_esperados)
                 _comprobar_plazo(plazo)
                 _exigir(self._descargar(clave, sha256, bytes_esperados, None) == bytes_esperados)
-        except (BotoCoreError, ClientError, OSError):
-            raise AlmacenS3NoDisponible(ERROR_DISPONIBILIDAD) from None
+        except (BotoCoreError, ClientError, OSError) as error:
+            raise AlmacenS3NoDisponible(ERROR_DISPONIBILIDAD) from causa_de_espacio_local(error)
 
     def _guardar_copia(self, clave: str, cuerpo: _CopiaConPlazo, esperados: int) -> None:
         try:
@@ -469,8 +482,8 @@ class AlmacenS3:
                 os.link(temporal, destino_nuevo, follow_symlinks=False)
         except AlmacenS3Ausente:
             raise
-        except (BotoCoreError, ClientError, OSError):
-            raise AlmacenS3NoDisponible(ERROR_DISPONIBILIDAD) from None
+        except (BotoCoreError, ClientError, OSError) as error:
+            raise AlmacenS3NoDisponible(ERROR_DISPONIBILIDAD) from causa_de_espacio_local(error)
         finally:
             if temporal is not None:
                 temporal.unlink(missing_ok=True)

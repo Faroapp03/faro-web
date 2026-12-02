@@ -78,8 +78,12 @@ function ultimaEntrada(fila) {
   if (fila.ultimaEntrada === null) {
     return t('entrada.nunca');
   }
+  const fecha = fechaPanel(fila.ultimaEntrada);
+  if (fila.segundoFactor === null) {
+    return `${fecha} · ${t('entrada.factor-desconocido')}`;
+  }
   const factor = fila.segundoFactor ? t('entrada.con-segundo-factor') : t('entrada.sin-segundo-factor');
-  return `${fechaPanel(fila.ultimaEntrada)} · ${factor}`;
+  return `${fecha} · ${factor}`;
 }
 /** @param {string} clase @param {string} accion @param {string} clave @param {string} correo */
 function boton(clase, accion, clave, correo) {

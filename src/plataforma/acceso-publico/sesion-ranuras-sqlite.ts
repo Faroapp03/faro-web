@@ -8,7 +8,12 @@ import {
   leerProgresoIntermedioSqlite,
   registrarPasoIntermedioSqlite,
 } from './progreso-ranuras-sqlite.ts';
-import { prepararAnclasRanurasSqlite, reservarConAnclaSqlite } from './reserva-ranuras-sqlite.ts';
+import {
+  confirmarSinCambioSqlite,
+  esComprobacionSinCambio,
+  prepararAnclasRanurasSqlite,
+  reservarConAnclaSqlite,
+} from './reserva-ranuras-sqlite.ts';
 
 /** Añade exclusivamente la comprobación privada; no cambia las operaciones anteriores. */
 export class AlmacenSesionRanurasSqlite extends AlmacenSesionAvisosSqlite {
@@ -27,7 +32,8 @@ export class AlmacenSesionRanurasSqlite extends AlmacenSesionAvisosSqlite {
     const comprobada = leerSolicitudActivacion(solicitud);
     return this.conTrabajos((ahora) => {
       prepararAnclasRanurasSqlite(this.sql);
-      return reservarConAnclaSqlite(this.sql, comprobada, ancla, {
+      const resolver = esComprobacionSinCambio(ancla) ? confirmarSinCambioSqlite : reservarConAnclaSqlite;
+      return resolver(this.sql, comprobada, ancla, {
         identidad,
         ahora,
         ...(this.puente ? { puente: this.puente } : {}),

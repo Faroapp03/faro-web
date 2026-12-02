@@ -234,6 +234,34 @@ sys.exit(pruebas.principal(secuencial=${secuencial ? 'True' : 'False'}))`;
   );
 }
 
+test('el módulo de actualización completo comparte el proceso de Cursos y conserva sus fixtures', async (t) => {
+  const { area, registros } = prepararLotes(t);
+  const nombre = join(area, 'plataforma_datos/orquestacion/pruebas/test_actualizacion_por_modulos');
+  writeFileSync(`${nombre}.py`, MODULO_CON_FIXTURES);
+  const salida = await ejecutarConCpu(area, true);
+  assert.match(salida, /Ran 10 tests/);
+  const eventos = (archivo: string) =>
+    readFileSync(archivo, 'utf8')
+      .trim()
+      .split('\n')
+      .map((linea) => JSON.parse(linea) as [string, number, string]);
+  const actualizacion = eventos(`${nombre}.registro`);
+  assert.deepEqual(
+    actualizacion.map(([evento]) => evento),
+    ['preparar módulo', 'preparar clase', 'a', 'b', 'cerrar clase', 'cerrar módulo'],
+  );
+  assert.equal(actualizacion[0]?.[1], eventos(registros[0])[0]?.[1]);
+  assert.notEqual(actualizacion[0]?.[1], eventos(registros[2])[0]?.[1]);
+});
+
+test('dos módulos generales y dos de Cursos conservan el reparto mínimo aunque uno sea el de actualización', async (t) => {
+  const { area } = prepararLotes(t);
+  const carpeta = join(area, 'plataforma_datos/orquestacion/pruebas');
+  rmSync(join(carpeta, 'test_otro.py'));
+  writeFileSync(join(carpeta, 'test_actualizacion_por_modulos.py'), MODULO_CON_FIXTURES);
+  assert.match(await ejecutarConCpu(area, true), /2 procesos, Cursos 4 casos y general 4 casos/);
+});
+
 for (const [modo, dos, secuencial] of [
   ['dos CPU', true, false],
   ['una CPU', false, false],

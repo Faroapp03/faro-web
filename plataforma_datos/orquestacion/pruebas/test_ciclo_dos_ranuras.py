@@ -248,7 +248,9 @@ class CicloDosRanurasTest(unittest.TestCase):
         consumidor = ConsumidorSimulado()
         consumidor.estado = {"revision": 9, "ultimaActivacion": previa}
         consumidor.cliente = object()
-        consumidor.configuracion = SimpleNamespace(ejecucion=SimpleNamespace(variante_cloudflare="oficial"))
+        consumidor.configuracion = SimpleNamespace(
+            ejecucion=SimpleNamespace(variante_cloudflare="oficial", recuperacion_activacion=False)
+        )
         estado = {"deploymentId": DEPLOYMENT, "versiones": [{"versionId": VERSION, "porcentaje": 100}]}
         base = SimpleNamespace(operar=lambda *_a, **_kw: estado)
         rutas = {"A": Path("/a"), "B": Path("/b")}
@@ -281,7 +283,9 @@ class CicloDosRanurasTest(unittest.TestCase):
         from plataforma_datos.orquestacion.contrato_activacion import ErrorActivacion
 
         consumidor = ConsumidorSimulado()
-        consumidor.configuracion = SimpleNamespace(ejecucion=SimpleNamespace(variante_cloudflare="oficial"))
+        consumidor.configuracion = SimpleNamespace(
+            ejecucion=SimpleNamespace(variante_cloudflare="oficial", recuperacion_activacion=False)
+        )
         autoridad = SimpleNamespace(leer=lambda _r: {"ancla": ANCLA, "progreso": {}})
         modulo = "plataforma_datos.orquestacion.ciclo_dos_ranuras."
         descriptor = {"sha256ManifiestoDispositivo": "9" * 64}
@@ -301,7 +305,9 @@ class CicloDosRanurasTest(unittest.TestCase):
 
         consumidor = ConsumidorSimulado()
         consumidor.cliente = object()
-        consumidor.configuracion = SimpleNamespace(ejecucion=SimpleNamespace(variante_cloudflare="oficial"))
+        consumidor.configuracion = SimpleNamespace(
+            ejecucion=SimpleNamespace(variante_cloudflare="oficial", recuperacion_activacion=False)
+        )
         estado = {"deploymentId": DEPLOYMENT, "versiones": [{"versionId": VERSION, "porcentaje": 100}]}
         base = SimpleNamespace(operar=lambda *_a, **_kw: estado)
         modulo = "plataforma_datos.orquestacion.ciclo_dos_ranuras."

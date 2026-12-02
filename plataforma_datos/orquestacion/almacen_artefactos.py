@@ -11,13 +11,18 @@ import shutil
 import stat
 import subprocess
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from plataforma_datos.comun.nucleo import RAIZ
+from plataforma_datos.orquestacion import diario_mantenimiento as diario
 from plataforma_datos.orquestacion.almacen_generaciones import AlmacenGeneraciones
+from plataforma_datos.orquestacion.almacen_s3 import ERROR_DISPONIBILIDAD, AlmacenS3NoDisponible, causa_de_espacio_local
 from plataforma_datos.orquestacion.bloques_almacen import guardar_archivos, recuperar_archivos
 from plataforma_datos.orquestacion.codigo_candidato import promover_directorio
+from plataforma_datos.orquestacion.controles_confirmados import guardar_objeto_confirmado
 from plataforma_datos.orquestacion.generacion_operativa import REVISION, SHA256
 from plataforma_datos.orquestacion.procesos import ejecutar_con_plazo
 
@@ -90,6 +95,26 @@ def leer_descriptor_artefacto(
         raise AlmacenArtefactosInvalido(ERROR_GENERICO) from None
 
 
+@contextmanager
+def _paso_de_guardado(fase: str) -> Iterator[None]:
+    """Anota la fase de la conservación con errores saneados y distinguibles.
+
+    Yields:
+        Operación local o de almacén de esta fase.
+
+    Raises:
+        AlmacenS3NoDisponible: Si el transporte no acredita el resultado.
+        AlmacenArtefactosInvalido: Si el contenido o sus expectativas no se pueden verificar.
+    """
+    with diario.paso(fase):
+        try:
+            yield
+        except AlmacenS3NoDisponible as error:
+            raise AlmacenS3NoDisponible(ERROR_DISPONIBILIDAD) from causa_de_espacio_local(error)
+        except (OSError, ValueError, RecursionError, subprocess.SubprocessError) as error:
+            raise AlmacenArtefactosInvalido(ERROR_GENERICO) from causa_de_espacio_local(error)
+
+
 def guardar_artefacto(
     origen: Path, revision: str, huella_paquete: str, sha256: str, almacen: AlmacenGeneraciones
 ) -> dict[str, Any]:
@@ -102,9 +127,10 @@ def guardar_artefacto(
         El resumen cerrado del verificador TypeScript, solo tras conservación confirmada.
 
     Raises:
-        AlmacenArtefactosInvalido: Si una expectativa, lectura o transferencia no puede verificarse.
+        AlmacenArtefactosInvalido: Si no se acredita la forma o la integridad del artefacto.
+        AlmacenS3NoDisponible: Si el almacén sigue sin confirmar una escritura dentro de sus cotas.
     """
-    try:
+    with _paso_de_guardado("verificar-artefacto"):
         _referencias(revision, huella_paquete, sha256)
         _exigir(isinstance(origen, Path))
         origen = Path(os.path.abspath(origen))  # noqa: PTH100 - Absolutizar sin seguir enlaces; TS los rechaza.
@@ -115,11 +141,11 @@ def guardar_artefacto(
         descriptor = _comprobar("descriptor", ruta, sha256)
         _expectativas(descriptor, revision, huella_paquete)
         marcador = f"artefactos/{sha256}.json"
-        guardar_archivos(origen, descriptor["archivos"], marcador, almacen)
-        almacen.guardar(marcador, ruta, sha256, ruta.stat().st_size)
-        return resumen
-    except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
-        raise AlmacenArtefactosInvalido(ERROR_GENERICO) from None
+    with _paso_de_guardado("conservar-piezas-artefacto"):
+        guardar_archivos(origen, descriptor["archivos"], marcador, almacen, conciliar=True)
+    with _paso_de_guardado("conservar-marcador-artefacto"):
+        guardar_objeto_confirmado(almacen, marcador, ruta, sha256, ruta.stat().st_size)
+    return resumen
 
 
 def recuperar_artefacto(

@@ -5,7 +5,7 @@ import { leerReferenciaTrabajo, objetoTrabajo, type ReferenciaTrabajo } from '..
 import { leerReservaActivacionDurable } from './activacion-durable.ts';
 import type { EnviarDurable } from './programacion-almacen.ts';
 import { leerPasoIntermedio, leerProgresoRanuras } from './progreso-ranuras-sqlite.ts';
-import { leerAnclaRanuras } from './reserva-ranuras-sqlite.ts';
+import { esComprobacionSinCambio, leerAnclaRanuras, leerComprobacionSinCambio } from './reserva-ranuras-sqlite.ts';
 import { leerIdentidadTrabajoDurable } from './trabajos-durable.ts';
 
 export function reservarRanurasDurable(
@@ -15,6 +15,24 @@ export function reservarRanurasDurable(
   ancla: unknown,
 ) {
   const comprobada = leerSolicitudActivacion(solicitud);
+  if (esComprobacionSinCambio(ancla)) {
+    const comprobacion = leerComprobacionSinCambio(ancla);
+    return enviar(
+      '/activacion/reservar-ranuras',
+      { solicitud: comprobada, identidad: leerIdentidadTrabajoDurable(identidad), ancla: comprobacion },
+      (valor) => {
+        const r = objetoTrabajo(valor, 'comprobacion,estado,solicitud');
+        if (
+          (r.estado !== 'aplicado' && r.estado !== 'repetido') ||
+          JSON.stringify(leerSolicitudActivacion(r.solicitud)) !== JSON.stringify(comprobada) ||
+          JSON.stringify(leerComprobacionSinCambio(r.comprobacion)) !== JSON.stringify(comprobacion)
+        ) {
+          return undefined;
+        }
+        return { estado: r.estado, solicitud: comprobada, comprobacion };
+      },
+    );
+  }
   return enviar(
     '/activacion/reservar-ranuras',
     { solicitud: comprobada, identidad: leerIdentidadTrabajoDurable(identidad), ancla: leerAnclaRanuras(ancla) },

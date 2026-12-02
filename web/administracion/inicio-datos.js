@@ -4,6 +4,7 @@ import { cifra } from '../scripts/cifras.js';
 import { SECCIONES_WEB } from '../scripts/secciones-contrato.js';
 import { texto } from '../scripts/textos.js';
 import { resumirSaludDatos } from './salud-datos.js';
+import { explicarUltimoFallo } from './ultimo-fallo.js';
 import { horaPanel } from './vista-sesion-unica.js';
 
 /** @typedef {import('./cliente.js').EstadoClientePanel} EstadoClientePanel */
@@ -86,41 +87,6 @@ function areaFuentes(estado) {
     cuando,
   ]);
 }
-/**
- * Pasos del paquete que el panel sabe nombrar, por su nombre en el diario del supervisor. Un paso que no está aquí ni
- * es una fuente conocida no se muestra: la frase dice entonces solo la causa.
- */
-const PASOS_NOMBRADOS = Object.freeze([
-  'paquete',
-  'exportar',
-  'componer-catalogo',
-  'incorporar-globales',
-  'preparar-globales',
-  'preparar-biblioteca',
-  'preparar-informe',
-  'cotejar-web',
-  'comprobar-datos',
-  'sustituir',
-]);
-/** @param {EstadoActivo} estado @param {string|null} paso @returns {string|null} */
-function pasoEnPalabras(estado, paso) {
-  if (paso === null) {
-    return null;
-  }
-  if (PASOS_NOMBRADOS.includes(paso)) {
-    return t(`trabajo.paso.${paso}`);
-  }
-  const salud = estado.datos ? resumirSaludDatos(estado.datos) : null;
-  const fuente = salud ? [...salud.operativas, ...salud.otras].find((f) => f.id === paso) : undefined;
-  return fuente ? t('trabajo.paso.fuente', { fuente: fuente.nombre }) : null;
-}
-/** Por qué no terminó la última actualización, en palabras. @param {EstadoActivo} estado
- * @param {import('./estado-trabajos.js').UltimoFallo} fallo */
-function noTermino(estado, fallo) {
-  const causa = t(`trabajo.causa.${fallo.causa}`);
-  const paso = pasoEnPalabras(estado, fallo.paso);
-  return paso ? t('trabajo.no-termino', { causa, paso }) : t('trabajo.no-termino-sin-paso', { causa });
-}
 /** @param {EstadoActivo} estado */
 function areaActualizacion(estado) {
   const area = sinDato('actualizacion', '#apartado-actualizaciones');
@@ -139,7 +105,12 @@ function areaActualizacion(estado) {
     return con(area, ['nada', 'retirada', t('trabajo.retirado'), trabajo.actualizadoEn]);
   }
   const fallo = trabajo.resultado?.ultimoFallo;
-  return con(area, ['fallo', 'fallo', fallo ? noTermino(estado, fallo) : t('trabajo.fallo'), trabajo.actualizadoEn]);
+  return con(area, [
+    'fallo',
+    'fallo',
+    fallo ? explicarUltimoFallo(fallo, estado.datos) : t('trabajo.fallo'),
+    trabajo.actualizadoEn,
+  ]);
 }
 /** @param {EstadoActivo} estado */
 function areaPublicados(estado) {

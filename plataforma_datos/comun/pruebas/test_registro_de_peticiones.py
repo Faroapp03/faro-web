@@ -11,6 +11,7 @@ import sys
 import tempfile
 import types
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
@@ -18,7 +19,7 @@ from urllib.error import HTTPError
 from plataforma_datos.comun import red, registro_de_peticiones
 from plataforma_datos.comun.pruebas.servidor_simulado import RelojVirtual, Respuesta, ServidorSimulado, pausas_virtuales
 from plataforma_datos.comun.registro_de_peticiones import SUFIJO, direccion_publica, origen_del_proceso, reunir
-from plataforma_datos.comun.ritmo_adaptativo import ServidorAplazado, resumir_registros
+from plataforma_datos.comun.ritmo_adaptativo import ServidorAplazado, fecha_de_retry_after, resumir_registros
 from plataforma_datos.comun.turnos_entre_procesos import TurnosEntreProcesos
 
 SECRETOS = ("ana", "contrasena-secreta", "ficha-reservada")
@@ -105,6 +106,101 @@ class CadaIntentoQuedaEscrito(CicloConCarpetaDeTurnos):
         self.assertEqual({campo: linea[campo] for campo in esperado}, esperado)
         self.assertGreaterEqual(linea["duracion_s"], 0.0)
         self.assertEqual(set(linea), registro_de_peticiones.CAMPOS)
+
+    def test_html_202_rechazado_conserva_la_peticion_observada(self) -> None:
+        """Cuenta el cuerpo leído y el Retry-After recibido aunque la fuente deniegue HTML y conserve su copia."""
+        cuerpo = b"<!doctype html><title>Comprobacion</title>"
+        url = "https://fuente.test/datos"
+        respuesta = types.SimpleNamespace(
+            status=202, url=url, headers={"Content-Type": "text/html", "Retry-After": "120"}
+        )
+        turnos = TurnosEntreProcesos(self.carpeta, self.reloj.leer, self.reloj.dormir)
+
+        def exigir_datos(datos: bytes, cabeceras: object) -> None:
+            self.assertEqual(datos, cuerpo)
+            raise red.FormatoInesperado("La colección esperaba datos")
+
+        with (
+            pausas_virtuales(self.reloj, turnos),
+            mock.patch.object(red, "abrir_peticion", return_value=contextlib.nullcontext(respuesta)) as abrir,
+            mock.patch.object(red, "leer_respuesta_hasta", return_value=cuerpo),
+            self.assertRaisesRegex(red.FormatoInesperado, "esperaba datos"),
+        ):
+            red.descargar_url(url, comprobar=exigir_datos)
+        abrir.assert_called_once()
+        (linea,) = self.lineas()
+        self.assertEqual((linea["codigo"], linea["bytes"], linea["retry_after_s"]), (202, len(cuerpo), 120.0))
+        self.assertFalse(linea["aplazado"])
+        self.assertIsNone(linea["espera_s"])
+        self.assertNotIn("Comprobacion", json.dumps(linea))
+
+    def test_html_citilab_202_con_fecha_elegible_compartida_por_los_dos_intentos(self) -> None:
+        """Ningún segundo proceso toca al servidor antes de su Retry-After, incluso si supera el tope de espera."""
+        from plataforma_datos.cursos.fuentes.citilab.paginacion import totales_de_pagina
+
+        for espera in (120, 900):
+            with self.subTest(espera=espera), tempfile.TemporaryDirectory() as carpeta:
+                turnos = TurnosEntreProcesos(Path(carpeta), self.reloj.leer, self.reloj.dormir)
+                url = "https://fuente.test/datos"
+                respuesta = types.SimpleNamespace(
+                    status=202, url=url, headers={"Content-Type": "text/html", "Retry-After": str(espera)}
+                )
+                abrir = mock.Mock(return_value=contextlib.nullcontext(respuesta))
+                with (
+                    mock.patch.object(red, "abrir_peticion", abrir),
+                    mock.patch.object(red, "leer_respuesta_hasta", return_value=b"<html>Comprobacion</html>"),
+                ):
+                    with (
+                        pausas_virtuales(self.reloj, turnos),
+                        self.assertRaisesRegex(red.FormatoInesperado, "Primer envío elegible"),
+                    ):
+                        red.descargar_url(
+                            url, comprobar=lambda datos, cabeceras: totales_de_pagina(datos, cabeceras, 1)
+                        )
+                    self.reloj.dormir(60)  # cadencia normal del supervisor
+                    with pausas_virtuales(self.reloj, turnos), self.assertRaises(ServidorAplazado):
+                        red.descargar_url(url)
+                    abrir.assert_called_once()
+                    self.reloj.dormir(espera - 60)
+                    with pausas_virtuales(self.reloj, turnos):
+                        red.descargar_url(url)
+                    self.assertEqual(abrir.call_count, 2)
+
+                    lineas = [
+                        json.loads(linea)
+                        for ruta in Path(carpeta).glob(f"*{SUFIJO}")
+                        for linea in ruta.read_text().splitlines()
+                    ]
+                    self.assertEqual(
+                        [(i["enviada"], i["aplazado"]) for i in lineas], [(True, True), (False, True), (True, False)]
+                    )
+                    self.assertEqual(lineas[0]["retry_after_s"], espera)
+
+    def test_solo_el_202_con_fecha_futura_y_contenido_pendiente_suspende_el_siguiente_envio(self) -> None:
+        """Ni el HTML 200 ni un 202 sin un Retry-After válido abren un aplazamiento de dominio."""
+        from plataforma_datos.cursos.fuentes.citilab.paginacion import totales_de_pagina
+
+        for codigo, cabecera in ((200, "900"), (202, "inválida"), (202, "0"), (202, None)):
+            with (
+                self.subTest(codigo=codigo, cabecera=cabecera),
+                pausas_virtuales(self.reloj) as pausas,
+                pausas.consulta("https://fuente.test/a"),
+            ):
+                with self.assertRaises(red.FormatoInesperado), pausas.respuesta_recibida(codigo, cabecera):
+                    totales_de_pagina(b"<html>", {}, 1)
+                self.assertEqual(pausas.ritmo("https://fuente.test/b").contenido_pendiente_hasta, 0)
+        with pausas_virtuales(self.reloj) as pausas, pausas.consulta("https://fuente.test/a"):
+            with pausas.respuesta_recibida(202, "900"):
+                totales_de_pagina(b"[]", {"x-wp-total": "0", "x-wp-totalpages": "0"}, 1)
+            self.assertEqual(pausas.ritmo("https://fuente.test/b").contenido_pendiente_hasta, 0)
+
+    def test_elegibilidad_se_calcula_desde_las_cabeceras_y_admite_fecha_http(self) -> None:
+        """Se conservan los novecientos segundos completos y se identifica el primer instante en UTC."""
+        ahora = datetime(2026, 12, 2, 4, tzinfo=UTC)
+        elegible = ahora + timedelta(minutes=15)
+        self.assertEqual(fecha_de_retry_after("900", ahora), (900, elegible))
+        self.assertEqual(fecha_de_retry_after("Wed, 02 Dec 2026 04:15:00 GMT", ahora), (900, elegible))
+        self.assertEqual(fecha_de_retry_after("99999999999999999999999", ahora)[1], datetime.max.replace(tzinfo=UTC))
 
     def test_429_con_retry_after_y_su_reintento(self) -> None:
         """La protesta y el reintento son dos líneas: la primera dice lo que pidió el servidor y lo que se decidió."""

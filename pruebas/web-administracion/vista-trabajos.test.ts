@@ -1,4 +1,3 @@
-import './idiomas.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ACCIONES_TRABAJO, accion } from '../../src/administracion/estado-trabajos.js';
@@ -7,7 +6,9 @@ import type { EstadoClientePanel } from '../../web/administracion/cliente.js';
 import { CLAVE_TEXTO_DE_LA_ACCION, mostrarEstadoTrabajos } from '../../web/administracion/vista-trabajos.js';
 import { TEXTOS_PANEL as TEXTOS_CA } from '../../web/idiomas/ca/panel.js';
 import { TEXTOS_PANEL as TEXTOS_ES } from '../../web/idiomas/es/panel.js';
+import { instantaneaSalud } from '../ayudas/salud-datos.ts';
 import { html, instalar, nodo } from '../web-informe-lectura/dom-doble.ts';
+import { activarIdiomaPanel } from './idiomas.ts';
 import { prepararPanel } from './panel-dom.ts';
 import { fijarReloj } from './reloj-fijo.ts';
 
@@ -338,6 +339,43 @@ test('un envío confirmado no afirma que haya comenzado, en los dos idiomas', as
   assert.match(destino.textContent ?? '', /Sol·licitud enviada al sistema d’actualització; encara no hi ha resultat/u);
   assert.doesNotMatch(destino.textContent ?? '', /En curs|en marxa/u);
   fijarIdioma('es');
+});
+
+test('el detalle técnico explica una ejecución sin recibo en ambos idiomas sin incluir campos ajenos', async (t) => {
+  const panel = await prepararPanel(t);
+  const base = terminado('ejecucion-sin-recibo');
+  assert.ok(base.resultado);
+  const ultimoFallo = { causa: 'sin-resultado' as const, paso: null, interno: 'marcador-privado' };
+  const registro = { ...base, resultado: { ...base.resultado, ultimoFallo } };
+  panel.publicar(activa(estadoTrabajos(registro)));
+  t.after(() => activarIdiomaPanel());
+  for (const [idioma, frase] of [
+    ['es', 'se detuvo sin enviar su resultado'],
+    ['ca', 'es va aturar sense enviar el resultat'],
+  ] as const) {
+    panel.cambiarIdioma(idioma);
+    const detalle = panel.campo('estado-trabajos').querySelector('details');
+    assert.ok(detalle);
+    assert.ok(detalle.textContent.includes(frase), detalle.textContent);
+    assert.doesNotMatch(detalle.textContent, /\[object Object\]|marcador-privado/u);
+  }
+});
+
+test('la causa del registro se completa con la fuente cuando llega su nombre público', async (t) => {
+  const panel = await prepararPanel(t);
+  const datos = instantaneaSalud();
+  const fuente = datos.catalogoFuentes[0];
+  assert.ok(fuente);
+  const base = terminado('rechazado');
+  assert.ok(base.resultado);
+  const ultimoFallo = { causa: 'plazo-agotado' as const, paso: fuente.id };
+  const trabajos = estadoTrabajos({ ...base, resultado: { ...base.resultado, ultimoFallo } });
+  panel.publicar(activa(trabajos));
+  const registro = panel.campo('estado-trabajos');
+  assert.match(registro.textContent, /se agotó el tiempo previsto/u);
+  assert.ok(!registro.textContent.includes(fuente.nombre));
+  panel.publicar(activa(trabajos, { datos }));
+  assert.ok(registro.textContent.includes(`en la lectura de ${fuente.nombre}`), registro.textContent);
 });
 
 test('el panel sabe nombrar cada acción de la lista cerrada, en castellano y en catalán', () => {

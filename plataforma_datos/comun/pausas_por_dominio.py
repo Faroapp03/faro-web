@@ -7,11 +7,12 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
+from datetime import UTC, datetime
 from http import HTTPStatus
 from threading import RLock
 from urllib.parse import urlparse
 
-from plataforma_datos.comun.nucleo import FormatoInesperado
+from plataforma_datos.comun.nucleo import ContenidoPendiente, FormatoInesperado
 from plataforma_datos.comun.registro_de_peticiones import RegistroDePeticiones
 from plataforma_datos.comun.ritmo_adaptativo import (
     CAIDAS,
@@ -26,6 +27,8 @@ from plataforma_datos.comun.ritmo_adaptativo import (
     RitmoDelServidor,
     ServidorAplazado,
     decidir_tras_la_falla,
+    fecha_de_retry_after,
+    segundos_de_retry_after,
 )
 from plataforma_datos.comun.turnos_entre_procesos import TurnosEntreProcesos
 
@@ -171,7 +174,12 @@ class PausasPorDominio:
         """Escribe en el registro de peticiones el intento abierto, con el ritmo en que queda su servidor."""
         ritmo, ahora = self._ritmos.get(dominio, RitmoDelServidor()), self._reloj()
         self.peticiones.cerrar(
-            ahora, escalon_despues_s=ritmo.pausa, rendido=ritmo.rendido, aplazado=ritmo.no_antes_de > ahora, **campos
+            ahora,
+            escalon_despues_s=ritmo.pausa,
+            rendido=ritmo.rendido,
+            aplazado=campos.get("error") == ServidorAplazado.__name__
+            or max(ritmo.no_antes_de, ritmo.contenido_pendiente_hasta) > ahora,
+            **campos,
         )
 
     def _aplazamiento(self, dominio: str, ritmo: RitmoDelServidor, ahora: float) -> float:
@@ -183,6 +191,7 @@ class PausasPorDominio:
         Raises:
             ServidorAplazado: Si el servidor se rindió y su aplazamiento no ha vencido: no se espera ni se envía.
         """
+        ritmo.exigir_contenido_elegible(ahora)
         ritmo.acotar_aplazamiento(ahora)
         aplazada = ritmo.espera_aplazada(ahora)
         if ritmo.rendido and aplazada > 0:
@@ -190,15 +199,42 @@ class PausasPorDominio:
             raise ServidorAplazado(f"{dominio} pidió no recibir peticiones durante un tiempo que aún no ha pasado")
         return aplazada
 
-    def anotar_codigo(self, codigo: int | str, error: BaseException | None = None) -> None:
+    def anotar_codigo(
+        self, codigo: int | str, error: BaseException | None = None, *, retry_after_s: float | None = None
+    ) -> None:
         """Anota en el registro lo que respondió el servidor del intento en curso (o SIN_RESPUESTA y su error)."""
         self._codigo = codigo
         self.registro.de(self._actual).codigos[str(codigo)] += 1
         if type(codigo) is int:
-            self.peticiones.anotar(codigo=codigo)
+            self.peticiones.anotar(codigo=codigo, retry_after_s=retry_after_s)
         elif error is not None:
             causa = getattr(error, "reason", None)
             self.peticiones.anotar(error=type(causa if isinstance(causa, BaseException) else error).__name__)
+
+    @contextmanager
+    def respuesta_recibida(self, codigo: int, retry_after: str | None) -> Iterator[None]:
+        """Registra estado y plazo del servidor aun cuando la validación del lector rechace el cuerpo.
+
+        Yields:
+            El control al lector de esa respuesta, dentro del turno del dominio.
+
+        Raises:
+            ContenidoPendiente: Conserva la causa del lector y, para un 202 con plazo, fija la primera fecha elegible.
+        """
+        recibida = datetime.now(UTC) if codigo == HTTPStatus.ACCEPTED and retry_after else None
+        self.anotar_codigo(codigo, retry_after_s=segundos_de_retry_after(retry_after, recibida))
+        try:
+            yield
+        except ContenidoPendiente as error:
+            if recibida is not None and retry_after:
+                segundos, elegible = fecha_de_retry_after(retry_after, recibida)
+                if segundos and elegible:
+                    ritmo = self._ritmos[self._actual]
+                    restante = max(0, (elegible - datetime.now(UTC)).total_seconds())
+                    ritmo.contenido_pendiente_hasta = max(ritmo.contenido_pendiente_hasta, self._reloj() + restante)
+                    self.peticiones.anotar(retry_after_s=segundos)
+                    raise ContenidoPendiente(f"{error}. Primer envío elegible: {elegible.isoformat()}") from error
+            raise
 
     def anotar_bytes(self, cantidad: int) -> None:
         """Anota en el registro de peticiones los bytes leídos de la respuesta del intento en curso."""

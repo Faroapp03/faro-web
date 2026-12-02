@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-from plataforma_datos.orquestacion.almacen_s3 import ERROR_DISPONIBILIDAD, AlmacenS3NoDisponible
+from plataforma_datos.orquestacion.almacen_s3 import ERROR_DISPONIBILIDAD, AlmacenS3NoDisponible, causa_de_espacio_local
 from plataforma_datos.orquestacion.contrato_de_trabajos import ERROR, AlmacenTrabajoInvalido
 
 if TYPE_CHECKING:
@@ -94,7 +94,10 @@ def guardar_objeto_confirmado(almacen: AlmacenGeneraciones, clave: str, origen: 
     for ultimo in (False, True):
         try:
             almacen.guardar(clave, origen, sha256, tamano)
-        except AlmacenS3NoDisponible:
+        except AlmacenS3NoDisponible as error:
+            # La comprobación remota necesita otra copia local en el mismo disco lleno.
+            if causa_de_espacio_local(error) is not None:
+                raise
             if _objeto_confirmado(almacen, clave, sha256, tamano):
                 return
             if ultimo:

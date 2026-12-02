@@ -17,7 +17,7 @@ export const TEXTOS_SESION_UNICA = {
   'panel.sesion-unica.propia': 'Tens el Tauler de Control obert en un altre dispositiu.',
   'panel.sesion-unica.retomar': 'Tancar aquella i obrir-la aquí',
   'panel.sesion-unica.tu-entrada': 'La teva entrada',
-  'panel.sesion-unica.verificacion': 'Correu, contrasenya i segon factor',
+  'panel.sesion-unica.verificacion': 'Cloudflare Access',
   'panel.sesion-unica.panel-libre': 'Lliure',
   'panel.sesion-unica.panel-ocupado': 'Obert',
   'panel.sesion-unica.panel-ocupado-id': 'Obert · {id}',

@@ -1,6 +1,7 @@
 import { texto as textoPanel } from '../scripts/textos.js';
 import { detallesDelRegistro } from './estado-visible-panel.js';
 import { fechaConUtc, fechaPanel } from './fechas-panel.js';
+import { explicarUltimoFallo } from './ultimo-fallo.js';
 /** El trabajo construye un candidato: su resultado no acredita activación ni cobertura de todas las fuentes. */
 /** @typedef {import('../../src/administracion/trabajos.ts').EstadoTrabajos} EstadoTrabajos */
 /** @typedef {import('../../src/administracion/trabajos.ts').TrabajoActualizacion} TrabajoActualizacion */
@@ -55,8 +56,8 @@ function parrafo(destino, texto) {
 export function detalleDeSolicitud(trabajo) {
   return textoPanel('panel.trabajo.detalle', { fecha: fechaPanel(trabajo.creadoEn) });
 }
-/** @param {HTMLElement} destino @param {EstadoTrabajos|null} trabajos */
-export function mostrarEstadoTrabajos(destino, trabajos) {
+/** @param {HTMLElement} destino @param {EstadoTrabajos|null} trabajos @param {import('./estado-datos.js').EstadoDatosPanel|null} [datos] */
+export function mostrarEstadoTrabajos(destino, trabajos, datos = null) {
   destino.replaceChildren();
   if (!trabajos) {
     parrafo(destino, textoPanel('panel.trabajo.consulta-inicial'));
@@ -69,7 +70,13 @@ export function mostrarEstadoTrabajos(destino, trabajos) {
   }
   parrafo(destino, resultadoDelTrabajo(trabajo));
   const { resultado, ...campos } = trabajo;
-  const detalle = detallesDelRegistro(destino, { revision: trabajos.revision, ...campos, ...resultado });
+  const { ultimoFallo, ...recibo } = resultado ?? {};
+  const detalle = detallesDelRegistro(destino, {
+    revision: trabajos.revision,
+    ...campos,
+    ...recibo,
+    ...(ultimoFallo ? { ultimoFallo: explicarUltimoFallo(ultimoFallo, datos) } : {}),
+  });
   parrafo(detalle, textoPanel('panel.solicitud-id', { v0: trabajo.solicitudId }));
   const accion = textoPanel(CLAVE_TEXTO_DE_LA_ACCION[trabajo.accion]);
   parrafo(detalle, textoPanel('panel.trabajo.fecha-solicitud', { v0: accion, v1: fechaConUtc(trabajo.creadoEn) }));

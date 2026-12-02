@@ -19,6 +19,7 @@ import type { TrabajoPrivado } from '../../administracion/trabajos.ts';
 import { esEnteroTrabajo, exigirTrabajo, objetoTrabajo } from '../../administracion/trabajos.ts';
 import { formaObservada } from '../../administracion/versiones-activacion.ts';
 import { leerCandidatoPendiente, resolverMarcaDeActivacion } from './candidato-pendiente-sqlite.ts';
+import { sinCambioRegistrado } from './marca-sin-cambio-sqlite.ts';
 import type { SqlAccesoPublico } from './sqlite.ts';
 import { identidadCoincide, leerTrabajosSqlite } from './trabajos-sqlite.ts';
 
@@ -138,6 +139,9 @@ export function reservarActivacionSqlite(
 ): ResultadoTransicionActivacion {
   const estado = leerActivacionSqlite(sql, ahora);
   const anterior = estado.ultimaActivacion;
+  if (sinCambioRegistrado(sql, solicitud)) {
+    return resultado('conflicto', estado);
+  }
   if (anterior && !anterior.reintento && coincide(anterior, solicitud)) {
     return resultado(
       solicitud.revisionEsperada === anterior.revisionBase && identidadValida(anterior, identidad, ahora)

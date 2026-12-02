@@ -14,6 +14,7 @@ forma (población de referencia, característica, categoría y total).
 import csv
 import io
 import re
+from decimal import Decimal
 
 from plataforma_datos.comun.nucleo import FormatoInesperado, exigir
 from plataforma_datos.comun.textos_y_cifras import numero_con_coma
@@ -143,3 +144,46 @@ def uso_publicado(texto: str, nombre: str) -> dict[tuple[str, str, str], float |
         exigir(clave not in cifras, f"{nombre}: fila repetida {list(clave)}")
         cifras[clave] = None if fila[3] in SIN_CIFRA else numero_publicado(fila[3], nombre, fila)
     return cifras
+
+
+def _ambito_del_error(cabecera: tuple[str, ...], fila: list[str]) -> str | None:
+    nacional = _clave(TOTAL_NACIONAL)
+    if cabecera == CON_CODIGO:
+        padre, comunidad = fila[:2]
+        if _clave(padre) == _clave("Ceuta y Melilla") and not comunidad:
+            return "Ceuta y Melilla"
+        if _clave(padre) != nacional:
+            return None
+        if not comunidad:
+            return TOTAL_NACIONAL
+        codigo, separador, nombre = comunidad.partition(" ")
+        return codigo if separador and CODIGO_POR_NOMBRE.get(_clave(nombre)) == codigo else None
+    nombre = _clave(fila[0])
+    especiales = {nacional: TOTAL_NACIONAL, _clave("Ceuta y Melilla"): "Ceuta y Melilla"}
+    return especiales.get(nombre, CODIGO_POR_NOMBRE.get(nombre))
+
+
+def _errores_completos(datos: bytes) -> dict[tuple[str, str], Decimal] | None:
+    cabecera, filas = filas_del_csv(datos.decode("utf-8-sig"), "errores de muestreo")
+    if cabecera not in (CON_CODIGO, SIN_CODIGO):
+        return None
+    celdas = {}
+    for fila in filas:
+        ambito, pregunta, valor = _ambito_del_error(cabecera, fila), fila[-2], fila[-1]
+        if not ambito or not pregunta or (ambito, pregunta) in celdas or not re.fullmatch(r"[0-9]+(?:,[0-9]+)?", valor):
+            return None
+        celdas[ambito, pregunta] = Decimal(valor.replace(",", "."))
+    return celdas or None
+
+
+def errores_equivalentes(anterior: bytes, nueva: bytes) -> bool:
+    """Compara todas las preguntas, territorios y decimales de la tabla de errores de la misma edición.
+
+    Returns:
+        Si ambos CSV tienen una de las dos cabeceras conocidas y las mismas celdas completas, sin duplicados.
+    """
+    try:
+        base = _errores_completos(anterior)
+        return base is not None and base == _errores_completos(nueva)
+    except (UnicodeError, FormatoInesperado, csv.Error):
+        return False

@@ -94,11 +94,16 @@ class PruebaBloquesRemotos(unittest.TestCase):
         self.assertEqual((self.destino / "web/recurso-599.txt").read_bytes(), b"recurso 599")
         self.assertNotIn(self.puntero, self.remoto.objetos)
 
-    def test_puntero_cortado_no_publica_marcador_y_reintento_es_idempotente(self) -> None:
-        """Una respuesta perdida puede dejar el puntero comprometido; el reintento coteja los bytes existentes."""
+    def test_puntero_sin_acuse_ni_lectura_no_publica_marcador_y_reintento_es_idempotente(self) -> None:
+        """Sin acuse ni lectura independiente se detiene aunque el puntero exista; el reintento lo confirma."""
         self.remoto.corte = (self.puntero, "despues")
-        with self.assertRaises(artefactos.AlmacenArtefactosInvalido):
+        with (
+            mock.patch.object(self.remoto, "leer_control", side_effect=OSError("Lectura interrumpida")) as lectura,
+            self.assertRaises(artefactos.AlmacenArtefactosInvalido),
+        ):
             self.guardar()
+        lectura.assert_called_once()
+        self.assertEqual(lectura.call_args.args[0], self.puntero)
         self.assertNotIn(self.marcador, self.remoto.objetos)
         objetos = dict(self.remoto.objetos)
         self.assertIn(self.puntero, objetos)

@@ -731,6 +731,11 @@ Los valores de confianza del servidor deben coincidir con el repositorio, el wor
 Restringir quién puede modificar esa rama, el workflow y sus secretos: el código autorizado del job
 forma parte de la confianza del ejecutor.
 
+Calidad y Actualizar registran máscaras por campo en el runner alojado de GitHub al entrar en cada paso que
+recibe un secreto compuesto. Se protegen el destino y la cuenta de R2, las claves privadas de firma y los
+identificadores de los perfiles de despliegue. El registro usa la orden `add-mask` y se completa antes de
+ejecutar el consumidor. Un JSON ilegible interrumpe ese paso con un mensaje genérico.
+
 Los jobs de construcción y de activación conceden `contents: read` e `id-token: write`; el de aviso, descrito
 [abajo](#aviso-cuando-la-actualización-falla-o-termina-sin-publicar), solo `issues: write`. La reserva y el permiso de inicio del servidor
 controlan la exclusión entre trabajos. Los runs a demanda y los ensayos comparten además el grupo de concurrencia
@@ -838,6 +843,10 @@ Para recibirlo, en el correo de la cuenta de GitHub que lo recibirá:
 2. En **Settings → Notifications** de la cuenta, dejar activadas las notificaciones por correo y comprobar que el
    correo de notificaciones es el que se lee a diario.
 3. Para ver cómo llega, abrir una incidencia de prueba con la etiqueta `actualizacion-fallida` y cerrarla.
+
+Con las incidencias deshabilitadas, el trabajo conserva los contadores de diagnóstico y anota esa configuración en el
+resumen. El panel del vigilante muestra por separado los intentos y la entrega del aviso privado. Si las incidencias
+están habilitadas y GitHub rechaza el aviso, el trabajo deja una advertencia visible en la ejecución.
 
 GitHub no avisa a quien provoca una actividad por esa misma actividad; por eso la incidencia la abre el workflow con
 su propio token, y no la cuenta del responsable.

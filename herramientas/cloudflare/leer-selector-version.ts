@@ -56,36 +56,66 @@ async function pedirJson(
   exigir(objeto(documento) && documento.success === true, 'resultado-invalido');
   return documento;
 }
+function paginaDelCatalogo(documento: Record<string, unknown>, pagina: number) {
+  const filas = documento.result;
+  const info = documento.result_info;
+  exigir(
+    Array.isArray(filas) && filas.length <= POR_PAGINA && objeto(info) && info.page === pagina,
+    'resultado-invalido',
+  );
+  const total = info.total_pages;
+  exigir(
+    total === undefined ||
+      (typeof total === 'number' && Number.isSafeInteger(total) && total >= pagina && total <= MAX_PAGINAS),
+    'resultado-invalido',
+  );
+  const porPagina = info.per_page === undefined ? POR_PAGINA : info.per_page;
+  exigir(
+    typeof porPagina === 'number' &&
+      Number.isSafeInteger(porPagina) &&
+      porPagina >= 1 &&
+      porPagina <= POR_PAGINA &&
+      filas.length <= porPagina,
+    'resultado-invalido',
+  );
+  exigir(info.count === undefined || info.count === filas.length, 'resultado-invalido');
+  return { filas, total, porPagina };
+}
 async function idDelWorker(base: string, nombre: unknown, token: string, pedir: typeof fetch): Promise<string> {
-  let encontrado: string | null = null;
-  let total = 1;
-  for (let pagina = 1; pagina <= total; pagina++) {
+  const nombres = new Map<string, string>();
+  const ids = new Set<string>();
+  let total: number | undefined;
+  let porPagina = POR_PAGINA;
+  for (let pagina = 1; pagina <= MAX_PAGINAS; pagina++) {
     const documento = await pedirJson(
       `${base}?page=${pagina}&per_page=${POR_PAGINA}&order_by=name&order=asc`,
       token,
       LIMITE_LISTA,
       pedir,
     );
-    exigir(Array.isArray(documento.result) && objeto(documento.result_info), 'resultado-invalido');
-    const info = documento.result_info;
-    exigir(
-      info.page === pagina && typeof info.total_pages === 'number' && Number.isSafeInteger(info.total_pages),
-      'resultado-invalido',
-    );
-    exigir(
-      info.total_pages >= 1 && info.total_pages <= MAX_PAGINAS && (pagina === 1 || info.total_pages === total),
-      'resultado-invalido',
-    );
-    total = info.total_pages;
-    for (const item of documento.result) {
-      if (objeto(item) && item.name === nombre) {
-        exigir(encontrado === null && texto(item.id, ID_WORKER), 'resultado-invalido');
-        encontrado = item.id;
-      }
+    const lote = paginaDelCatalogo(documento, pagina);
+    exigir(pagina === 1 || (lote.total === total && lote.porPagina === porPagina), 'resultado-invalido');
+    total = lote.total;
+    porPagina = lote.porPagina;
+    for (const fila of lote.filas) {
+      exigir(
+        objeto(fila) && typeof fila.name === 'string' && fila.name.length > 0 && texto(fila.id, ID_WORKER),
+        'resultado-invalido',
+      );
+      exigir(!nombres.has(fila.name) && !ids.has(fila.id), 'resultado-invalido');
+      nombres.set(fila.name, fila.id);
+      ids.add(fila.id);
     }
+    // El listado de Workers sin total termina en una página vacía, incluso si la anterior fue corta.
+    if (total === undefined ? lote.filas.length === 0 : pagina === total) {
+      exigir(typeof nombre === 'string', 'resultado-invalido');
+      const id = nombres.get(nombre);
+      exigir(id !== undefined, 'resultado-invalido');
+      return id;
+    }
+    exigir(lote.filas.length > 0, 'resultado-invalido');
   }
-  exigir(encontrado !== null, 'resultado-invalido');
-  return encontrado;
+  throw new ErrorVersionesCloudflare('resultado-invalido');
 }
 function selectorDe(documento: Record<string, unknown>, versionId: string): string {
   const contenido = documento.result;

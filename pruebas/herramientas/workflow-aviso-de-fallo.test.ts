@@ -99,6 +99,8 @@ test('el trabajo de aviso solo escribe incidencias y no recibe secretos, variabl
     'ESTADO_DIAGNOSTICO',
     'GH_REPO',
     'GH_TOKEN',
+    'INCIDENCIAS_HABILITADAS',
+    'RECIBO_CONFIRMADO',
     'RESULTADO_ACTIVACION',
     'RESULTADO_CANDIDATO',
     'RESULTADO_CICLO',
@@ -140,16 +142,19 @@ interface Caso {
   abierta?: string;
   /** Salida `resultado_ciclo` del candidato; por defecto, un ciclo validado. */
   resultado?: string;
+  reciboConfirmado?: string;
   aDemanda?: boolean;
   diagnostico?: string;
   avisos?: string;
   fallaGh?: string;
+  incidencias?: boolean;
 }
 interface Resultado {
   estado: number | null;
   ordenes: string[][];
   resumen: string;
   stderr: string;
+  stdout: string;
 }
 function ejecutar(t: { after: (f: () => void) => void }, caso: Caso, guion = texto(paso(PASO).run)): Resultado {
   const carpeta = mkdtempSync(join(realpathSync(tmpdir()), 'aviso de fallo '));
@@ -170,10 +175,12 @@ function ejecutar(t: { after: (f: () => void) => void }, caso: Caso, guion = tex
       GITHUB_RUN_ID: '987654',
       GITHUB_RUN_ATTEMPT: '1',
       GH_TOKEN: 'sin-valor',
+      INCIDENCIAS_HABILITADAS: String(caso.incidencias ?? true),
       GH_REPO: 'propietario/repositorio',
       RESULTADO_CANDIDATO: caso.candidato,
       RESULTADO_ACTIVACION: caso.activacion,
       RESULTADO_CICLO: caso.resultado ?? 'validado',
+      RECIBO_CONFIRMADO: caso.reciboConfirmado ?? '',
       ESTADO_DIAGNOSTICO: caso.diagnostico ?? '',
       ENTRADA_A_DEMANDA: String(caso.aDemanda ?? false),
       FALSO_ABIERTA: caso.abierta ?? '',
@@ -188,7 +195,7 @@ function ejecutar(t: { after: (f: () => void) => void }, caso: Caso, guion = tex
     .split(SEPARADOR_ORDEN)
     .filter((o) => o !== '')
     .map((o) => o.split(SEPARADOR_ARGUMENTO).slice(0, -1));
-  return { estado: r.status, ordenes, resumen: readFileSync(resumen, 'utf8'), stderr: r.stderr };
+  return { estado: r.status, ordenes, resumen: readFileSync(resumen, 'utf8'), stderr: r.stderr, stdout: r.stdout };
 }
 /** Las órdenes que cambian algo en GitHub: todo lo que no es leer. */
 function escrituras(r: Resultado): string[] {
@@ -305,6 +312,19 @@ test('si no consta cómo terminó el ciclo, no se abre ni se cierra nada y el re
   assert.deepEqual(escrituras(sinEjecutar), []);
 });
 
+test('el aviso recupera un veredicto omitido únicamente con el acuse cerrado de una activación correcta', (t) => {
+  const base = { candidato: 'success', activacion: 'success', resultado: '', abierta: '7' };
+  const rechazo = ejecutar(t, { ...base, reciboConfirmado: '✗' });
+  assert.equal(rechazo.estado, 0, rechazo.stderr);
+  assert.deepEqual(escrituras(rechazo), ['issue comment']);
+  const positivo = ejecutar(t, { ...base, reciboConfirmado: '✓' });
+  assert.equal(positivo.estado, 0, positivo.stderr);
+  assert.deepEqual(escrituras(positivo), ['issue close']);
+  for (const desconocido of ['', 'otro']) {
+    assert.deepEqual(escrituras(ejecutar(t, { ...base, reciboConfirmado: desconocido })), []);
+  }
+});
+
 test('el job independiente distingue un diagnóstico interrumpido de un ejecutor sin último acuse', (t) => {
   const antes = { candidato: 'cancelled', activacion: 'skipped', resultado: '' };
   assert.match(ejecutar(t, antes).resumen, /"diagnosticosEstadoDesconocido":1/);
@@ -364,12 +384,26 @@ test('fuera de un run a demanda no se consulta la reserva: el fallo se avisa sie
   assert.equal(r.ordenes.filter((o) => o[0] === 'api').length, 0);
 });
 
+test('con las incidencias deshabilitadas se conserva el diagnóstico y se omite el envío público', (t) => {
+  const caso = { candidato: 'failure', activacion: 'skipped', diagnostico: 'interrumpido', incidencias: false };
+  const fallo = ejecutar(t, caso);
+  assert.equal(fallo.estado, 0, fallo.stderr);
+  assert.deepEqual(fallo.ordenes, []);
+  assert.match(fallo.resumen, /"diagnosticosInterrumpidos":1/);
+  assert.match(fallo.resumen, /Incidencias deshabilitadas/);
+  const exito = ejecutar(t, { candidato: 'success', activacion: 'success', incidencias: false });
+  assert.equal(exito.estado, 0, exito.stderr);
+  assert.deepEqual(exito.ordenes, []);
+  assert.doesNotMatch(exito.stdout, /::warning/);
+});
+
 test('si la API de GitHub falla, el paso termina con error para que el resumen lo cuente', (t) => {
   const r = ejecutar(t, { candidato: 'failure', activacion: 'skipped', fallaGh: 'issue list' });
   assert.notEqual(r.estado, 0);
   assert.deepEqual(escrituras(r), []);
   const resumen = ejecutar(t, { candidato: 'failure', activacion: 'skipped' }, texto(paso(PASO_RESUMEN).run));
   assert.equal(resumen.estado, 0, resumen.stderr);
+  assert.match(resumen.stdout, /::warning title=Aviso por incidencias fallido/);
   assert.match(resumen.resumen, /No se ha podido abrir, actualizar ni cerrar la incidencia del ciclo/);
 });
 

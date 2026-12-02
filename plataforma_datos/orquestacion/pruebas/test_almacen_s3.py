@@ -1,5 +1,6 @@
 """SDK S3 real con respuestas locales interceptadas y Stubber, nunca sockets de red ni credenciales reales."""
 
+import errno
 import hashlib
 import io
 import json
@@ -24,6 +25,7 @@ from plataforma_datos.orquestacion import almacen_s3 as s3
 from plataforma_datos.orquestacion import cliente_s3
 from plataforma_datos.orquestacion import diario_mantenimiento as diario
 from plataforma_datos.orquestacion.configuracion_almacen_s3 import AlmacenS3Invalido, ConfiguracionAlmacenS3
+from plataforma_datos.orquestacion.controles_confirmados import guardar_objeto_confirmado
 
 AGENTE_PRUEBA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
@@ -472,6 +474,55 @@ class PruebaAlmacenS3(unittest.TestCase):
                     self.almacen.guardar(CLAVE, self.origen, HUELLA, len(CONTENIDO))
                 stub.assert_no_pending_responses()
             self.assertTrue(cuerpo.closed)
+
+    def test_disco_lleno_se_distingue_en_la_copia_local_de_subida_y_descarga(self) -> None:
+        """Las dos operaciones preservan el errno del disco y descartan nombre, ruta y mensaje privados."""
+        for temporal, operacion, ruta in (
+            ("TemporaryFile", self.almacen.guardar, self.origen),
+            ("NamedTemporaryFile", self.almacen.recuperar, self.destino),
+        ):
+            with (
+                self.subTest(temporal=temporal),
+                mock.patch.object(tempfile, temporal, side_effect=OSError(errno.ENOSPC, "detalle privado", str(ruta))),
+                self.assertRaises(s3.AlmacenS3NoDisponible) as capturado,
+            ):
+                operacion(CLAVE, ruta, HUELLA, len(CONTENIDO))
+            causa = capturado.exception.__cause__
+            self.assertIsInstance(causa, OSError)
+            self.assertEqual(causa.errno, errno.ENOSPC)
+            self.assertIsNone(causa.filename)
+            self.assertNotIn("detalle privado", str(causa))
+        self.assertFalse(self.destino.exists())
+
+    def comprobar_guardado_sin_espacio(self, respuesta_get: OSError) -> None:
+        """El disco se llena en la copia previa al PUT. El conciliador y el supervisor comparten la causa."""
+        ruta = self.temporal / "diario.jsonl"
+        with (
+            diario.abrir(ruta, {}, consola=False),
+            mock.patch.object(tempfile, "TemporaryFile", side_effect=OSError(errno.ENOSPC, "detalle privado")) as copia,
+            mock.patch.object(self.almacen, "_descargar", side_effect=respuesta_get) as lectura,
+            mock.patch.object(diario.time, "sleep") as dormir,
+            self.assertRaises(s3.AlmacenS3NoDisponible) as capturado,
+        ):
+            diario.conservar_con_reintento(
+                "conservar-piezas-artefacto",
+                lambda: guardar_objeto_confirmado(self.almacen, CLAVE, self.origen, HUELLA, len(CONTENIDO)),
+            )
+        eventos = [json.loads(linea) for linea in ruta.read_text().splitlines()]
+        self.assertEqual([(e["estado"], e.get("causa")) for e in eventos], [("inicio", None), ("error", "disco-lleno")])
+        self.assertEqual(str(capturado.exception), s3.ERROR_DISPONIBILIDAD)
+        self.assertNotIn("detalle privado", ruta.read_text())
+        copia.assert_called_once()
+        lectura.assert_not_called()
+        dormir.assert_not_called()
+
+    def test_disco_lleno_no_consulta_un_objeto_ausente_ni_repite_el_guardado(self) -> None:
+        """Un objeto ausente no justifica reconstruir la copia que falló por falta de espacio."""
+        self.comprobar_guardado_sin_espacio(s3.AlmacenS3Ausente(s3.ERROR_AUSENTE))
+
+    def test_disco_lleno_no_pierde_la_causa_si_el_almacen_tampoco_responde(self) -> None:
+        """La indisponibilidad de la lectura remota no puede tapar el error local ya acreditado."""
+        self.comprobar_guardado_sin_espacio(s3.AlmacenS3NoDisponible(s3.ERROR_DISPONIBILIDAD))
 
     def test_recuperar_promueve_solo_archivo_completo_verificado(self) -> None:
         """La salida nueva conserva bytes exactos y se retira solo el temporal propio."""

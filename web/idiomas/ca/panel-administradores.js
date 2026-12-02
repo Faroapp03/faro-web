@@ -2,7 +2,7 @@
 export const TEXTOS_ADMINISTRADORES = {
   'panel.administradores.titulo': 'Administradors',
   'panel.administradores.explicacion':
-    'Qui pot entrar al Tauler de Control. Cada administrador hi entra amb el seu correu i un segon factor; per afegir o retirar algú cal que tinguis oberta la sessió única.',
+    'Cloudflare Access verifica la identitat de cada administrador. Obre la sessió única per afegir o retirar algú.',
   'panel.administradores.resumen.total.uno': '{cantidad} administrador',
   'panel.administradores.resumen.total.varios': '{cantidad} administradors',
   'panel.administradores.resumen.pendientes.uno': '{cantidad} invitació pendent',
@@ -16,7 +16,7 @@ export const TEXTOS_ADMINISTRADORES = {
   'panel.administradores.csv.anadido-por': 'Afegit per',
   'panel.administradores.csv.fecha': 'Data d’alta',
   'panel.administradores.csv.entrada': 'Darrera entrada',
-  'panel.administradores.csv.segundo-factor': 'Segon factor',
+  'panel.administradores.csv.segundo-factor': 'Segon factor acreditat per Access',
   'panel.administradores.csv.si': 'Sí',
   'panel.administradores.csv.no': 'No',
   'panel.administradores.tu': 'tu',
@@ -32,7 +32,8 @@ export const TEXTOS_ADMINISTRADORES = {
   'panel.administradores.anadido.por': 'per {correo}',
   'panel.administradores.entrada.nunca': 'Encara no hi ha entrat',
   'panel.administradores.entrada.con-segundo-factor': 'amb segon factor',
-  'panel.administradores.entrada.sin-segundo-factor': 'sense segon factor',
+  'panel.administradores.entrada.sin-segundo-factor': 'Access no va acreditar cap segon factor',
+  'panel.administradores.entrada.factor-desconocido': 'sense informació sobre el segon factor',
   'panel.administradores.retirar': 'Retirar',
   'panel.administradores.retirar-a': 'Retirar {correo}',
   'panel.administradores.confirmar.administrador':
@@ -58,7 +59,7 @@ export const TEXTOS_ADMINISTRADORES = {
   'panel.administradores.alta.ejemplo': 'nom@institucio.cat',
   'panel.administradores.alta.enviar': 'Afegir',
   'panel.administradores.alta.ayuda':
-    'La persona constarà com a «Pendent» fins que hi entri per primera vegada. En entrar, Cloudflare li demanarà que confirmi el correu i que registri el segon factor.',
+    'La persona constarà com a «Pendent» fins que hi entri per primera vegada. Cloudflare Access en verificarà la identitat abans que pugui fer servir el tauler.',
   'panel.administradores.hecho.anadir': 'Administrador afegit.',
   'panel.administradores.hecho.retirar': 'Administrador retirat. Ja no pot entrar al Tauler de Control.',
   'panel.administradores.hecho.reintentar': 'Retirada completada també a Cloudflare Access.',

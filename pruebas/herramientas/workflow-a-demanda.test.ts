@@ -234,6 +234,14 @@ def reserva_del_run(entorno):
 falso.ReservaNoConcedida = ReservaNoConcedida
 falso.reserva_del_run = reserva_del_run
 sys.modules[falso.__name__] = falso
+def resultado_del_run(entorno):
+    estado = entorno['RECIBO_FICTICIO']
+    if estado == 'ausente':
+        raise ValueError('valor-privado-de-prueba')
+    return estado
+recuperacion = types.ModuleType('plataforma_datos.orquestacion.resultado_del_candidato')
+recuperacion.resultado_del_run = resultado_del_run
+sys.modules[recuperacion.__name__] = recuperacion
 def ejecutar(args, **opciones):
     print(json.dumps([os.environ['FARO_SOLICITUD_ID'], os.environ['FARO_REVISION_RESERVA'], len(consultas)], separators=(',', ':')))
     return types.SimpleNamespace(returncode=0)
@@ -249,6 +257,8 @@ test('la activación consulta su reserva solo si un run a demanda llega sin las 
     ['true', '', '', 'concedida', 0, `${JSON.stringify([SOLICITUD_DEMANDA, '9', 1])}\n`],
     ['true', SOLICITUD_SERVIDOR, '7', 'concedida', 0, `${JSON.stringify([SOLICITUD_SERVIDOR, '7', 0])}\n`],
     ['false', SOLICITUD_SERVIDOR, '7', 'concedida', 0, `${JSON.stringify([SOLICITUD_SERVIDOR, '7', 0])}\n`],
+    ['true', SOLICITUD_DEMANDA, '', 'concedida', 0, `${JSON.stringify([SOLICITUD_DEMANDA, '9', 1])}\n`],
+    ['true', '', '9', 'concedida', 0, `${JSON.stringify([SOLICITUD_DEMANDA, '9', 1])}\n`],
     ['true', '', '', 'rechazada', 1, '::error title=Faro · reserva::El servidor no ha concedido la reserva.\n'],
   ] as const;
   for (const [demanda, solicitud, revision, consulta, salida, esperado] of casos) {
@@ -267,12 +277,60 @@ test('la activación consulta su reserva solo si un run a demanda llega sin las 
         FARO_SOLICITUD_ID: solicitud,
         FARO_REVISION_RESERVA: revision,
         CONSULTA: consulta,
+        FARO_RESULTADO_DEL_CANDIDATO: 'validado',
       },
       encoding: 'utf8',
       timeout: PLAZO_MS,
     });
     assert.equal(r.status, salida, r.stderr);
     assert.equal(r.stdout, esperado);
+  }
+});
+
+test('una salida de estado suprimida se recupera del recibo antes de usar las credenciales de despliegue', (t) => {
+  const activar = porNombre(workflow().publicacion, 'Activar o recuperar el candidato conservado');
+  const codigo = texto(activar.run).split("<<'PY'\n")[1]?.split('\nPY')[0];
+  assert.ok(codigo);
+  const casos = [
+    ['validado', '', 0, true, '✓'],
+    ['sin-pendientes', '', 0, true, '✓'],
+    ['rechazado', '', 0, false, '✗'],
+    ['ausente', '', 1, false, ''],
+    ['contradictorio', '444', 1, false, ''],
+  ] as const;
+  for (const [resultado, revision, estado, despliegue, marca] of casos) {
+    const raiz = carpeta(t, `salida omitida ${resultado}`);
+    const archivo = join(raiz, 'salidas');
+    const r: SpawnSyncReturns<string> = spawnSync(PYTHON, ['-c', SONDA_CONSULTA + codigo], {
+      env: {
+        PATH: '/usr/bin:/bin',
+        HOME: raiz,
+        RUNNER_TEMP: raiz,
+        GITHUB_WORKSPACE: raiz,
+        GITHUB_OUTPUT: archivo,
+        GITHUB_RUN_ATTEMPT: '1',
+        FARO_ORIGEN_PUBLICO: 'https://web.example',
+        FARO_ACTUALIZACION_ORIGEN: 'https://servidor.example',
+        FARO_CLOUDFLARE_CONFIGURACION_JSON: '{}',
+        FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON: '{}',
+        FARO_A_DEMANDA: 'true',
+        FARO_SOLICITUD_ID: '',
+        FARO_REVISION_RESERVA: revision,
+        FARO_RESULTADO_DEL_CANDIDATO: '',
+        CONSULTA: 'concedida',
+        RECIBO_FICTICIO: resultado,
+      },
+      encoding: 'utf8',
+      timeout: PLAZO_MS,
+    });
+    assert.equal(r.status, estado, r.stderr);
+    assert.equal(existsSync(join(raiz, 'trabajos')), despliegue);
+    assert.equal(existsSync(archivo) ? readFileSync(archivo, 'utf8') : '', marca ? `recibo_confirmado=${marca}\n` : '');
+    if (despliegue) {
+      assert.equal(r.stdout, `${JSON.stringify([SOLICITUD_DEMANDA, '9', 1])}\n`);
+    } else {
+      assert.doesNotMatch(r.stdout + r.stderr, /valor-privado|444|22222222/);
+    }
   }
 });
 

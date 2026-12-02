@@ -133,6 +133,7 @@ class TurnosEntreProcesos:
         while True:
             esperado += self._bloquear(descriptor, hasta)
             ritmo = RitmoDelServidor.desde_bytes(os.pread(del_ritmo, BYTES_DEL_RITMO, 0))
+            ritmo.exigir_contenido_elegible(self._reloj())
             if ritmo.acotar_aplazamiento(self._reloj()):
                 self._anotar(del_ritmo, ritmo.a_bytes())  # recortado para todos, no solo para esta espera
             aplazada = ritmo.espera_aplazada(self._reloj())

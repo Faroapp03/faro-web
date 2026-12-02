@@ -75,6 +75,20 @@ class ClienteRanuras:
             exigir(all(actual["trabajo"][k] == solicitud[k] for k in ("solicitudId", "revisionReserva", "runId")))
         return respuesta
 
+    def confirmar_sin_cambio(self, solicitud: dict[str, Any], comprobacion: dict[str, Any]) -> str:
+        """Confirma solo la marca del mismo recibo conservando la publicación que ya servía esos bytes.
+
+        Returns:
+            Estado aplicado o repetido corroborado con todos los campos enviados.
+        """
+        respuesta = objeto(
+            self._pedir({"operacion": "reservar-ranuras", "solicitud": solicitud, "ancla": comprobacion}),
+            "estado,solicitud,comprobacion",
+        )
+        exigir(respuesta["estado"] in ("aplicado", "repetido"))
+        exigir(respuesta["solicitud"] == solicitud and respuesta["comprobacion"] == comprobacion)
+        return respuesta["estado"]
+
     def leer(self, referencia: dict[str, Any]) -> dict[str, Any] | None:
         """Lee el ancla y la fase autorizadas para esta ejecución.
 

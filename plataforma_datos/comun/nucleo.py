@@ -60,6 +60,10 @@ class FormatoInesperado(ErrorFuente):
     """Un original no tiene la estructura que se espera de él."""
 
 
+class ContenidoPendiente(FormatoInesperado):
+    """El servidor respondió, pero la lectura reconoció una página intermedia en lugar de la colección."""
+
+
 class OriginalCambiado(ErrorFuente):
     """La versión oficial ha cambiado respecto al original conservado."""
 
@@ -118,6 +122,7 @@ class ReglaDeCambio(NamedTuple):
     equivalentes: Callable[[bytes, bytes], bool] | None = None
     huella_registrada: str | None = None
     aceptar_cambio: bool = False
+    guardar_descarga_equivalente: bool = False  # para recibos que exigen la huella exacta de la respuesta
 
 
 # Regla por defecto: ninguna descarga distinta del original se admite sin que una persona lo decida.

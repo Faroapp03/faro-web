@@ -2,7 +2,7 @@
   "version": 1,
   "python": "3.12",
   "requisitos": {
-    "requirements.txt": "7b02904f6d2a65f0839c2674e95a868c2a777b13af06a88eefe29dda36df69a8",
+    "requirements.txt": "bd23ae4f35945ce25b7fbbb350a8138a89e211e5ba662d7e53261d73c0ef7dc7",
     "requirements-dev.txt": "77aa97448bd97b587f6e863b3e7c30644c140a590b05a814794759679eacd3fc"
   },
   "comunes": [
@@ -72,11 +72,11 @@
     },
     {
       "nombre": "pypdf",
-      "version": "6.21.2",
-      "archivo": "pypdf-6.21.2-py3-none-any.whl",
-      "url": "https://files.pythonhosted.org/packages/1b/4d/c9d2d67f204eff463237a1a8f5e25a6923b7b1043982b91fcaf104c8ef60/pypdf-6.21.2-py3-none-any.whl",
-      "sha256": "1d44d1a3a200f25062adff0085b02040e4646431ac2ccac22e42679e91466084",
-      "bytes": 407766
+      "version": "6.21.4",
+      "archivo": "pypdf-6.21.4-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/3f/4b/77e8ad4ac42c9d93600f40541a50e9feb3a61d2bbee2d76f659346072051/pypdf-6.21.4-py3-none-any.whl",
+      "sha256": "33e4fb41ca352810eb4e9838aa0d82d6888a5f8bf682f43e99cce5faa666255c",
+      "bytes": 410430
     },
     {
       "nombre": "certifi",

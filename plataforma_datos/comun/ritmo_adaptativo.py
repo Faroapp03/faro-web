@@ -29,7 +29,7 @@ import math
 import os
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import URLError
@@ -116,6 +116,18 @@ class RitmoDelServidor:
     bajada: int = 0  # pasos bajados desde la pausa de partida; solo cuenta en el primer escalón
     correctas: int = 0  # respuestas correctas seguidas desde el último paso de bajada
 
+    contenido_pendiente_hasta: float = 0.0  # hora monotónica de elegibilidad tras un HTTP 202 rechazado
+
+    def exigir_contenido_elegible(self, ahora: float) -> None:
+        """Impide otra petición antes de que el contenido pendiente sea elegible.
+
+        Raises:
+            ServidorAplazado: Si el plazo del 202 sigue vigente; otras fuentes pueden continuar.
+        """
+        if self.contenido_pendiente_hasta > ahora:
+            restante = math.ceil(self.contenido_pendiente_hasta - ahora)
+            raise ServidorAplazado(f"Respuesta 202 pendiente: faltan {restante} s hasta el primer envío elegible")
+
     @property
     def pausa(self) -> float:
         """Los segundos de su escalón actual o, si no ha protestado y ha bajado, los de su paso de bajada."""
@@ -200,6 +212,7 @@ class RitmoDelServidor:
         campos = {
             "escalon": self.escalon,
             "no_antes_de": self.no_antes_de,
+            "contenido_pendiente_hasta": self.contenido_pendiente_hasta,
             "espera_acumulada_s": self.espera_acumulada_s,
             "protestas_arriba": self.protestas_arriba,
             "reintentos": self.reintentos,
@@ -224,6 +237,7 @@ class RitmoDelServidor:
             datos = json.loads(contenido.decode("ascii"))
             escalon, no_antes_de, acumulada = datos["escalon"], datos["no_antes_de"], datos["espera_acumulada_s"]
             arriba, reintentos = datos["protestas_arriba"], datos["reintentos"]
+            pendiente = datos.get("contenido_pendiente_hasta", 0.0)
             bajada, correctas = datos["bajada"], datos["correctas"]
         except (UnicodeDecodeError, ValueError, TypeError, KeyError):
             return prudente
@@ -231,9 +245,16 @@ class RitmoDelServidor:
         valido = type(escalon) is int and PRIMER_ESCALON <= escalon <= ULTIMO_ESCALON and contadores
         if not (valido and _numero_finito(no_antes_de) and _numero_finito(acumulada) and acumulada >= 0):
             return prudente
-        if bajada > len(BAJADA_S) or correctas >= CORRECTAS_PARA_BAJAR:
+        if (
+            not _numero_finito(pendiente)
+            or pendiente < 0
+            or bajada > len(BAJADA_S)
+            or correctas >= CORRECTAS_PARA_BAJAR
+        ):
             return prudente
-        return cls(escalon, float(no_antes_de), float(acumulada), arriba, reintentos, bajada, correctas)
+        return cls(
+            escalon, float(no_antes_de), float(acumulada), arriba, reintentos, bajada, correctas, float(pendiente)
+        )
 
 
 def escalon_que_cubre(segundos: float) -> int:
@@ -249,7 +270,9 @@ def _numero_finito(valor: object) -> bool:
     return type(valor) in (int, float) and math.isfinite(valor)
 
 
-def segundos_de_retry_after(valor: str | None, ahora: datetime | None = None) -> float | None:
+def segundos_de_retry_after(
+    valor: str | None, ahora: datetime | None = None, *, tope: float = TOPE_RETRY_AFTER_S
+) -> float | None:
     """Lo que pide esperar una cabecera Retry-After, en segundos (RFC 9110 §10.2.3), con el tope de TOPE_RETRY_AFTER_S.
 
     Admite segundos enteros («120») o una fecha HTTP («Sun, 29 Nov 2026 08:00:00 GMT»); una fecha pasada es 0.
@@ -261,7 +284,7 @@ def segundos_de_retry_after(valor: str | None, ahora: datetime | None = None) ->
         return None
     texto = valor.strip()
     if texto.isascii() and texto.isdigit():
-        return min(float(texto), TOPE_RETRY_AFTER_S)
+        return min(float(texto), tope)
     try:
         fecha = parsedate_to_datetime(texto)
     except (TypeError, ValueError, OverflowError):
@@ -269,7 +292,21 @@ def segundos_de_retry_after(valor: str | None, ahora: datetime | None = None) ->
     if fecha.tzinfo is None:
         return None
     referencia = ahora if ahora is not None else datetime.now(UTC)
-    return min(max((fecha - referencia).total_seconds(), 0.0), TOPE_RETRY_AFTER_S)
+    return min(max((fecha - referencia).total_seconds(), 0.0), tope)
+
+
+def fecha_de_retry_after(valor: str, recibida: datetime) -> tuple[float | None, datetime | None]:
+    """Fecha elegible para una respuesta pendiente, aunque exceda el tope de espera activa del proceso.
+
+    Returns:
+        El intervalo completo y la fecha UTC desde la recepción; si excede el calendario, su último instante.
+    """
+    ultima = datetime.max.replace(tzinfo=UTC)
+    limite = (ultima - recibida).total_seconds()
+    segundos = segundos_de_retry_after(valor, recibida, tope=limite)
+    if segundos is None:
+        return None, None
+    return segundos, ultima if segundos >= limite else recibida + timedelta(seconds=segundos)
 
 
 @dataclass
@@ -448,7 +485,7 @@ class RegistroDelRitmo:
                 "retry_after_s": list(registro.retry_after_s),
                 "sin_reintento": dict(sorted(registro.sin_reintento.items())),
                 "rendido": ritmo.rendido,
-                "aplazado": ahora is not None and ritmo.no_antes_de > ahora,
+                "aplazado": ahora is not None and max(ritmo.no_antes_de, ritmo.contenido_pendiente_hasta) > ahora,
             }
         return salida
 

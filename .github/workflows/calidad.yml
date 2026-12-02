@@ -92,7 +92,9 @@ jobs:
           FARO_ALMACEN_S3: ${{ secrets.FARO_ALMACEN_S3 }}
           FARO_ALMACEN_ACCESS_KEY_ID: ${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}
           FARO_ALMACEN_SECRET_ACCESS_KEY: ${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}
-        run: .venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.tabla_privada recuperar
+        run: |
+          /usr/bin/python3 -IS herramientas/mantenimiento/mascaras-del-runner.py
+          .venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.tabla_privada recuperar
 
       # Los controles de pocos segundos van antes que navegadores y baterías: un fallo de estilo se ve enseguida.
       - name: Comprobar tipos, estilo y juntas

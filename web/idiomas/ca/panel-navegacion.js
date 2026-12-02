@@ -26,7 +26,7 @@ export const TEXTOS_NAVEGACION = {
   'panel.frase.secciones': 'Quines pàgines del web estan obertes al públic.',
   'panel.frase.conectividad': 'Les connexions per a aplicacions, assistents i agents d’IA.',
   'panel.frase.administradores':
-    'Qui pot entrar al Tauler de Control. Cada administrador hi entra amb el seu correu, la seva contrasenya i un segon factor; els canvis necessiten la sessió única.',
+    'Consulta qui pot entrar al Tauler de Control. Per canviar la llista, obre la sessió única.',
   'panel.frase.instituciones': 'Les institucions convidades i les seves claus per a l’API.',
   'panel.frase.claves': 'Els registres d’ús de l’API, dels assistents i dels agents.',
   'panel.frase.avisos': 'A quina adreça arriben els avisos per correu si l’actualització s’atura.',

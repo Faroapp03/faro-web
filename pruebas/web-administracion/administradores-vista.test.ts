@@ -95,13 +95,32 @@ test('la barra de órdenes resume total y pendientes en singular o plural y en l
   assert.equal(resumenDeLista(LISTA_TIPADA), '3 administradors · 1 invitació pendent');
 });
 
+test('la última entrada distingue un factor no acreditado de un dato desconocido', async (t) => {
+  const raiz = dom(t);
+  const lista = {
+    ...LISTA,
+    administradores: [
+      fila({ correo: 'ana@faro.invalid', ultimaEntrada: INICIO, segundoFactor: false }),
+      fila({ correo: 'berta@faro.invalid', ultimaEntrada: INICIO }),
+    ],
+  };
+  const { pedir } = panel({ 'administradores/leer': { estado: CORRECTO, cuerpo: lista } });
+  await montarAdministradores(html(raiz), { pedir }).actualizar();
+  const entradas = raiz.querySelectorAll('.administradores-celda-entrada').map((celda) => celda.textContent);
+  assert.match(entradas[0] ?? '', /Access no acreditó un segundo factor$/u);
+  assert.match(entradas[1] ?? '', /sin información sobre el segundo factor$/u);
+});
+
 test('«Exportar CSV» lleva usuario, estado, añadido por, fecha, última entrada y segundo factor', (t) => {
   dom(t);
   const lineas = csvDeLista(LISTA_TIPADA)
     .replace(/^\uFEFF/u, '')
     .trimEnd()
     .split('\r\n');
-  assert.equal(lineas[0], 'Usuario;Estado;Añadido por;Fecha de alta;Última entrada;Segundo factor');
+  assert.equal(
+    lineas[0],
+    'Usuario;Estado;Añadido por;Fecha de alta;Última entrada;Segundo factor acreditado por Access',
+  );
   assert.equal(lineas.length, LISTA.administradores.length + 1);
   assert.match(lineas[1] ?? '', /^ana@faro\.invalid;Activo;al instalar el servicio;[^;]+;[^;]+;Sí$/u);
   assert.match(lineas[2] ?? '', /^berta@faro\.invalid;Pendiente;ana@faro\.invalid;[^;]+;;$/u);

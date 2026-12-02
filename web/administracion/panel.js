@@ -290,9 +290,9 @@ function mostrar(estado) {
     ocultas.mostrar(estado);
     accesos.mostrar(estado);
     mostrarSecciones(estado);
+    mostrarTrabajos(estado, datosMostrados !== estado.datos);
     mostrarDatos(estado);
     vigilante?.mostrar(capacidades.vigilante, estado.ocupado, estado.aviso);
-    mostrarTrabajos(estado);
     mostrarActivacion(estado);
   } else {
     retirarControles();
@@ -410,8 +410,8 @@ function mostrarDatos(estado) {
     mostrarFuentes(vista, estado.datos, estado.datosDeLaActualizacionAnterior);
   }
 }
-/** @param {Extract<EstadoClientePanel, {estado:'activa'}>} estado */
-function mostrarTrabajos(estado) {
+/** @param {Extract<EstadoClientePanel, {estado:'activa'}>} estado @param {boolean} cambiaronDatos */
+function mostrarTrabajos(estado, cambiaronDatos) {
   vista.trabajos.hidden = false;
   vista.consultarTrabajo.disabled = estado.ocupado;
   const bloqueado =
@@ -431,9 +431,10 @@ function mostrarTrabajos(estado) {
     !capacidades.actualizacion || estado.ocupado || !pendiente || estado.aviso === 'revision_trabajos_conflictiva';
   vista.retirarTrabajo.disabled = recuperacionBloqueada;
   vista.reconciliarTrabajo.disabled = recuperacionBloqueada || !estado.trabajos?.ultimoTrabajo?.runId;
-  if (trabajosMostrados !== estado.trabajos || !vista.estadoTrabajos.childNodes.length) {
+  const actualizarPaso = cambiaronDatos && estado.trabajos?.ultimoTrabajo?.resultado?.ultimoFallo?.paso;
+  if (trabajosMostrados !== estado.trabajos || actualizarPaso || !vista.estadoTrabajos.childNodes.length) {
     trabajosMostrados = estado.trabajos;
-    mostrarEstadoTrabajos(vista.estadoTrabajos, estado.trabajos);
+    mostrarEstadoTrabajos(vista.estadoTrabajos, estado.trabajos, estado.datos);
   }
   const id = estado.trabajos?.ultimoTrabajo?.solicitudId ?? '';
   if (id !== trabajoMostrado) {

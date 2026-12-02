@@ -34,6 +34,7 @@ from plataforma_datos.orquestacion.modo_activacion import fijar_modo
 from plataforma_datos.orquestacion.montaje_ranuras import construir_montaje
 from plataforma_datos.orquestacion.planificacion_ranuras import anclar_anterior, planificar
 from plataforma_datos.orquestacion.reintento_activacion import reintento_previsto
+from plataforma_datos.orquestacion.sin_cambio_ranuras import acuse_conservado, cerrar_sin_cambio
 from plataforma_datos.orquestacion.variante_del_artefacto import descriptor_de_la_variante
 
 
@@ -118,7 +119,7 @@ def _preparar_reserva(
     almacen: AlmacenTrabajos,
     directorio: Path,
     candidato: dict[str, Any],
-) -> tuple[dict[str, Any], dict[str, Any], dict[str, Path], str]:
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Path], str] | dict[str, Any]:
     cliente = ClienteRanuras(consumidor.cliente)
     previa = consumidor.estado["ultimaActivacion"]
     if previa is None or previa.get("fase") != "confirmada":
@@ -127,9 +128,33 @@ def _preparar_reserva(
     cursos = base.operar("estado", servicio=CURSOS.nombre)
     anterior, versiones_cursos, puente = _ancla_servida(cliente, previa, (principal, cursos), base, candidato)
     plan = planificar(anterior, principal, candidato)
+    if plan["accion"] == "sin-cambio":
+        exigir(consumidor.cliente.observar_construccion() == anterior["versionId"])
+        # También se vuelve a leer Cursos después de la comprobación en el dominio del principal.
+        exigir(base.operar("estado", servicio=PRINCIPAL.nombre) == principal)
+        exigir(base.operar("estado", servicio=CURSOS.nombre) == cursos)
+        prueba = {
+            "ranura": anterior["ranura"],
+            "artefacto": anterior["artefacto"],
+            "principal": {k: anterior[k] for k in ("versionId", "deploymentId")},
+            "cursos": versiones_cursos,
+            "generacionAnterior": previa["evidencia"]["generacion"],
+            "actaAnterior": {
+                k: previa["trabajo"][k] for k in ("solicitudId", "revisionReserva", "runId", "huellaRecibo")
+            },
+            **puente,
+        }
+        fijar_modo(
+            consumidor,
+            almacen,
+            doble=True,
+            modo="recuperar" if consumidor.configuracion.ejecucion.recuperacion_activacion else "activar",
+        )
+        cerrar_sin_cambio(consumidor, cliente, almacen, prueba)
+        return _omitida(consumidor.configuracion, "sin-cambio")
     if plan["accion"] == "requiere-puente":
         raise ErrorActivacion("Un cambio de código requiere un traspaso nativo confirmado antes del ciclo de datos.")
-    exigir(plan["accion"] == "preparar")
+    exigir(plan["accion"] == "preparar" and not consumidor.configuracion.ejecucion.recuperacion_activacion)
     descriptor = descriptor_de_la_variante(candidato, consumidor.configuracion.ejecucion.variante_cloudflare, almacen)
     anterior_descriptor = descriptor_de_la_variante(
         anterior["artefacto"], consumidor.configuracion.ejecucion.variante_cloudflare, almacen
@@ -260,8 +285,13 @@ def activar_dos_ranuras(
     exigir(type(candidato) is dict)
     if propio and consumidor.actual["fase"] == "confirmada":
         return _resumen(consumidor)
-    if modo == "recuperar":
-        exigir(propio)
+    if (
+        not propio
+        and modo in ("recuperar", "reconciliar")
+        and acuse_conservado(almacen, consumidor.referencia(), indice)
+    ):
+        return _omitida(configuracion, "sin-cambio")
+    if modo == "recuperar" and propio:
         consumidor.transicion("recuperar")
     resultado = _ejecutar_doble(consumidor, almacen, modo, candidato)
     return {**resultado, **({"cierre": cierre} if cierre is not None else {})}
@@ -282,8 +312,11 @@ def _ejecutar_doble(
             if propio:
                 ancla, pareja, rutas, sha_web = _recuperar_reserva(consumidor, ranuras, almacen, directorio, candidato)
             else:
-                exigir(modo == "activar")
-                ancla, pareja, rutas, sha_web = _preparar_reserva(consumidor, base, almacen, directorio, candidato)
+                exigir(modo in ("activar", "recuperar"))
+                preparada = _preparar_reserva(consumidor, base, almacen, directorio, candidato)
+                if isinstance(preparada, dict):
+                    return preparada
+                ancla, pareja, rutas, sha_web = preparada
             conservar_comprobante(consumidor, ranuras, almacen, ancla, directorio / "montaje")
             reserva = "B" if ancla["ranura"] == "A" else "A"
             evidencia = _resolver(consumidor, almacen, rutas[reserva], restaurado=True)

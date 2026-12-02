@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseDocument } from 'yaml';
+import { entornoParaMascaras } from './fixture-mascaras-runner.ts';
 
 const ARCHIVO = new URL('../../.github/workflows/actualizar.yml', import.meta.url);
 const PLAZO_MS = 10_000;
@@ -26,6 +27,9 @@ function candidatoDelWorkflow(): Record<string, unknown> {
 }
 
 const CICLO = 'Construir y conservar el candidato';
+function tablaDePrueba(falloDelRitmo: boolean) {
+  return falloDelRitmo ? 'echo "ruido del resumen"; exit 7' : `printf 'TABLA %s %s\\n' "$(basename "$3")" "$4"; exit 0`;
+}
 function ejecutarCiclo(t: { after: (f: () => void) => void }, salida: string, codigo = 0, falloDelRitmo = false) {
   const raiz = mkdtempSync(join(realpathSync(tmpdir()), 'resultado del ciclo '));
   t.after(() => rmSync(raiz, { recursive: true, force: true }));
@@ -34,9 +38,7 @@ function ejecutarCiclo(t: { after: (f: () => void) => void }, salida: string, co
   const python = join(trabajo, '.venv', 'bin', 'python');
   // El mismo ejecutable hace de supervisor y de resumen del ritmo: este recibe la carpeta de trabajos y el comienzo
   // del job, y escribe lo que haría de tabla.
-  const ritmo = falloDelRitmo
-    ? 'echo "ruido del resumen"; exit 7'
-    : `printf 'TABLA %s %s\\n' "$(basename "$3")" "$4"; exit 0`;
+  const ritmo = tablaDePrueba(falloDelRitmo);
   writeFileSync(
     python,
     `#!/bin/bash\nif [[ "$*" == *resumen_del_ritmo* ]]; then ${ritmo}; fi\nprintf '%s\\n' "$FALSO_SALIDA"\nexit ${codigo}\n`,
@@ -56,6 +58,7 @@ function ejecutarCiclo(t: { after: (f: () => void) => void }, salida: string, co
       cwd: trabajo,
       env: {
         PATH: '/usr/bin:/bin',
+        ...entornoParaMascaras(trabajo),
         GITHUB_WORKSPACE: trabajo,
         RUNNER_TEMP: temporal,
         GITHUB_OUTPUT: salidas,

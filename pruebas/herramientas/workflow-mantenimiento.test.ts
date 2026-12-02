@@ -22,6 +22,7 @@ import { parseDocument } from 'yaml';
 import { PLAZO_SUITE_NAVEGADOR_MS, PLAZO_SUITE_PYTHON_MS, PLAZO_SUITE_UNIDAD_MS } from '../../scripts/verificar.ts';
 import { crearDespachadorGitHub } from '../../src/administracion/ejecutor-github.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
+import { entornoParaMascaras } from './fixture-mascaras-runner.ts';
 import { prepararSqliteSimulado, urlSqliteRunner } from './fixture-sqlite-runner.ts';
 
 const ARCHIVO = new URL('../../.github/workflows/actualizar.yml', import.meta.url);
@@ -1303,7 +1304,8 @@ test('paso supervisor pasa inputs hostiles como datos, conserva sus capacidades 
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'oidc-sintetico',
       FARO_ALMACEN_ACCESS_KEY_ID: 'access-sintetico',
       FARO_ALMACEN_SECRET_ACCESS_KEY: 'secret-sintetico',
-      [FIRMA_DIARIA]: 'firma-sintetica',
+      ...entornoParaMascaras(f.workspace),
+      [FIRMA_DIARIA]: JSON.stringify({ claves: [{ privada: 'firma-sintetica' }] }),
     };
     const r = ejecutarShell(texto(final.run), f.workspace, env);
     assert.equal(r.status, 0, r.stderr);
@@ -1463,6 +1465,8 @@ subprocess.run = comprobar
             ESPERADO: esperado,
             FARO_A_DEMANDA: 'false',
             FARO_SOLICITUD_ID: propia,
+            FARO_REVISION_RESERVA: '7',
+            FARO_RESULTADO_DEL_CANDIDATO: 'validado',
             FARO_ACTIVACION_ABANDONAR: propia,
           },
           encoding: 'utf8',

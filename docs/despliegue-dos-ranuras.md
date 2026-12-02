@@ -2,6 +2,12 @@
 
 Una pareja contiene dos entregas v2 del mismo código y tres recursos de Cloudflare. `principal/A` y `principal/B` tienen las mismas entradas y configuraciones. Solo cambia `worker/selector.mjs`. `cursos` expone `ServicioA` y `ServicioB` como enlaces privados. En el primer relevo, la entrada privada por defecto de Cursos sigue atendiendo A para el principal anterior.
 
+## Candidato que ya está en servicio
+
+Si el recibo es válido y su revisión, paquete y SHA-256 del artefacto coinciden con la ranura activa, el supervisor comprueba el selector y los despliegues de ambos servicios al 100 %. Confirma la versión del principal por el dominio del servicio y vuelve a leer los dos despliegues. La autoridad coteja el último recibo, las versiones y la revisión esperada en una sola transacción. Conserva la última publicación efectiva y retira la marca de ese candidato. Ante una activación parcial o una discrepancia se mantiene la vía de recuperación correspondiente.
+
+El diario registra `fase: omitida` y `resultado: sin-cambio`. La reserva terminada cuenta como una ejecución. SQLite guarda el último acuse y R2 conserva el comprobante inmutable de cada ejecución bajo `sin-cambio-activacion/v1/<solicitud>/<reserva>/<run>.json`. Un reintento de esa reserva concilia la operación con la misma identidad. Una prueba de continuidad durante un despliegue necesita un cambio real de versión.
+
 ## Construcción y verificación
 
 Las dos entregas deben estar completas y firmadas con una cadena admitida por la raíz del producto. Indica el SHA-256 completo de cada `artefacto.json`. Usa los dos perfiles de versiones de la instalación, con la misma cuenta. Se admiten los perfiles v1 existentes y los perfiles v2 compactos; los primeros se derivan localmente con el validador del producto para declarar los tres Durable Objects SQLite. Las configuraciones versionables se generan sin secretos ni variables. El principal mantiene su programación y sus bindings de la instalación. Las rutas de dominio se administran fuera de la subida de versiones de código.

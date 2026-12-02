@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from plataforma_datos.comun.entrada_salida import leer_json, ultimo_original
-from plataforma_datos.comun.nucleo import ArchivoDescargable, exigir
+from plataforma_datos.comun.nucleo import ArchivoDescargable, ContenidoPendiente, exigir
 from plataforma_datos.comun.red import descargar_originales
 from plataforma_datos.cursos.fuentes.citilab.constantes import (
     API,
@@ -101,8 +101,12 @@ def totales_de_pagina(datos: bytes, cabeceras: Mapping[str, str], numero: int) -
 
     Returns:
         El total de elementos y el de páginas que declara la colección.
+
+    Raises:
+        ContenidoPendiente: Si el servidor devuelve HTML en lugar de la colección.
     """
-    exigir(not es_pagina_html(datos, cabeceras), f"citilab: {PAGINA_DE_COMPROBACION}")
+    if es_pagina_html(datos, cabeceras):
+        raise ContenidoPendiente(f"citilab: {PAGINA_DE_COMPROBACION}")
     try:
         coleccion = json.loads(datos.decode("utf-8"))
     except (ValueError, RecursionError):

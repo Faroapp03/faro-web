@@ -14,7 +14,10 @@ import {
 import { esIdEjecucion, exigirTrabajo, leerReferenciaTrabajo, objetoTrabajo } from '../../administracion/trabajos.ts';
 import { esObjeto } from '../../comun/json.ts';
 import { leerActivacionSqlite, reservarActivacionSqlite } from './activacion-sqlite.ts';
+import { retirarMarcaCandidato } from './candidato-pendiente-sqlite.ts';
+import { prepararMarcaSinCambio, sinCambioRegistrado } from './marca-sin-cambio-sqlite.ts';
 import type { SqlAccesoPublico } from './sqlite.ts';
+import { identidadCoincide, leerTrabajosSqlite } from './trabajos-sqlite.ts';
 
 const SHA = /^[a-f0-9]{64}$/;
 const CODIGO = /^[a-f0-9]{40}$/;
@@ -81,8 +84,40 @@ export function leerAnclaRanuras(valor: unknown) {
     ...(puente ? { puente } : {}),
   };
 }
+export function esComprobacionSinCambio(valor: unknown): boolean {
+  return esObjeto(valor) && valor.tipo === 'sin-cambio';
+}
+
+export function leerComprobacionSinCambio(valor: unknown) {
+  const conPuente = esObjeto(valor) && Object.hasOwn(valor, 'puente');
+  const o = objetoTrabajo(
+    valor,
+    'actaAnterior,artefacto,cursos,generacionAnterior,huellaRecibo,principal,' +
+      (conPuente ? 'puente,' : '') +
+      'ranura,tipo',
+  );
+  exigirTrabajo(
+    o.tipo === 'sin-cambio' &&
+      (o.ranura === 'A' || o.ranura === 'B') &&
+      typeof o.huellaRecibo === 'string' &&
+      SHA.test(o.huellaRecibo),
+  );
+  const previo = leerArtefactoPuente(o.artefacto);
+  const puente = conPuente ? leerIdentidadPuente(o.puente) : undefined;
+  return {
+    tipo: 'sin-cambio' as const,
+    huellaRecibo: o.huellaRecibo,
+    ranura: o.ranura,
+    principal: version(o.principal),
+    cursos: version(o.cursos),
+    artefacto: previo,
+    ...historia(o, previo, puente),
+    ...(puente ? { puente } : {}),
+  };
+}
 /** Debe prepararse por la instalación, antes de admitir la primera reserva doble. */
 export function prepararAnclasRanurasSqlite(sql: SqlAccesoPublico): void {
+  prepararMarcaSinCambio(sql);
   sql.ejecutar(`CREATE TABLE IF NOT EXISTS administracion_ancla_ranuras (
     id INTEGER PRIMARY KEY CHECK(id=1), solicitud TEXT NOT NULL, ancla TEXT NOT NULL, progreso TEXT NOT NULL) STRICT`);
 }
@@ -111,7 +146,7 @@ type ContextoReservaRanuras = {
 
 function cotejarBaseDeLaReserva(
   previa: ActivacionPrivada,
-  ancla: ReturnType<typeof leerAnclaRanuras>,
+  ancla: ReturnType<typeof leerAnclaRanuras> | ReturnType<typeof leerComprobacionSinCambio>,
   contexto: ContextoReservaRanuras,
 ): void {
   exigirTrabajo(previa.evidencia !== null);
@@ -195,4 +230,76 @@ export function reservarConAnclaSqlite(
     guardarAncla(sql, clave, serial);
   }
   return resultado;
+}
+
+function trabajoIdentico(
+  sql: SqlAccesoPublico,
+  solicitud: SolicitudActivacion,
+  comprobacion: ReturnType<typeof leerComprobacionSinCambio>,
+  { ahora, identidad }: ContextoReservaRanuras,
+) {
+  const trabajo = leerTrabajosSqlite(sql, ahora).ultimoTrabajo;
+  exigirTrabajo(
+    trabajo?.estado === 'terminado' &&
+      trabajo.inicioConfirmado &&
+      trabajo.protocoloInicio === 'obligatorio' &&
+      trabajo.solicitudId === solicitud.solicitudId &&
+      trabajo.revisionReserva === solicitud.revisionReserva &&
+      trabajo.runId === solicitud.runId &&
+      trabajo.runId === identidad.runId &&
+      trabajo.resultado?.resultado === 'validado' &&
+      trabajo.huellaRecibo === comprobacion.huellaRecibo &&
+      trabajo.resultado.huellaPaquete === comprobacion.artefacto.huellaPaquete &&
+      identidad.sha === comprobacion.artefacto.revisionCodigo &&
+      identidadCoincide(identidad, trabajo.confianza, ahora, identidad.runAttempt),
+  );
+  return trabajo;
+}
+
+/** Dentro de la transacción del almacén: la marca solo se retira si el mismo recibo coincide con los dos roles. */
+export function confirmarSinCambioSqlite(
+  sql: SqlAccesoPublico,
+  solicitud: SolicitudActivacion,
+  entrada: unknown,
+  contexto: ContextoReservaRanuras,
+) {
+  const comprobacion = leerComprobacionSinCambio(entrada);
+  const { ahora } = contexto;
+  const anterior = leerActivacionSqlite(sql, ahora);
+  const trabajo = trabajoIdentico(sql, solicitud, comprobacion, contexto);
+  const previa = anterior.ultimaActivacion;
+  exigirTrabajo(
+    anterior.revision === solicitud.revisionEsperada &&
+      previa?.fase === 'confirmada' &&
+      !previa.cierre &&
+      trabajo.revisionReserva > (previa.reintento ?? previa.trabajo).revisionReserva,
+  );
+  cotejarBaseDeLaReserva(previa, comprobacion, contexto);
+  const documento = JSON.stringify({ solicitud, comprobacion });
+  const guardada = sinCambioRegistrado(sql, solicitud);
+  if (guardada) {
+    exigirTrabajo(guardada.documento === documento);
+    return { estado: 'repetido' as const, solicitud, comprobacion };
+  }
+  // Tras un corte puede cerrar la misma reserva si su recibo y las dos versiones siguen siendo los originales.
+  const pendiente = sql.filas(
+    'SELECT solicitud, revision, run, recibo, sha FROM administracion_candidato_pendiente WHERE id=1',
+  )[0];
+  exigirTrabajo(
+    pendiente?.solicitud === trabajo.solicitudId &&
+      pendiente.revision === trabajo.revisionReserva &&
+      pendiente.run === trabajo.runId &&
+      pendiente.recibo === trabajo.huellaRecibo &&
+      pendiente.sha === trabajo.confianza.sha,
+  );
+  retirarMarcaCandidato(sql, trabajo);
+  sql.ejecutar(
+    'INSERT INTO administracion_sin_cambio VALUES (1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,solicitud=excluded.solicitud,run=excluded.run,documento=excluded.documento WHERE excluded.revision>revision',
+    trabajo.revisionReserva,
+    trabajo.solicitudId,
+    trabajo.runId,
+    documento,
+  );
+  exigirTrabajo(sinCambioRegistrado(sql, solicitud)?.documento === documento);
+  return { estado: 'aplicado' as const, solicitud, comprobacion };
 }

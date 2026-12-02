@@ -30,6 +30,7 @@ from plataforma_datos.comun.nucleo import (
 from plataforma_datos.comun.observacion_remota import observar_original
 from plataforma_datos.ia_y_trabajo.fuentes.tich import edicion as estado
 from plataforma_datos.ia_y_trabajo.fuentes.tich.constantes import EPA_DATASET
+from plataforma_datos.ia_y_trabajo.fuentes.tich.tablas_publicadas import errores_equivalentes
 
 type Resultado = Literal["con-valores", "sin-el-anio", "respuesta-no-verificable"]
 
@@ -113,12 +114,26 @@ def originales_de_la_edicion(
     Returns:
         Los registros, el año de la EPA que se usa y, si se sondeó el año, `epa_sondeo`.
     """
-    nombre_epa = estado.nombres(edicion).epa
+    nombres = estado.nombres(edicion)
     registros: list[EntradaDeDescarga] = []
     epa_anio, sondeo = edicion["epa_anio"], {}
     for archivo in estado.archivos(edicion):
-        if archivo["archivo"] == nombre_epa:
+        if archivo["archivo"] == nombres.epa:
             registro, epa_anio, sondeo = descargar(edicion, carpeta, aceptar_cambio, declarada)
+        elif archivo["archivo"] == nombres.errores:
+            previos = red.registros_previos(carpeta / ARCHIVO_DE_PROCEDENCIA)
+            if nombres.errores not in previos:
+                generales = red.registros_previos(carpeta.parent / ARCHIVO_DE_PROCEDENCIA)
+                if anterior := generales.get(f"{edicion['anio']}/{nombres.errores}"):
+                    previos[nombres.errores] = anterior
+            registro = red.descargar_originales(
+                [archivo],
+                carpeta,
+                aceptar_cambio,
+                equivalentes=lambda _: errores_equivalentes,
+                guardar_descarga_equivalente=True,
+                registros_anteriores=previos,
+            )[0]
         else:
             registro = red.descargar_originales([archivo], carpeta, aceptar_cambio)[0]
         registros.append(registro)

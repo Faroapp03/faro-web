@@ -34,6 +34,7 @@ const NO_DISPONIBLE = 503;
 /** El principal administrado, con MCP encendido desde la semilla del panel y sin los otros canales. */
 const VARIABLES = {
   FARO_ADMINISTRACION: 'si',
+  FARO_PUENTE_CODIGO: 'pin-sintetico-del-puente',
   FARO_ADMIN_ORIGEN: ORIGEN,
   FARO_ADMIN_ACCESS_EQUIPO: 'equipo-sintetico',
   FARO_ADMIN_ACCESS_AUD: 'panel-pruebas',
