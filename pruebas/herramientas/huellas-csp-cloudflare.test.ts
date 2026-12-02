@@ -63,13 +63,7 @@ test('la comprobación de huellas CSP del producto termina en verde sin escribir
 
 /** Lo que leen los guiones de huellas: los módulos de las páginas, sus dependencias y la fotografía compartida. */
 function copiarLoNecesario(copia: string): void {
-  for (const ruta of [
-    'src/plataforma',
-    'src/comun',
-    'herramientas/cloudflare',
-    'herramientas/comun',
-    FOTOGRAFIA,
-  ]) {
+  for (const ruta of ['src/plataforma', 'src/comun', 'herramientas/cloudflare', 'herramientas/comun', FOTOGRAFIA]) {
     cpSync(join(raiz, ruta), join(copia, ruta), { recursive: true });
   }
 }

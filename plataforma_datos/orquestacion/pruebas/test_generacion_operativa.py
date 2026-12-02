@@ -319,6 +319,24 @@ class PruebaGeneracionOperativa(unittest.TestCase):
         with self.assertRaises((OSError, generacion.GeneracionInvalida)):
             self.exportar()
 
+    def _restaurar_sobrante_historico(self, sobrante: Path) -> None:
+        # Un manifiesto anterior pudo sellar este archivo. La restauración verifica y entrega todos sus bytes.
+        antiguo = self.temporal / "generacion-antigua"
+        shutil.copytree(self.bundle, antiguo)
+        relativa = sobrante.relative_to(self.raiz)
+        copia = antiguo / "contenido" / relativa
+        copia.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(sobrante, copia)
+        manifiesto = antiguo / "manifiesto.json"
+        nombres = {f["ruta"] for f in json.loads(manifiesto.read_bytes())["archivos"]} | {relativa.as_posix()}
+        _, texto = generacion.serializar_inventario(antiguo / "contenido", REVISION, nombres)
+        manifiesto.write_text(texto, encoding="utf-8")
+        recuperada = self.temporal / "restaurada-antigua"
+        generacion.restaurar_generacion(
+            antiguo, recuperada, REVISION, hashlib.sha256(manifiesto.read_bytes()).hexdigest()
+        )
+        self.assertEqual((recuperada / relativa).read_bytes(), sobrante.read_bytes())
+
     def test_catalogo_admitido_viaja_y_actualiza_desde_destino_sin_originales_sin_intento(self) -> None:
         """Traslada la SQLite cerrada y reanuda HP desde sus identidades y evidencias."""
         from dataclasses import replace
@@ -338,7 +356,22 @@ class PruebaGeneracionOperativa(unittest.TestCase):
             destino=self.raiz / almacen.RUTA,
         )
         antes = huellas_del_arbol(self.raiz / almacen.RUTA)
+        # Una escritura interrumpida puede dejar un cuerpo o trozo que ningún control enlaza.
+        evidencia = self.raiz / almacen.RUTA / "evidencias"
+        huerfanas = (evidencia / "conservadas" / ("a" * 64 + ".ref"), evidencia / "trozos" / ("b" * 64 + ".trozo"))
+        for ruta in huerfanas:
+            ruta.parent.mkdir(exist_ok=True, parents=True)
+            with ruta.open("xb") as archivo:
+                archivo.write(b"resto local sin referencia")
         recibo = self.exportar()
+        for ruta in huerfanas:
+            self.assertTrue(ruta.exists())
+        from plataforma_datos.orquestacion.diagnostico_candidato import _etapas
+
+        etapas = _etapas(self.raiz, REVISION, "2026-10-23", self.temporal)
+        inventario = next(etapa for etapa in etapas if etapa.nombre == "manifiesto-generacion")
+        self.assertEqual(inventario.entradas()["sha256"], recibo["sha256Manifiesto"])
+        self._restaurar_sobrante_historico(huerfanas[0])
         generacion.restaurar_generacion(self.bundle, self.destino, REVISION, recibo["sha256Manifiesto"])
         self.assertEqual(huellas_del_arbol(self.destino / almacen.RUTA), antes)
         for id in FUENTES_CATALOGO:

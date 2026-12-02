@@ -509,19 +509,21 @@ puede reanudar un motor cuya ejecución es incierta; corresponde comprobar la te
 y conciliar el trabajo mediante el protocolo anterior.
 
 Cada fase obtiene un JWT nuevo para la audiencia fijada. Las peticiones usan TLS, el perfil genérico central (UA y tres pistas),
-cuerpos acotados y no siguen redirecciones ni reintentos automáticos. La conexión se
-limita a cinco segundos. La lectura espera 27 segundos, incluidos los 22 del receptor más lento y cinco de margen para
-el montaje del panel y la red. Si esperara lo mismo que el servidor, cortaría justo cuando este va a contestar y no
-sabría si fue un plazo o un rechazo; una prueba de contrato coteja ese plazo con el del código del servidor. Cada fase
-tiene un presupuesto de 64 segundos, el de dos conexiones y dos lecturas (el token OIDC y la llamada); una operación ya
-iniciada de DNS o del sistema puede añadir margen. El job debe imponer también un plazo global.
+cuerpos acotados y no siguen redirecciones ni reintentos automáticos. La conexión TCP/TLS dispone de cinco segundos. Una vez establecida,
+el envío de la petición dispone de hasta 27 segundos por escritura, también con un recibo grande o una conexión
+reutilizada. La espera de la respuesta permite hasta 27 segundos, incluidos los 22 del receptor más lento y cinco
+de margen. Ambas esperas se acortan al tiempo restante de la fase. Una prueba de contrato coteja el plazo de lectura
+con el del servidor. La fase completa, desde que pide el token OIDC hasta la confirmación, conserva su plazo de
+64 segundos. Una operación ya iniciada de DNS o del sistema puede añadir margen. El job impone además un plazo global.
+El diario privado registra en qué tramo se observó un fallo de transporte: preparación de la conexión, envío,
+espera de cabeceras o lectura del cuerpo. Si la escritura se interrumpe, la autoridad aún puede haber recibido datos.
 Un error no imprime cuerpos, rutas privadas ni credenciales, ni se interpreta como permiso o éxito.
 
 Un fallo dice de qué clase es, y el diario lo anota como causa del paso:
 
 | Causa | Qué pasó | Qué hace el supervisor si falla `confirmar-resultado` |
 |---|---|---|
-| `servidor-sin-respuesta` | Plazo de lectura o de fase agotado, conexión cortada o un 5xx (también el `504 plazo_agotado` del receptor). Lo enviado pudo quedar hecho | Reenvía el recibo conservado: si ya estaba registrado, el servidor responde `repetido` |
+| `servidor-sin-respuesta` | Plazo de conexión, escritura, lectura o fase agotado, conexión cortada o un 5xx (también el `504 plazo_agotado` del receptor). Lo enviado pudo quedar hecho | Reenvía el recibo conservado: si ya estaba registrado, el servidor responde `repetido` |
 | `servidor-rechaza` | El servidor respondió con un 4xx: no admitió lo enviado | No reenvía: la acción es `revisar` (o `revisar-identidad-del-runner` con un 401 o un 403) |
 | `comprobacion-fallida` | Respuesta 200 con una forma que no es la del contrato | Reenvía, como hasta ahora |
 

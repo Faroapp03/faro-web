@@ -55,3 +55,12 @@ El resultado parcial añade `cobertura: "parcial"` y `objetosBorrables: null`.
 El marcado lógico es solo el de las raíces suministradas, puede omitir otras y
 no permite deducir espacio recuperable. La ausencia de `parcial` mantiene la
 exigencia de todas las fichas y la compatibilidad con la base actual.
+
+## Evidencias en las generaciones operativas
+
+Al crear una generación, el exportador verifica el catálogo admitido y conserva los
+cuerpos citados por su procedencia y sus índices, junto con cada trozo necesario para
+reconstruirlos. Un resto sin referencia bajo `evidencias/` permanece en origen y
+queda fuera de la generación nueva. La restauración verifica todos los bytes del
+manifiesto sellado, incluidos los sobrantes que pudiera contener una generación antigua.
+El histórico de procedencia declarado por una fuente sigue siendo una referencia.

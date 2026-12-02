@@ -34,6 +34,7 @@ from plataforma_datos.comun.red import turno_por_dominio
 from plataforma_datos.orquestacion import diagnostico_manifiesto as diagnostico
 from plataforma_datos.orquestacion import diario_mantenimiento as diario
 from plataforma_datos.orquestacion import lectura_manifiesto_publico as lectura_manifiesto
+from plataforma_datos.orquestacion import transporte_mantenimiento as transporte
 from plataforma_datos.orquestacion.almacen_trabajos import ACCIONES
 from plataforma_datos.orquestacion.errores_mantenimiento import (
     ErrorMantenimiento,
@@ -67,7 +68,9 @@ PLAZO_SERVIDOR_S = 22
 # sea «plazo agotado», cruza luego la red. Esperar lo mismo que él cortaría justo cuando va a contestar.
 MARGEN_SOBRE_EL_SERVIDOR_S = 5
 LECTURA_S = PLAZO_SERVIDOR_S + MARGEN_SOBRE_EL_SERVIDOR_S
-# Cada fase pide el token OIDC y luego llama al servidor: dos conexiones y dos esperas completas.
+# El envío del recibo también puede bloquear el socket. Comparte con las demás esperas el plazo absoluto de la fase.
+ESCRITURA_S = LECTURA_S
+# Cada fase pide el token OIDC y luego llama al servidor.
 PLAZO_FASE_S = 2 * (CONEXION_S + LECTURA_S)
 RUTA_INICIO = "/mantenimiento/inicio"
 RUTA_RESULTADO = "/mantenimiento/resultado"
@@ -182,7 +185,7 @@ def _json(cuerpo: bytes) -> dict[str, Any]:
     return valor
 
 
-def _leer(respuesta: HTTPResponse, limite: int, plazo: float, *, manifiesto: bool = False) -> dict[str, Any]:
+def _leer(respuesta: HTTPResponse, limite: int, plazo: float, servicio: str, *, manifiesto: bool) -> dict[str, Any]:
     if respuesta.status != HTTPStatus.OK and manifiesto:
         diagnostico.registrar("http", "prueba", http=respuesta.status)
     if respuesta.status >= HTTPStatus.INTERNAL_SERVER_ERROR:
@@ -208,11 +211,8 @@ def _leer(respuesta: HTTPResponse, limite: int, plazo: float, *, manifiesto: boo
     partes = []
     total = 0
     while True:
-        restante = _restante(plazo)
-        conexion = respuesta.connection
-        if conexion is not None and conexion.sock is not None:
-            conexion.sock.settimeout(min(LECTURA_S, restante))
-        bloque = respuesta.read1(min(TAM_BLOQUE, limite - total + 1), decode_content=False)
+        espera = min(LECTURA_S, _restante(plazo))
+        bloque = transporte.leer_bloque(respuesta, min(TAM_BLOQUE, limite - total + 1), servicio, espera)
         _restante(plazo)
         if not bloque:
             break
@@ -246,6 +246,7 @@ class ClienteMantenimientoGitHub:
         self._http = urllib3.PoolManager(
             num_pools=2, maxsize=1, block=True, cert_reqs=ssl.CERT_REQUIRED, ssl_context=contexto_tls()
         )
+        transporte.configurar(self._http)
 
     def _pedir(  # noqa: PLR0913 - Límites diferentes para OIDC, llamada de retorno y activación; mismo transporte.
         self,
@@ -270,22 +271,26 @@ class ClienteMantenimientoGitHub:
             }
             if cuerpo is not None:
                 cabeceras["Content-Type"] = "application/json"
-            respuesta = self._http.request(
-                metodo,
-                url,
-                body=cuerpo,
-                headers=cabeceras,
-                redirect=False,
-                retries=False,
-                preload_content=False,
-                decode_content=False,
-                timeout=Timeout(total=restante, connect=min(CONEXION_S, restante), read=min(LECTURA_S, restante)),
-                pool_timeout=restante,
-            )
+            servicio: Literal["oidc", "autoridad"] = "oidc" if url == self._direccion_oidc else "autoridad"
+            with transporte.observar(plazo, ESCRITURA_S, servicio):
+                respuesta = self._http.request(
+                    metodo,
+                    url,
+                    body=cuerpo,
+                    headers=cabeceras,
+                    redirect=False,
+                    retries=False,
+                    preload_content=False,
+                    decode_content=False,
+                    timeout=Timeout(total=restante, connect=min(CONEXION_S, restante), read=min(LECTURA_S, restante)),
+                    pool_timeout=restante,
+                )
             try:
                 _restante(plazo)
                 try:
-                    return _leer(respuesta, limite, plazo, manifiesto=url == self._origen + RUTA_PRUEBA_MANIFIESTO)
+                    return _leer(
+                        respuesta, limite, plazo, servicio, manifiesto=url == self._origen + RUTA_PRUEBA_MANIFIESTO
+                    )
                 except ValueError as error:
                     if isinstance(error, ServidorSinRespuesta) and respuesta.status == HTTPStatus.OK:
                         # Un 200 cuyo cuerpo no terminó de llegar dentro de la fase no es un rechazo.
@@ -293,7 +298,7 @@ class ClienteMantenimientoGitHub:
                     diario.anotar(
                         "respuesta-http",
                         "rechazada",
-                        servicio="oidc" if url == self._direccion_oidc else "autoridad",
+                        servicio=servicio,
                         http=respuesta.status,
                         tipoJsonAdmitido=bool(TIPO_JSON.fullmatch(respuesta.headers.get("content-type", ""))),
                         sinCompresion=respuesta.headers.get("content-encoding", "identity").lower() == "identity",

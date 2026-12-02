@@ -16,7 +16,7 @@ from typing import Any
 
 from plataforma_datos.comun.entrada_salida import comprobar_huella, json_compacto, sha256
 from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, RAIZ, ErrorFuente, FormatoInesperado
-from plataforma_datos.cursos import admision_catalogo, almacen_catalogo
+from plataforma_datos.cursos import almacen_catalogo
 from plataforma_datos.cursos.fuentes.consorci.constantes import VERSIONES_DE_LOS_CURSOS
 from plataforma_datos.orquestacion import (
     evidencias_por_fuente,
@@ -26,6 +26,7 @@ from plataforma_datos.orquestacion import (
 from plataforma_datos.orquestacion.actualizar import RUTAS_DE_LA_ENTREGA
 from plataforma_datos.orquestacion.admision import exigir_admitido
 from plataforma_datos.orquestacion.admision_catalogo_restaurado import admision_en_copia, firma_anterior
+from plataforma_datos.orquestacion.archivos_catalogo_generacion import archivos_del_catalogo
 from plataforma_datos.orquestacion.archivos_de_generacion import ERROR_GENERICO as ERROR_GENERICO
 from plataforma_datos.orquestacion.archivos_de_generacion import (
     MAX_ARCHIVO_BYTES,
@@ -240,17 +241,6 @@ def _sin_version_catalogo(raiz: Path, fuente: str) -> bool:
     return fuente in FUENTES_CATALOGO and leer_estado(raiz).get(fuente, {}).get("ultima_version_buena") is None
 
 
-def _catalogo(raiz: Path) -> set[str]:
-    area = raiz / almacen_catalogo.RUTA
-    if not area.exists() and not area.is_symlink():
-        return set()
-    solicitud = almacen_catalogo.solicitud(area)
-    # Es una instantánea cerrada e inmutable. La admisión rechaza WAL, SHM y journal;
-    # el cerrojo común impide publicarla mientras se seleccionan y copian sus bytes.
-    admision_catalogo.exigir_snapshot_admitido(solicitud, sha256_validacion=sha256(solicitud.validacion_destino))
-    return {p.relative_to(raiz).as_posix() for p in _arbol(area)}
-
-
 def _carpetas_fuentes(raiz: Path) -> set[str]:
     archivos = set()
     originales_declarados = (
@@ -318,7 +308,7 @@ def _informes_operativos(raiz: Path, documento: dict | None) -> set[str]:
 
 
 def _operativos(raiz: Path) -> set[str]:
-    archivos = {HISTORIAL} | _catalogo(raiz)
+    archivos = {HISTORIAL}
     documento = None
     estado = raiz / ESTADO
     for directorio in reversed(estado.parents):
@@ -380,10 +370,10 @@ def _admitidos(raiz: Path) -> None:
         raise GeneracionInvalida(ERROR_GENERICO) from error
 
 
-def _seleccion(raiz: Path, version: int = VERSION_INVENTARIO) -> set[str]:
+def _seleccion(raiz: Path, version: int = VERSION_INVENTARIO, *, nueva_generacion: bool = True) -> set[str]:
     raiz = raiz.absolute()
     sin_recuperacion(raiz)
-    archivos = _datos(raiz) | _operativos(raiz)
+    archivos = _datos(raiz) | _operativos(raiz) | archivos_del_catalogo(raiz, nueva_generacion=nueva_generacion)
     for evidencias in evidencias_por_fuente.POR_FUENTE.values():
         if version >= evidencias.desde_version:
             archivos.update(evidencias.archivos(raiz))
@@ -484,7 +474,7 @@ def _comprobar_copia_recuperada(copia: Path, manifiesto: dict[str, Any], codigo_
     recibo = (almacen_catalogo.RUTA / "validacion.json").as_posix()
     huella = next((r["sha256"] for r in manifiesto["archivos"] if r["ruta"] == recibo), None)
     with admision_en_copia(copia, huella, codigo_candidato):
-        _exigir(nombres == _seleccion(copia, manifiesto["version"]))
+        _exigir(nombres == _seleccion(copia, manifiesto["version"], nueva_generacion=False))
 
 
 def verificar_descarga_temporal(temporal: Path, revision: str, huella: str) -> None:
@@ -501,7 +491,10 @@ def verificar_generacion(origen: Path, revision_esperada: str, sha256_esperada: 
     """
     manifiesto = _manifiesto_con_contenido(origen, revision_esperada, sha256_esperada)
     contenido = origen / "contenido"
-    _exigir(_comprobar_archivos(contenido, manifiesto) == _seleccion(contenido, manifiesto["version"]))
+    _exigir(
+        _comprobar_archivos(contenido, manifiesto)
+        == _seleccion(contenido, manifiesto["version"], nueva_generacion=False)
+    )
     return manifiesto
 
 
@@ -602,7 +595,7 @@ def _restaurar(
     contenido = origen / "contenido"
     nombres = _comprobar_archivos(contenido, manifiesto)
     if firma_anterior(contenido) is None:
-        _exigir(nombres == _seleccion(contenido, manifiesto["version"]))
+        _exigir(nombres == _seleccion(contenido, manifiesto["version"], nueva_generacion=False))
     temporal = Path(tempfile.mkdtemp(prefix=".restaurando-", dir=destino_nuevo.parent))
     try:
         _copiar(contenido, temporal, nombres)
