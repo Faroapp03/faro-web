@@ -31,6 +31,8 @@ PRIVADOS_A_PROPOSITO = {
     # Objetos, intenciones y recibos de un ensayo privado fuera de la instalación servida.
     "plataforma_datos/orquestacion/almacen_de_ensayo.py",
     "plataforma_datos/orquestacion/simular_mantenimiento.py",
+    # Copia de la tabla del ODEE y la Cambra para la batería de Calidad: su permiso no cubre repartirla.
+    "plataforma_datos/ia_y_trabajo/fuentes/cambra/tabla_calidad.py",
 }
 TEMPORAL_0600 = re.compile(r"\b(NamedTemporaryFile|mkstemp)\(")
 UMASK_HABITUAL = 0o022

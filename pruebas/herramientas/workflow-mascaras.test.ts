@@ -117,11 +117,14 @@ test('un secreto opcional vacío deja el diagnóstico de ausencia a su consumido
   assert.equal(r.stdout, '');
 });
 type Paso = { env?: Record<string, string>; run?: string; name: string };
-function pasosDe(nombre: string) {
+type Trabajo = { steps: Paso[]; defaults?: { run?: { shell?: string } } };
+function trabajosDe(nombre: string) {
   const doc = parseDocument(readFileSync(join(RAIZ, '.github/workflows', `${nombre}.yml`), 'utf8'));
   assert.deepEqual(doc.errors, []);
-  const { jobs } = doc.toJS() as { jobs: Record<string, { steps: Paso[] }> };
-  return Object.values(jobs).flatMap((job) => job.steps);
+  return (doc.toJS() as { jobs: Record<string, Trabajo> }).jobs;
+}
+function pasosDe(nombre: string) {
+  return Object.values(trabajosDe(nombre)).flatMap((job) => job.steps);
 }
 test('cada paso protege los campos antes de usar sus secretos, en sus dos workflows y sin añadir receptores', () => {
   const receptores = [];
@@ -140,13 +143,14 @@ test('cada paso protege los campos antes de usar sus secretos, en sus dos workfl
     'Construir y conservar el candidato',
     'Archivar el diagnóstico privado',
     'Activar o recuperar el candidato conservado',
-    'Recuperar los datos fijados por el manifiesto',
   ]);
 });
 
 test('un perfil dañado interrumpe el shell real del paso antes de alcanzar su consumidor', () => {
-  const calidad = pasosDe('calidad').find((paso) => paso.name === 'Recuperar los datos fijados por el manifiesto');
-  const preparacion = calidad?.run?.trim().split('\n').slice(0, -1).join('\n');
+  const { candidato } = trabajosDe('actualizar');
+  assert.equal(candidato?.defaults?.run?.shell, 'bash --noprofile --norc -euo pipefail {0}');
+  const paso = candidato?.steps.find(({ name }) => name === 'Construir y conservar el candidato');
+  const preparacion = paso?.run?.trim().split('\n')[0];
   assert.equal(preparacion, ORDEN);
   const r = spawnSync(
     '/bin/bash',
