@@ -336,7 +336,7 @@ class PruebaIntermediosConocidos(unittest.TestCase):
         """
         return {hashlib.sha256(c).hexdigest() for c in contexto.get_ca_certs(binary_form=True)}
 
-    def test_los_dos_intermedios_declarados_se_cargan_con_su_huella(self) -> None:
+    def test_los_intermedios_declarados_se_cargan_con_su_huella(self) -> None:
         """Cada PEM es el certificado declarado: huella, tamaño, caducidad y emisor; y el contexto lo tiene."""
         completo = tls.contexto_tls()
         declaradas = set()
@@ -355,7 +355,11 @@ class PruebaIntermediosConocidos(unittest.TestCase):
                 declaradas.add(intermedio.sha256)
         self.assertEqual(len(completo.get_ca_certs()), RAICES_OFICIALES + len(declaradas))
         self.assertEqual(
-            {"ac-raiz-fnmt-servidores-seguros-g2r.pem", "ac-servidores-seguros-tipo2-g2r.pem"},
+            {
+                "ac-raiz-fnmt-servidores-seguros-g2r.pem",
+                "ac-servidores-seguros-tipo2-g2r.pem",
+                "ac-componentes-informaticos.pem",
+            },
             {i.archivo for i in tls.INTERMEDIOS},
         )
         self.assertEqual(
@@ -379,6 +383,20 @@ class PruebaIntermediosConocidos(unittest.TestCase):
             for i in tls.INTERMEDIOS
         ]
         self.assertEqual(descriptor["intermedios"], esperado)
+
+    def test_cada_intermedio_encadena_con_una_raiz_oficial_o_con_otro_declarado(self) -> None:
+        """El emisor de cada intermedio es una raíz de certifi o un intermedio de la lista: ninguno queda suelto."""
+        raices = [c["subject"] for c in tls.contexto_tls_bootstrap().get_ca_certs()]
+        sujetos = {}
+        for intermedio in tls.INTERMEDIOS:
+            examen = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            examen.load_verify_locations(cadata=(tls.RECURSOS / "intermedios" / intermedio.archivo).read_text())
+            (certificado,) = examen.get_ca_certs()
+            sujetos[intermedio.nombre] = certificado
+        declarados = [c["subject"] for c in sujetos.values()]
+        for nombre, certificado in sujetos.items():
+            with self.subTest(intermedio=nombre):
+                self.assertTrue(certificado["issuer"] in raices or certificado["issuer"] in declarados)
 
     def test_no_hay_intermedios_en_el_contexto_de_bootstrap(self) -> None:
         """Lo que usan pip y la preparación no cambia: solo las raíces."""
@@ -408,14 +426,14 @@ class PruebaIntermediosConocidos(unittest.TestCase):
         huellas = self.huellas(contexto)
         self.assertNotIn(tls.INTERMEDIOS[1].sha256, huellas)
         self.assertIn(tls.INTERMEDIOS[0].sha256, huellas)
-        self.assertEqual(len(huellas), RAICES_OFICIALES + 1)
+        self.assertEqual(len(huellas), RAICES_OFICIALES + len(tls.INTERMEDIOS) - 1)
         self.assertIn(tls.INTERMEDIOS[1].nombre, self.avisos.getvalue())
         self.assertIn("no es el certificado declarado", self.avisos.getvalue())
 
     def test_un_intermedio_ausente_o_enlazado_no_se_carga(self) -> None:
         """Un archivo que falta o que es un enlace simbólico se trata como un intermedio no verificado."""
         copia = self.copiar_recursos()
-        primero, segundo = (copia / "intermedios" / i.archivo for i in tls.INTERMEDIOS)
+        primero, segundo = (copia / "intermedios" / i.archivo for i in tls.INTERMEDIOS[:2])
         primero.unlink()
         original = segundo.read_bytes()
         segundo.unlink()
@@ -424,7 +442,7 @@ class PruebaIntermediosConocidos(unittest.TestCase):
         segundo.symlink_to(enlace)
         with patch.object(tls, "RECURSOS", copia), contextlib.redirect_stderr(self.avisos):
             contexto = tls.contexto_tls()
-        self.assertEqual(len(contexto.get_ca_certs()), RAICES_OFICIALES)
+        self.assertEqual(len(contexto.get_ca_certs()), RAICES_OFICIALES + len(tls.INTERMEDIOS) - 2)
         self.assertIn("no se puede leer", self.avisos.getvalue())
 
     def test_un_intermedio_caducado_no_se_carga_y_el_otro_si(self) -> None:
@@ -450,7 +468,9 @@ class PruebaIntermediosConocidos(unittest.TestCase):
         with patch.object(tls, "_ahora", return_value=despues), contextlib.redirect_stderr(self.avisos):
             tls.contexto_tls()
             tls.contexto_tls()
-        self.assertEqual(self.avisos.getvalue().count("ha caducado"), 1)
+        caducados = sum(i.caduca < "2030-01-01" for i in tls.INTERMEDIOS)
+        self.assertGreater(caducados, 0)
+        self.assertEqual(self.avisos.getvalue().count("ha caducado"), caducados)
 
     def test_un_autofirmado_no_se_carga_como_intermedio(self) -> None:
         """Una raíz, aunque sea una autoridad, nunca entra por la lista de intermedios."""
@@ -514,7 +534,7 @@ class PruebaIntermediosConocidos(unittest.TestCase):
 
     def test_la_cadena_parcial_sigue_apagada(self) -> None:
         """Ningún contexto de Faro enciende `VERIFY_X509_PARTIAL_CHAIN` ni relaja la verificación."""
-        for dominio in (None, "agora.fundae.es", "portaldogc.gencat.cat"):
+        for dominio in (None, "agora.fundae.es", "www.ine.es", "portaldogc.gencat.cat"):
             contexto = tls.contexto_tls(dominio)
             with self.subTest(dominio=dominio):
                 self.assertFalse(contexto.verify_flags & ssl.VERIFY_X509_PARTIAL_CHAIN)

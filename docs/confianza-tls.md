@@ -81,8 +81,9 @@ cerrada de certificados intermedios, `INTERMEDIOS` en `confianza_tls.py`, que `c
 solo para completar cadenas. Un intermedio nunca es una raíz de confianza: una hoja emitida por él solo se verifica si
 la cadena termina en una raíz de la lista.
 
-Hoy son los dos que completan la cadena de `agora.fundae.es` (FUNDAE): «AC SERVIDORES SEGUROS TIPO2 G2R» y «AC RAIZ
-FNMT-RCM SERVIDORES SEGUROS G2R», que encadenan con la raíz «AC RAIZ FNMT-RCM». Cada uno es un PEM en
+Hoy son tres. Dos completan la cadena de `agora.fundae.es` (FUNDAE): «AC SERVIDORES SEGUROS TIPO2 G2R» y «AC RAIZ
+FNMT-RCM SERVIDORES SEGUROS G2R». El tercero, «AC Componentes Informáticos», completa la de `www.ine.es`, de donde
+descargan TICH y las demás fuentes del INE. Los tres encadenan con la raíz «AC RAIZ FNMT-RCM». Cada uno es un PEM en
 `plataforma_datos/comun/confianza_tls/intermedios/` y se declara en el código y en `procedencia.json` con su nombre,
 huella SHA-256 y tamaño del certificado en DER, emisor esperado, caducidad, origen (dirección pública o quién lo envió) y
 fecha de obtención.

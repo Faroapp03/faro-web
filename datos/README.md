@@ -93,8 +93,11 @@ que el manifiesto guarda como origen de `exposicion-cambra.json`.
 **Cómo se obtiene:** una instalación autorizada pide la copia a Equipo Faro y la deja en `datos/cambra.json`, o la
 recupera del almacén privado, donde cada generación guarda sus archivos por contenido. La segunda orden necesita los
 tres secretos del [almacén](../docs/almacenamiento-datos.md) en el entorno (`FARO_ALMACEN_S3`,
-`FARO_ALMACEN_ACCESS_KEY_ID` y `FARO_ALMACEN_SECRET_ACCESS_KEY`); la integración continua la ejecuta en su paso de
-calidad. Sin ella, el motor, los tipos y la web funcionan igual. Las dos órdenes cotejan la huella y nunca muestran el
+`FARO_ALMACEN_ACCESS_KEY_ID` y `FARO_ALMACEN_SECRET_ACCESS_KEY`). En la Calidad íntegra de `main`, el entorno
+`calidad-privada` entrega la versión de la tabla que fija el manifiesto mediante un secreto comprimido en gzip y
+codificado en base64. La batería verifica la huella, materializa la tabla con permisos privados y retira su copia al
+terminar. Las demás ramas comprueban código y casos sintéticos. Solo la Calidad íntegra del SHA de `main` acredita
+la publicación. Sin la tabla, el motor, los tipos y la web funcionan igual. Las dos órdenes cotejan la huella y nunca muestran el
 contenido:
 
 ```sh

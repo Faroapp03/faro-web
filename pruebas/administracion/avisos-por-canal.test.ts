@@ -10,6 +10,7 @@ import {
   type MotivoFalloCanalCorreo,
   resultadoDeLosCanales,
 } from '../../src/administracion/envio-por-canal.ts';
+import { crearReconciliadorActualizacion } from '../../src/administracion/reconciliacion.ts';
 import { MOTIVOS_FALLO_CORREO_PANEL } from '../../src/administracion/vigilante-panel.js';
 import { AlmacenAvisosDestinoDurable } from '../../src/plataforma/acceso-publico/avisos-destino-cliente-durable.ts';
 import { AccesoPublicoDurable, type EstadoAccesoPublicoDurable } from '../../src/plataforma/acceso-publico/durable.ts';
@@ -22,7 +23,7 @@ import { AlmacenVigilanteDurable } from '../../src/plataforma/acceso-publico/vig
 import { crearAvisoProgramado } from '../../src/plataforma/aviso-programado.ts';
 import { crearAvisoInicioRechazado } from '../../src/plataforma/cloudflare/aviso-inicio-rechazado.ts';
 import { abrirSesionDePrueba } from '../ayudas/sesion-de-prueba.ts';
-import { CONFIG_VIGILANTE } from '../ayudas/vigilante.ts';
+import { CONFIANZA_VIGILANTE, CONFIG_VIGILANTE } from '../ayudas/vigilante.ts';
 
 const CORREO = 'persona@example.org';
 const LONGITUD_HUELLA = 64;
@@ -61,7 +62,14 @@ async function montar(t: TestContext, entorno: Readonly<Record<string, unknown>>
     FARO_VIGILANTE: JSON.stringify({ ...CONFIG_VIGILANTE, activadoEn: Date.now() - SEGUNDO_MS }),
     ...entorno,
   };
-  const servidor = new AccesoPublicoDurable(estadoEnMemoria(t, db), variables as Record<string, string>);
+  const tareas: Promise<unknown>[] = [];
+  const estado = {
+    ...estadoEnMemoria(t, db),
+    waitUntil: (tarea: Promise<unknown>) => {
+      tareas.push(tarea);
+    },
+  };
+  const servidor = new AccesoPublicoDurable(estado, variables as Record<string, string>);
   const espacio = { idFromName: () => 'registro-publico-v1', get: () => servidor };
   const vigilante = new AlmacenVigilanteDurable(espacio);
   const destino = new AlmacenAvisosDestinoDurable(espacio);
@@ -76,7 +84,7 @@ async function montar(t: TestContext, entorno: Readonly<Record<string, unknown>>
     assert.ok(!JSON.stringify(r).includes(CORREO), 'La dirección no sale en el estado del vigilante');
     return r.estado === 'activa' ? r.vigilante.avisos : undefined;
   };
-  return { vigilante, destino, avisos };
+  return { vigilante, destino, avisos, tareas };
 }
 
 test('el correo dice si falta el enlace o el remitente, antes de mirar la dirección', () => {
@@ -244,4 +252,175 @@ test('sin vigilante habilitado, la lectura dice que las comprobaciones automáti
   const encendido = { FARO_VIGILANTE: JSON.stringify({ ...CONFIG_VIGILANTE, activadoEn: Date.now() - SEGUNDO_MS }) };
   assert.equal(estadoAvisosDeLaLectura({ ...entrada, variables: encendido }).comprobaciones, 'activas');
   assert.equal(estadoAvisosDeLaLectura({ ...entrada, variables: { FARO_VIGILANTE: '{' } }).comprobaciones, 'activas');
+});
+
+type ModoCierre = 'recibo' | 'sin-recibo' | 'conciliacion' | 'correo-fallido';
+async function correoParaCierre(t: TestContext, modo: ModoCierre) {
+  const envios: unknown[] = [];
+  const entrega = Promise.withResolvers<void>();
+  const f = await montar(t, {
+    ...CORREO_LISTO,
+    AVISOS_CORREO: {
+      send: async (mensaje: unknown) => {
+        envios.push(mensaje);
+        await entrega.promise;
+        if (modo === 'correo-fallido') {
+          throw new Error('detalle-privado-de-prueba');
+        }
+      },
+    },
+  });
+  const cambio = await f.destino.cambiarDestinoAvisosDeSesion(acceso, 0, CORREO);
+  assert.equal(cambio.estado, 'cambiado');
+  assert.ok(cambio.estado === 'cambiado');
+  await f.destino.verificarDestinoAvisosDeSesion(acceso, cambio.destino.revision, CORREO);
+  return { f, envios, entrega };
+}
+async function comenzarCiclo(f: Awaited<ReturnType<typeof montar>>) {
+  const solicitudId = '11111111-1111-4111-8111-111111111111';
+  const accion = 'actualizar-datos' as const;
+  const reserva = await f.vigilante.reservarTrabajoDeSesion(
+    acceso,
+    { solicitudId, accion, revisionEsperada: 0 },
+    CONFIANZA_VIGILANTE,
+  );
+  assert.equal(reserva.estado, 'nueva');
+  const referencia = { solicitudId, revisionReserva: 1 };
+  const inicio = { ...referencia, accion };
+  const { audiencia: _audiencia, ...pins } = CONFIANZA_VIGILANTE;
+  const instante = Date.now();
+  const identidad = {
+    ...pins,
+    runId: '123',
+    runAttempt: '1',
+    jti: 'prueba',
+    emitidoEn: Math.floor(instante / SEGUNDO_MS),
+    caducaEn: Math.floor(instante / SEGUNDO_MS) + 60,
+  };
+  assert.equal((await f.vigilante.confirmarInicio(inicio, identidad)).estado, 'aplicado');
+  const cierre = { ...inicio, ultimoFallo: { causa: 'motor-sin-recibo', paso: 'motor' } } as const;
+  const recibo = {
+    ...inicio,
+    resultado: 'rechazado',
+    veredicto: 'rojo',
+    terminadoEn: new Date(instante).toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    huellaPaquete: null,
+    error: 'actualizacion_no_completada',
+  } as const;
+  return { solicitudId, pins, referencia, cierre, identidad, recibo };
+}
+async function intentarCierre(
+  f: Awaited<ReturnType<typeof montar>>,
+  modo: ModoCierre,
+  trabajo: Awaited<ReturnType<typeof comenzarCiclo>>,
+) {
+  const { referencia, cierre, identidad, recibo, pins } = trabajo;
+  if (modo === 'conciliacion') {
+    const reconciliar = crearReconciliadorActualizacion({
+      almacen: f.vigilante,
+      consultar: async () => ({
+        estado: 'completada',
+        evidencia: {
+          estado: 'completed',
+          evento: 'workflow_dispatch',
+          runId: '123',
+          runAttempt: '1',
+          repositorioId: pins.repositorioId,
+          propietarioId: pins.propietarioId,
+          sha: pins.sha,
+          workflowPath: '.github/workflows/actualizar.yml',
+          conclusion: 'failure',
+        },
+      }),
+    });
+    const primera = await reconciliar(acceso, referencia, new AbortController().signal);
+    assert.ok('decision' in primera && primera.decision === 'completada');
+    const repetida = await reconciliar(acceso, referencia, new AbortController().signal);
+    assert.ok('decision' in repetida && repetida.decision === 'terminado');
+  } else if (modo === 'sin-recibo') {
+    assert.equal((await f.vigilante.cerrarSinRecibo(cierre, identidad)).estado, 'aplicado');
+    assert.equal((await f.vigilante.cerrarSinRecibo(cierre, identidad)).estado, 'repetido');
+  } else {
+    assert.equal(
+      (await f.vigilante.registrarRecibo(recibo, 'c'.repeat(LONGITUD_HUELLA), identidad)).estado,
+      'aplicado',
+    );
+    assert.equal(
+      (await f.vigilante.registrarRecibo(recibo, 'c'.repeat(LONGITUD_HUELLA), identidad)).estado,
+      'repetido',
+    );
+    assert.equal((await f.vigilante.cerrarSinRecibo(cierre, identidad)).estado, 'aplicado');
+  }
+}
+for (const modo of ['recibo', 'sin-recibo', 'conciliacion', 'correo-fallido'] as const) {
+  test(`el cierre confirmado por ${modo} evalúa el vigilante y su reintento conserva un solo envío`, async (t) => {
+    const { f, envios, entrega } = await correoParaCierre(t, modo);
+    const trabajo = await comenzarCiclo(f);
+    await intentarCierre(f, modo, trabajo);
+    // El cron puede preparar el mismo episodio mientras el proveedor aún no ha respondido.
+    const diario = crearAvisoProgramado({
+      autoridad: f.vigilante,
+      destino: () => undefined,
+      panel: 'https://faro.example.org/administracion/',
+      correo: {
+        canal: {
+          remitente: CORREO_LISTO.FARO_AVISO_REMITENTE,
+          enlace: {
+            send: async () => {
+              throw new Error('Segundo envío del mismo episodio');
+            },
+          },
+        },
+        destino: () => f.destino.leerDestinoParaAvisar(),
+      },
+    });
+    assert.equal(await diario(), 'sin-aviso');
+    entrega.resolve();
+    await Promise.all(f.tareas);
+    assert.equal(envios.length, 1);
+    assert.equal(f.tareas.length, 1);
+    const canales = await f.avisos();
+    const canal = canales?.canales.find((c) => c.canal === 'correo');
+    assert.equal(canal?.ultimoIntento?.resultado, modo === 'correo-fallido' ? 'fallido' : 'enviado');
+    const mensaje = JSON.stringify(envios[0]);
+    assert.ok(!mensaje.includes(trabajo.solicitudId) && !mensaje.includes('detalle-privado-de-prueba'));
+  });
+}
+
+test('la reserva de un envío interrumpido caduca y el intento registrado permite reintentar un fallo', async (t) => {
+  const ahora = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now: ahora });
+  const { vigilante } = await montar(t, CORREO_LISTO);
+  const preparado = await vigilante.prepararAvisoVigilante('https://faro.example.org/administracion/');
+  assert.ok(preparado);
+  const { siguiente } = preparado;
+  assert.equal(await vigilante.reservarEnvioAviso(siguiente), true);
+  assert.equal(await vigilante.reservarEnvioAviso(siguiente), false);
+  const minuto = 60 * SEGUNDO_MS;
+  t.mock.timers.tick(minuto);
+  assert.equal(await vigilante.reservarEnvioAviso(siguiente), false);
+  const actual = { ...siguiente, enviadoEn: ahora + minuto };
+  assert.equal(await vigilante.reservarEnvioAviso(actual), true);
+  await vigilante.registrarEnvioAviso({ envio: { resultado: 'fallido', motivo: 'sin-respuesta' }, siguiente: actual });
+  assert.equal(await vigilante.reservarEnvioAviso(actual), true);
+  await vigilante.registrarEnvioAviso({ envio: { resultado: 'enviado' }, siguiente: actual });
+  assert.equal(await vigilante.reservarEnvioAviso(actual), false);
+});
+
+test('la toma y la confirmación admiten un episodio que supera los 16 KiB de los mensajes administrativos ordinarios', async (t) => {
+  const { vigilante } = await montar(t, CORREO_LISTO);
+  const ahora = Date.now();
+  const cantidadFuentes = 180;
+  const longitudDelMotivo = 84;
+  const limiteGeneralBytes = 16_384;
+  const incidencias = Array.from({ length: cantidadFuentes }, (_, i) => ({
+    clave: `fuente-${i}`,
+    motivo: 'm'.repeat(longitudDelMotivo),
+    desde: ahora,
+  }));
+  const siguiente = { estado: 'abierto', desde: ahora, enviadoEn: ahora, incidencias } as const;
+  assert.ok(new TextEncoder().encode(JSON.stringify(siguiente)).length > limiteGeneralBytes);
+  assert.equal(await vigilante.reservarEnvioAviso(siguiente), true);
+  await vigilante.registrarEnvioAviso({ envio: { resultado: 'enviado' }, siguiente });
+  assert.equal(await vigilante.reservarEnvioAviso(siguiente), false);
 });

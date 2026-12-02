@@ -1099,6 +1099,39 @@ function probarCotejoPerfiles(
   assert.throws(() => comprobar(destino, ajenos), /perfiles/);
 }
 
+test('el montaje declara el correo de producción en ambos principales y preserva los otros entornos', async (t) => {
+  const { prepararDosRanuras, comprobarPerfilesDosRanuras } = await import(
+    '../../herramientas/cloudflare/dos-ranuras.ts'
+  );
+  const f = fixture(true, 2);
+  t.after(f.limpiar);
+  const A = entregaOficialDeRanura(f);
+  const base = perfilesHistoricos(f);
+  for (const [nombre, dominio, configurado] of [
+    ['produccion', 'faroapp.org', true],
+    ['ensayo', 'ejemplo.invalid', false],
+  ] as const) {
+    const principal = { ...base.principal, routes: [{ pattern: dominio, custom_domain: true }] };
+    const perfiles = { ...base, principal };
+    const destino = join(f.padre, nombre);
+    prepararDosRanuras({ A, B: A, perfiles, destino });
+    comprobarPerfilesDosRanuras(destino, perfiles);
+    for (const recurso of ['principal/A', 'principal/B', 'cursos']) {
+      const config = JSON.parse(readFileSync(join(destino, recurso, 'wrangler.json'), 'utf8'));
+      const conCorreo = configurado && recurso !== 'cursos';
+      assert.deepEqual(config.send_email, conCorreo ? [{ name: 'AVISOS_CORREO' }] : undefined);
+      assert.deepEqual(config.vars, conCorreo ? { FARO_AVISO_REMITENTE: 'alertas@avisos.faroapp.org' } : undefined);
+    }
+    if (configurado) {
+      const distinto = {
+        ...principal,
+        send_email: [{ name: 'AVISOS_CORREO', destination_address: 'a@ejemplo.invalid' }],
+      };
+      assert.throws(() => comprobarPerfilesDosRanuras(destino, { ...perfiles, principal: distinto }));
+    }
+  }
+});
+
 test('la pareja oficial conserva código, datos y dos selectores reproducibles para una sola instalación', async (t) => {
   const { prepararDosRanuras, verificarDosRanuras, comprobarPerfilesDosRanuras } = await import(
     '../../herramientas/cloudflare/dos-ranuras.ts'

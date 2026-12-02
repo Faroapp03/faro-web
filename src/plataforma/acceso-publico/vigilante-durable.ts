@@ -34,6 +34,7 @@ const RUTAS = new Set([
   '/vigilante/historial',
   '/vigilante/aviso/preparar',
   '/vigilante/aviso/registrar',
+  '/vigilante/aviso/reservar',
 ]);
 export const MAX_RESPUESTA_VIGILANTE = 131_072;
 export function codigoErrorVigilante(ruta: string, error: unknown): string | undefined {
@@ -82,7 +83,7 @@ export async function operarVigilanteDurable(
   entrada: { variables: VariablesDelEntorno; ruta: string; cuerpo: unknown },
 ) {
   const { variables, ruta, cuerpo } = entrada;
-  const rutaDeAviso = ruta === '/vigilante/aviso/preparar' || ruta === '/vigilante/aviso/registrar';
+  const rutaDeAviso = ruta.startsWith('/vigilante/aviso/');
   // El evento programado avisa también de una configuración no válida; el panel la sigue rechazando.
   if (rutaDeAviso && capturarConfiguracionVigilante(variables).invalida) {
     return operarAvisoDurable(almacen, { configuracionNoValida: true }, ruta, cuerpo);
@@ -138,6 +139,10 @@ async function operarAvisoDurable(
     const o = objetoTrabajo(cuerpo, 'panel');
     exigirTrabajo(typeof o.panel === 'string' && o.panel.startsWith('https://'));
     return { aviso: await almacen.prepararAvisoVigilante(entrada, o.panel) };
+  }
+  if (ruta === '/vigilante/aviso/reservar') {
+    const { siguiente } = objetoTrabajo(cuerpo, 'siguiente');
+    return { reservado: await almacen.reservarEnvioAviso(leerEstadoAvisoVigilante(siguiente)) };
   }
   // Con `canales`, cada canal deja su propio intento; sin él, solo el conjunto, como antes de los intentos por canal.
   const conCanales = cuerpo !== null && typeof cuerpo === 'object' && Object.hasOwn(cuerpo, 'canales');

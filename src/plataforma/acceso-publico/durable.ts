@@ -137,6 +137,7 @@ import {
 } from './activacion-almacen.ts';
 import { esRutaActivacionDurable, operarActivacionDurable } from './activacion-durable.ts';
 import { esRutaAutoridadPanel, operarAutoridadPanel } from './autoridad-panel-durable.ts';
+import { avisarTrabajoDurable } from './aviso-trabajo-durable.ts';
 import { responderPanelConSesionDurable } from './avisos-destino-durable.ts';
 import { accesosDiferidos, institucionesDiferidas } from './capacidades-diferidas.ts';
 import { leerTransicionCierreDurable, RUTA_CIERRE_SIN_RECIBO_DURABLE } from './cierre-sin-recibo-durable.ts';
@@ -163,6 +164,7 @@ import {
   conPlazo,
   jsonLimitado,
   leerRespuestaPrivada,
+  peticionRegistroValida,
 } from './durable-mensajes.ts';
 import {
   NOMBRE_DEL_REGISTRO,
@@ -213,6 +215,7 @@ import {
 export { AlmacenPublicoNoDisponible } from './durable-mensajes.ts';
 
 export interface EstadoAccesoPublicoDurable {
+  waitUntil?(tarea: Promise<unknown>): void;
   readonly storage: Partial<AlarmasRegistroDurable> & {
     readonly sql: { exec(sql: string, ...valores: ValorSql[]): { toArray(): FilaSql[] } };
     transactionSync<T>(accion: () => T): T;
@@ -242,13 +245,6 @@ function politicaValida(entrada: unknown): PoliticaControles | undefined {
     return undefined;
   }
 }
-function peticionRegistroValida(peticion: Request, url: URL): boolean {
-  return (
-    url.origin === ORIGEN_DEL_REGISTRO &&
-    url.href === `${ORIGEN_DEL_REGISTRO}${url.pathname}` &&
-    peticion.method === 'POST'
-  );
-}
 
 function responder(valor: unknown, status: number = ESTADO_HTTP.correcto): Response {
   return new Response(JSON.stringify(valor), {
@@ -266,6 +262,7 @@ export function sqlDelObjetoDurable(storage: EstadoAccesoPublicoDurable['storage
 }
 /** SQLite DO real en producción; el ensayo local sustituye exclusivamente el motor SQL, sin simular su despliegue. */
 export class AccesoPublicoDurable {
+  private readonly estado: EstadoAccesoPublicoDurable;
   private readonly almacen: AlmacenPublicoSqlite;
   private readonly sesion: AlmacenSesionRanurasSqlite;
   private readonly sesionPortal: AlmacenSesionPortalSqlite;
@@ -274,6 +271,7 @@ export class AccesoPublicoDurable {
   private readonly instituciones: AlmacenInstituciones;
   private readonly accesos: AlmacenAccesos;
   constructor(estado: EstadoAccesoPublicoDurable, _entorno: VariablesDelEntorno) {
+    this.estado = estado;
     const sql = sqlDelObjetoDurable(estado.storage);
     this.variablesVigilante = _entorno;
     this.almacen = new AlmacenPublicoSqlite(sql, {
@@ -296,7 +294,7 @@ export class AccesoPublicoDurable {
   }
   async fetch(peticion: Request): Promise<Response> {
     const url = new URL(peticion.url);
-    if (!peticionRegistroValida(peticion, url)) {
+    if (!peticionRegistroValida(peticion, url, ORIGEN_DEL_REGISTRO)) {
       return responder({ error: 'solicitud_invalida' }, ESTADO_HTTP.solicitudIncorrecta);
     }
     if (url.pathname === RUTA_CONSULTA_PORTAL) {
@@ -437,6 +435,7 @@ export class AccesoPublicoDurable {
     const resultado = esRutaActivacionDurable(ruta)
       ? await operarActivacionDurable(this.sesion, ruta, cuerpo)
       : await operarTrabajosDurable(this.sesion, ruta, cuerpo);
+    avisarTrabajoDurable(this.estado, this.sesion, this.variablesVigilante, { ruta, resultado });
     return responderOperacionPrivada(resultado, limitesMensajes(ruta).salida);
   }
 }

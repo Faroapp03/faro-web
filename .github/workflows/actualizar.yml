@@ -67,6 +67,7 @@ env:
 
 jobs:
   candidato:
+    environment: produccion
     if: ${{ github.run_attempt == '1' || inputs.ensayo == 'preparar' || inputs.ensayo == 'simular' }}
     runs-on: ubuntu-24.04
     timeout-minutes: *tope_candidato
@@ -377,6 +378,7 @@ jobs:
           printf '::notice title=Minutos del job::El job %s ha durado %d minutos.\n' "$GITHUB_JOB" "$(((segundos + 59) / 60))"
 
   activacion:
+    environment: produccion
     outputs:
       recibo_confirmado: ${{ steps.publicar.outputs.recibo_confirmado }}
     needs: candidato

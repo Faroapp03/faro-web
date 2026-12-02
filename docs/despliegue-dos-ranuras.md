@@ -42,6 +42,8 @@ La operación OIDC existente de lectura admite `GET /mantenimiento/construccion?
 
 La respuesta confirmada devuelve `version`, `versionId`, `versionIdCursos`, `huellaPaquete`, `sha256ManifiestoPaquete` y `sha256Artefacto`. Una fase, reserva o versión ajenas cierran la consulta. La operación es de solo lectura y usa las cuotas propias de los objetos de cálculo para cotejar los archivos. Los actores prueban sus recursos con la ruta interna fija y el sitio nunca ofrece acceso a esa ruta. Las respuestas habituales de la API, MCP o A2A siguen pasando por sus permisos y cuotas.
 
+Esta prueba y la del puente (`?prueba=puente`) leen y resumen el paquete completo de cada ranura, unos 26 MB por sonda. Una ranura que no sirve tráfico responde en frío y una sola sonda puede tardar más de diez segundos. Por eso el receptor les concede `PLAZO_PRUEBA_RANURAS_MS` (45 segundos con la verificación OIDC), en lugar del plazo de la prueba del manifiesto, y el cliente del job espera un poco más que ese plazo.
+
 ## Activación diaria
 
 Tras acreditar el primer traspaso de ambos servicios y que la entrega vigente lleva el mismo código que la candidata, el ciclo puede habilitarse con la variable de repositorio `FARO_ACTIVACION_DOS_RANURAS=si`. Con la variable vacía se mantiene la vía anterior; cualquier otro valor se rechaza. Antes de cada reserva, una marca inmutable por ejecución fija el protocolo mediante creación condicionada y relectura. Esa marca requiere un control pequeño en el almacén por cada ciclo validado. Una recuperación anterior sin marca solo puede continuar por la vía nativa; un trabajo doble abandonado no se reintenta automáticamente por ella.

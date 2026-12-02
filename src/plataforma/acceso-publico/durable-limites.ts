@@ -63,7 +63,9 @@ function salidaDeTrabajos(ruta: string): number {
 }
 export function limitesMensajes(ruta: string): { entrada: number; salida: number } {
   if (esRutaVigilanteDurable(ruta)) {
-    return { entrada: MAX_MENSAJE, salida: MAX_RESPUESTA_VIGILANTE };
+    // Ambas escrituras devuelven a la autoridad el estado que ya cupo en una preparación de aviso.
+    const devuelveEstado = ruta === '/vigilante/aviso/reservar' || ruta === '/vigilante/aviso/registrar';
+    return { entrada: devuelveEstado ? MAX_RESPUESTA_VIGILANTE : MAX_MENSAJE, salida: MAX_RESPUESTA_VIGILANTE };
   }
   if (esRutaAccesosDurable(ruta)) {
     return { entrada: MAX_MENSAJE, salida: MAX_RESPUESTA_ACCESOS };

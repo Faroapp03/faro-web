@@ -294,6 +294,13 @@ test('la reanudación usa su propia reserva a demanda y solo ese ciclo lee en se
   }
 });
 
+test('solo construcción y activación usan el entorno de producción', () => {
+  const { raiz, candidato, activacion } = workflow();
+  assert.equal(candidato.environment, 'produccion');
+  assert.equal(activacion.environment, 'produccion');
+  assert.equal(objeto(objeto(raiz.jobs).aviso).environment, undefined);
+});
+
 test('workflow separa construcción y activación optativa, con inputs cerrados y sin cola que pierda reservas', () => {
   const { raiz, candidato, activacion, construccion, publicacion, pasos } = workflow();
   const evento = objeto(raiz.on);
@@ -986,30 +993,40 @@ test('el job de calidad reserva tiempo para todas las baterías y la instalació
   assert.ok(Number(trabajo['timeout-minutes']) > minutosDeLosPasos);
 });
 
-// La tabla de la Cambra no está en Git: calidad la trae del almacén con sus tres secretos, antes de los tipos que la
-// importan, y ningún otro paso recibe secretos ni usa acciones de terceros.
-test('calidad recupera la tabla privada de la Cambra antes de los tipos y solo ese paso recibe secretos', () => {
-  const calidad = parseDocument(readFileSync(new URL('../../.github/workflows/calidad.yml', import.meta.url), 'utf8'));
-  const pasosCalidad = objeto(objeto(objeto(calidad.toJS()).jobs).calidad).steps;
-  assert.ok(Array.isArray(pasosCalidad));
-  const pasos = pasosCalidad.map(objeto);
-  const orden = pasos.map((p) => String(p.run ?? ''));
-  const recuperar = orden.findIndex((s) => s.includes('cambra.tabla_privada recuperar'));
-  assert.ok(recuperar > orden.findIndex((s) => s.includes('preparar-runner.sh')));
-  assert.ok(recuperar < orden.findIndex((s) => s.includes('npm run tipos')));
-  const conSecretos = pasos.filter((p) =>
-    Object.values(objeto(p.env ?? {})).some((v) => String(v).includes('secrets.')),
+test('solo la Calidad integral de main recibe la versión de la tabla y verifica la igualdad real', () => {
+  const leer = (nombre: string) =>
+    objeto(
+      parseDocument(readFileSync(new URL(`../../.github/workflows/${nombre}.yml`, import.meta.url), 'utf8')).toJS(),
+    );
+  const completo = leer('calidad');
+  const job = objeto(objeto(completo.jobs).calidad);
+  assert.deepEqual(objeto(objeto(completo.on).push).branches, ['main']);
+  assert.equal(job.if, `\${{ github.ref == 'refs/heads/main' }}`);
+  assert.equal(job.environment, 'calidad-privada');
+  assert.deepEqual(job.permissions, { contents: 'read' });
+  assert.ok(Array.isArray(job.steps));
+  const pasos = job.steps.map(objeto);
+  const nombre = pasos.findIndex((p) => p.id === 'datos');
+  const bateria = pasos.findIndex((p) => p.id === 'verificacion');
+  assert.ok(nombre >= 0 && nombre < bateria);
+  assert.ok(texto(pasos[nombre]?.run).endsWith('tabla_calidad nombre >> "$GITHUB_OUTPUT"'));
+  assert.ok(texto(pasos[bateria]?.run).endsWith('tabla_calidad -- npm run verificar'));
+  const secretos = pasos.flatMap((p) =>
+    Object.entries(objeto(p.env ?? {})).filter(([, v]) => String(v).includes('secrets')),
   );
-  assert.deepEqual(conSecretos, [pasos[recuperar]]);
-  assert.deepEqual(
-    Object.entries(objeto(pasos[recuperar]?.env)).filter(([, v]) => String(v).includes('secrets.')),
-    [
-      ['FARO_ALMACEN_S3', `\${{ secrets.FARO_ALMACEN_S3 }}`],
-      ['FARO_ALMACEN_ACCESS_KEY_ID', `\${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}`],
-      ['FARO_ALMACEN_SECRET_ACCESS_KEY', `\${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}`],
-    ],
-  );
-  assert.ok(pasos.every((p) => p.uses === undefined));
+  assert.deepEqual(secretos, [['FARO_TABLA_CALIDAD_GZIP_B64', `\${{ secrets[steps.datos.outputs.tabla] }}`]]);
+  const rama = leer('calidad-rama');
+  assert.deepEqual(objeto(objeto(rama.on).push)['branches-ignore'], ['main']);
+  assert.deepEqual(Object.keys(objeto(rama.jobs)), ['comprobaciones-parciales']);
+  const parcial = objeto(objeto(rama.jobs)['comprobaciones-parciales']);
+  assert.equal(parcial.environment, undefined);
+  assert.deepEqual(parcial.permissions, { contents: 'read' });
+  assert.ok(Array.isArray(parcial.steps));
+  const ramaPasos = parcial.steps.map(objeto);
+  assert.equal(ramaPasos[0]?.run, pasos[0]?.run);
+  assert.doesNotMatch(JSON.stringify(parcial), /secrets|FARO_ALMACEN_|npm run verificar/);
+  assert.ok(texto(ramaPasos.at(-1)?.run).includes('tabla-privada-cambra.test.ts'));
+  assert.ok([...pasos, ...ramaPasos].every((p) => p.uses === undefined));
 });
 
 test('calidad prepara los tres motores y el ciclo solo Chromium, cada uno antes de lo que los abre', () => {

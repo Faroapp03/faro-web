@@ -17,6 +17,15 @@ export const PLAZO_RECEPTOR_MANTENIMIENTO_MS = 5000;
 export const PLAZO_PRUEBA_MANIFIESTO_MS = ESPERA_CLAVES_MS + PLAZO_RECEPTOR_MANTENIMIENTO_MS;
 
 /**
+ * Las pruebas del puente y de la reserva piden a cada ranura que lea de ASSETS y resuma su paquete completo, unos
+ * 26 MB por sonda y hasta cuatro sondas a la vez. Una ranura que no sirve tráfico responde en frío, y una sola sonda
+ * de Cursos puede seguir leyendo pasados diez segundos. Por eso estas pruebas tienen un plazo propio, varias veces
+ * esa lectura, después de la verificación OIDC.
+ */
+const LECTURA_DE_LAS_RANURAS_MS = 40_000;
+export const PLAZO_PRUEBA_RANURAS_MS = ESPERA_CLAVES_MS + LECTURA_DE_LAS_RANURAS_MS;
+
+/**
  * El recibo puede llegar a 4 MiB y su receptor encadena, sin solapar, una lectura del almacén (hasta 3 s), la
  * descarga de las claves OIDC si no están en caché (hasta 5 s) y el registro del recibo con su copia fijada (hasta
  * 10 s). Los cuatro segundos restantes dan margen para leer, decodificar y validar el cuerpo en el receptor.
@@ -27,5 +36,6 @@ export const PLAZO_RESULTADO_MS = 22_000;
 export const PLAZOS_RECEPTORES_MANTENIMIENTO_MS: readonly number[] = Object.freeze([
   PLAZO_RECEPTOR_MANTENIMIENTO_MS,
   PLAZO_PRUEBA_MANIFIESTO_MS,
+  PLAZO_PRUEBA_RANURAS_MS,
   PLAZO_RESULTADO_MS,
 ]);

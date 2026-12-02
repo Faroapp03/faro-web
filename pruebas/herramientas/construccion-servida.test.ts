@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import type { ConfianzaOidcGitHub } from '../../src/administracion/oidc-github.ts';
-import { PLAZO_PRUEBA_MANIFIESTO_MS } from '../../src/administracion/plazos-mantenimiento.ts';
+import { PLAZO_PRUEBA_MANIFIESTO_MS, PLAZO_PRUEBA_RANURAS_MS } from '../../src/administracion/plazos-mantenimiento.ts';
 import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
 import {
   crearLectorConstruccionServida,
@@ -511,6 +511,113 @@ test('el plazo de la autoridad corta la lectura del manifiesto', async (t) => {
   t.mock.timers.tick(PLAZO_PRUEBA_MANIFIESTO_MS);
   await comprobarError(await pendiente, PLAZO);
   await cancelado.promise;
+});
+
+const PUENTE = `${URL}?prueba=puente`;
+const CIFRAS_HUELLA_PAQUETE = 16;
+
+/** Un pin del puente válido: la ranura activa lleva el código de la identidad OIDC y el paquete histórico. */
+function pinDelPuente() {
+  const sha256ManifiestoPaquete = createHash('sha256').update('paquete-del-puente').digest('hex');
+  const huellaPaquete = sha256ManifiestoPaquete.slice(0, CIFRAS_HUELLA_PAQUETE);
+  const sha256Artefacto = createHash('sha256').update('artefacto-del-puente').digest('hex');
+  const entrega = { revisionCodigo: CONFIANZA.sha, huellaPaquete, sha256Artefacto, sha256ManifiestoPaquete };
+  return {
+    version: 1,
+    ranura: 'A',
+    identidad: {
+      intencionId: '44444444-4444-4444-8444-444444444444',
+      artefactoHistorico: { revisionCodigo: 'c'.repeat(TAM_SHA), huellaPaquete, sha256Artefacto },
+    },
+    ranuras: { A: entrega, B: entrega },
+    cursos: { versionId: VERSION_B, deploymentId: '55555555-5555-4555-8555-555555555555' },
+  };
+}
+
+/** Sonda del puente que el test termina cuando quiere, como una ranura que lee su paquete en frío. */
+function sondaLenta() {
+  const empezada = Promise.withResolvers<AbortSignal>();
+  const resultado = Promise.withResolvers<boolean>();
+  const comprobarPuente = (_pin: unknown, _version: string, senal: AbortSignal) => {
+    empezada.resolve(senal);
+    return resultado.promise;
+  };
+  return { empezada: empezada.promise, terminar: resultado.resolve, comprobarPuente };
+}
+
+test('la prueba del puente espera a una sonda en frío más allá del plazo del manifiesto', async (t) => {
+  const f = await fixture();
+  const leer = f.crear();
+  const token = await f.firmar();
+  const pin = pinDelPuente();
+  const sonda = sondaLenta();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pendiente = leer(
+    peticion(token, PUENTE),
+    { ...VARIABLES, FARO_PUENTE_CODIGO: JSON.stringify(pin) },
+    { id: VERSION_A },
+    { comprobarPuente: sonda.comprobarPuente },
+  );
+  await sonda.empezada;
+  t.mock.timers.tick(PLAZO_PRUEBA_MANIFIESTO_MS);
+  sonda.terminar(true);
+  const respuesta = await pendiente;
+  assert.equal(respuesta.status, OK);
+  assert.deepEqual(await respuesta.json(), { ...pin, versionId: VERSION_A });
+});
+
+test('el plazo de las ranuras corta una sonda del puente que no termina', async (t) => {
+  const f = await fixture();
+  const leer = f.crear();
+  const token = await f.firmar();
+  const pin = pinDelPuente();
+  const sonda = sondaLenta();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pendiente = leer(
+    peticion(token, PUENTE),
+    { ...VARIABLES, FARO_PUENTE_CODIGO: JSON.stringify(pin) },
+    { id: VERSION_A },
+    { comprobarPuente: sonda.comprobarPuente },
+  );
+  const senal = await sonda.empezada;
+  t.mock.timers.tick(PLAZO_PRUEBA_RANURAS_MS);
+  await comprobarError(await pendiente, PLAZO);
+  assert.equal(senal.aborted, true);
+  sonda.terminar(true);
+});
+
+test('la prueba de reserva también espera a una sonda en frío más allá del plazo del manifiesto', async (t) => {
+  const f = await fixture();
+  const leer = f.crear();
+  const token = await f.firmar();
+  const solicitudId = '66666666-6666-4666-8666-666666666666';
+  const url = `${URL}?prueba=reserva&solicitudId=${solicitudId}&revisionReserva=3`;
+  const sha256ManifiestoPaquete = createHash('sha256').update('manifiesto-de-la-reserva').digest('hex');
+  const permiso = {
+    huellaPaquete: sha256ManifiestoPaquete.slice(0, CIFRAS_HUELLA_PAQUETE),
+    sha256ManifiestoPaquete,
+    sha256Artefacto: createHash('sha256').update('artefacto-de-la-reserva').digest('hex'),
+    versionIdPrincipal: VERSION_A,
+    versionIdCursos: VERSION_B,
+  };
+  const empezada = Promise.withResolvers<void>();
+  const resultado = Promise.withResolvers<boolean>();
+  const acceso = {
+    autorizar: async () => permiso,
+    comprobar: () => {
+      empezada.resolve();
+      return resultado.promise;
+    },
+  };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pendiente = leer(peticion(token, url), VARIABLES, { id: VERSION_A }, { acceso });
+  await empezada.promise;
+  t.mock.timers.tick(PLAZO_PRUEBA_MANIFIESTO_MS);
+  resultado.resolve(true);
+  const respuesta = await pendiente;
+  assert.equal(respuesta.status, OK);
+  const { versionIdPrincipal: _principal, ...publicos } = permiso;
+  assert.deepEqual(await respuesta.json(), { version: 1, versionId: VERSION_A, ...publicos });
 });
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: Una sola traza contrasta frontera, autorización y revocación del permiso.

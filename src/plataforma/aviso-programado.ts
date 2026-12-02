@@ -27,6 +27,7 @@ export class RegistroAvisoFallido extends Error {
 
 export interface AutoridadAvisos {
   prepararAvisoVigilante(panel: string): Promise<AvisoPreparado | null>;
+  reservarEnvioAviso?(siguiente: EstadoAvisoVigilante): Promise<boolean>;
   registrarEnvioAviso(
     entrada: Readonly<{
       envio: ResultadoEnvioAviso;
@@ -106,6 +107,10 @@ export function crearAvisoProgramado({ autoridad, destino, panel, pedir, correo 
       return 'no-configurados';
     }
     if (preparado === null) {
+      return 'sin-aviso';
+    }
+    const reservar = autoridad.reservarEnvioAviso?.bind(autoridad);
+    if (reservar && !(await dentroDelPlazo(() => reservar(preparado.siguiente), PLAZO_PANEL_MS))) {
       return 'sin-aviso';
     }
     const canales = await enviarPorLosCanales(envios, preparado.cuerpo);

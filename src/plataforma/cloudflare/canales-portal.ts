@@ -1,7 +1,10 @@
 import { HERRAMIENTAS } from '../../api/mcp/definiciones.ts';
 import { RUTA_DE_AVISOS } from '../cabeceras-web.ts';
 
-/** Solo canales con controles propios; sus interruptores y credenciales se comprueban al delegar. */
+/**
+ * Solo canales con controles propios; sus interruptores y credenciales se comprueban al delegar. La descripción para
+ * agentes es la documentación que enlaza la tarjeta A2A: solo lectura, y su contenido sigue los mismos controles.
+ */
 const rutas = new Map<string, ReadonlySet<string>>([
   ['/api/socios/v1/invitacion/consultar', new Set(['POST'])],
   ['/api/socios/v1/invitacion/activar', new Set(['POST'])],
@@ -17,6 +20,7 @@ const rutas = new Map<string, ReadonlySet<string>>([
   ['/mcp', new Set(['POST', 'OPTIONS'])],
   ['/a2a', new Set(['POST', 'OPTIONS'])],
   ['/.well-known/agent-card.json', new Set(['GET', 'HEAD'])],
+  ['/llms.txt', new Set(['GET', 'HEAD'])],
   ...HERRAMIENTAS.map((herramienta): [string, ReadonlySet<string>] => [
     `/api/socios/v1/consultas/${herramienta.name}`,
     new Set(['GET']),

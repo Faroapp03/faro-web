@@ -63,7 +63,7 @@ MAX_DIGITOS_LONGITUD = 10
 CONEXION_S = 5
 # Lo que tarda como mucho el receptor más lento del servidor (`PLAZOS_RECEPTORES_MANTENIMIENTO_MS` en
 # `src/administracion/plazos-mantenimiento.ts`); una prueba de contrato lo coteja con el código del servidor.
-PLAZO_SERVIDOR_S = 22
+PLAZO_SERVIDOR_S = 45
 # El servidor empieza a contar cuando su receptor recibe la petición, después de montar el panel; su respuesta, aunque
 # sea «plazo agotado», cruza luego la red. Esperar lo mismo que él cortaría justo cuando va a contestar.
 MARGEN_SOBRE_EL_SERVIDOR_S = 5

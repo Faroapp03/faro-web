@@ -92,3 +92,8 @@ export async function leerRespuestaPrivada<T>(
   }
   return leido;
 }
+
+/** Solo solicitudes POST internas a la ruta exacta del registro. */
+export function peticionRegistroValida(peticion: Request, url: URL, origen: string): boolean {
+  return url.origin === origen && url.href === `${origen}${url.pathname}` && peticion.method === 'POST';
+}

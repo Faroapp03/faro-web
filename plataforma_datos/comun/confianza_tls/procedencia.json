@@ -42,6 +42,16 @@
       "caduca": "2035-12-14",
       "origen": "http://www.cert.fnmt.es/certs/ACSS2G2R.crt",
       "obtenido": "2026-11-15"
+    },
+    {
+      "nombre": "AC Componentes Informáticos",
+      "archivo": "intermedios/ac-componentes-informaticos.pem",
+      "bytes": 1754,
+      "sha256": "f038421f07f20d63a20d3691e5a178ab8459ebe570c1647b7690554ef23876ab",
+      "emisor": "AC RAIZ FNMT-RCM",
+      "caduca": "2028-06-24",
+      "origen": "http://www.cert.fnmt.es/certs/ACCOMP.crt, idéntico al que publica la sede de la FNMT en https://www.sede.fnmt.gob.es/documents/10445900/10526749/AC_Componentes_Informaticos_SHA256.cer",
+      "obtenido": "2026-12-02"
     }
   ]
 }

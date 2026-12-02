@@ -21,6 +21,7 @@ import {
 } from '../../administracion/oidc-github.ts';
 import {
   PLAZO_PRUEBA_MANIFIESTO_MS,
+  PLAZO_PRUEBA_RANURAS_MS,
   PLAZO_RECEPTOR_MANTENIMIENTO_MS,
 } from '../../administracion/plazos-mantenimiento.ts';
 import { type PuertoComprobacionPuente, pinPuenteDeLaVersion } from '../../administracion/puente-codigo.ts';
@@ -276,6 +277,14 @@ async function responderPuente(
   return respuesta(ESTADO_HTTP.correcto, { ...pin, versionId });
 }
 
+/** Las pruebas que sondean las ranuras leen paquetes completos; las demás lecturas solo leen la versión o un manifiesto. */
+function plazoDeLectura(pide: { pideManifiesto: boolean; pidePuente: boolean; reserva: unknown }): number {
+  if (pide.pidePuente || pide.reserva) {
+    return PLAZO_PRUEBA_RANURAS_MS;
+  }
+  return pide.pideManifiesto ? PLAZO_PRUEBA_MANIFIESTO_MS : PLAZO_RECEPTOR_MANTENIMIENTO_MS;
+}
+
 async function responderLectura(
   peticion: Request,
   variables: VariablesDelEntorno,
@@ -327,7 +336,7 @@ async function responderLectura(
         const sha256ManifiestoWeb = await huellaDelManifiesto(origen, assets, senal);
         return respuesta(ESTADO_HTTP.correcto, { ...construccion, sha256ManifiestoWeb });
       },
-      pideManifiesto || pidePuente || reserva ? PLAZO_PRUEBA_MANIFIESTO_MS : PLAZO_RECEPTOR_MANTENIMIENTO_MS,
+      plazoDeLectura({ pideManifiesto, pidePuente, reserva }),
       peticion.signal,
     );
   } catch (causa) {

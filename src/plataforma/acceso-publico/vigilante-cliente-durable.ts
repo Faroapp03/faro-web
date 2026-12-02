@@ -74,6 +74,13 @@ export class AlmacenVigilanteDurable extends AlmacenRecorridoDurable {
       return { aviso: o.aviso === null ? null : leerAvisoPreparado(o.aviso) };
     }).then((r) => r.aviso);
   }
+  async reservarEnvioAviso(siguiente: EstadoAvisoVigilante): Promise<boolean> {
+    return this.enviar('/vigilante/aviso/reservar', { siguiente: leerEstadoAvisoVigilante(siguiente) }, (valor) => {
+      rechazarError(valor);
+      const { reservado } = objetoTrabajo(valor, 'reservado');
+      return typeof reservado === 'boolean' ? { reservado } : undefined;
+    }).then((r) => r.reservado);
+  }
   async registrarEnvioAviso(
     entrada: Readonly<{
       envio: ResultadoEnvioAviso;

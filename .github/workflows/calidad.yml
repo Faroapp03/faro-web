@@ -1,11 +1,9 @@
 name: Calidad y navegadores
 
-# Una petición de cambios del propio repositorio ya tiene la calidad del push de su rama sobre el mismo commit. Solo las
-# ramas: una etiqueta (como la versión `datos-verificacion` que publica el instalador) apunta a un commit que ya tiene
-# su calidad, y repetirla gastaría minutos sin comprobar nada nuevo.
+# La publicación exige la batería completa y la igualdad con el original sobre el SHA de main.
 on:
   push:
-    branches: ['**']
+    branches: [main]
   workflow_dispatch:
 
 # Cada empuje deja obsoleta la calidad anterior de su rama: se cancela para no gastar minutos en un commit superado.
@@ -17,6 +15,8 @@ permissions: {}
 
 jobs:
   calidad:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    environment: calidad-privada
     runs-on: ubuntu-24.04
     # La instalación en frío, la verificación y los recorridos se ejecutan en serie.
     timeout-minutes: 192
@@ -80,21 +80,12 @@ jobs:
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: bash herramientas/mantenimiento/preparar-runner.sh
 
-      # La tabla del ODEE y la Cambra no está en Git: su permiso no cubre repartirla. Se trae del almacén privado por la
-      # huella que fija datos/manifiesto.json y se coteja antes de los tipos, que ya la importan. No se imprime.
-      - name: Recuperar los datos fijados por el manifiesto
+      # La huella del origen selecciona una sola versión del secreto para la batería final.
+      - name: Identificar los datos fijados por el manifiesto
         id: datos
         if: ${{ !cancelled() && steps.commit.outcome == 'success' && steps.dependencias.outcome == 'success' }}
         timeout-minutes: 2
-        env:
-          ACTIONS_ID_TOKEN_REQUEST_URL: ''
-          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
-          FARO_ALMACEN_S3: ${{ secrets.FARO_ALMACEN_S3 }}
-          FARO_ALMACEN_ACCESS_KEY_ID: ${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}
-          FARO_ALMACEN_SECRET_ACCESS_KEY: ${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}
-        run: |
-          /usr/bin/python3 -IS herramientas/mantenimiento/mascaras-del-runner.py
-          .venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.tabla_privada recuperar
+        run: .venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.tabla_calidad nombre >> "$GITHUB_OUTPUT"
 
       # Los controles de pocos segundos van antes que navegadores y baterías: un fallo de estilo se ve enseguida.
       - name: Comprobar tipos, estilo y juntas
@@ -176,7 +167,8 @@ jobs:
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
           FARO_NAVEGADORES_EN_IMAGEN: 'si'
-        run: npm run verificar
+          FARO_TABLA_CALIDAD_GZIP_B64: ${{ secrets[steps.datos.outputs.tabla] }}
+        run: .venv/bin/python -m plataforma_datos.ia_y_trabajo.fuentes.cambra.tabla_calidad -- npm run verificar
 
       - name: Conservar el resumen en el registro del job
         if: ${{ always() }}

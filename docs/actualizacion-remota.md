@@ -510,11 +510,11 @@ y conciliar el trabajo mediante el protocolo anterior.
 
 Cada fase obtiene un JWT nuevo para la audiencia fijada. Las peticiones usan TLS, el perfil genérico central (UA y tres pistas),
 cuerpos acotados y no siguen redirecciones ni reintentos automáticos. La conexión TCP/TLS dispone de cinco segundos. Una vez establecida,
-el envío de la petición dispone de hasta 27 segundos por escritura, también con un recibo grande o una conexión
-reutilizada. La espera de la respuesta permite hasta 27 segundos, incluidos los 22 del receptor más lento y cinco
-de margen. Ambas esperas se acortan al tiempo restante de la fase. Una prueba de contrato coteja el plazo de lectura
-con el del servidor. La fase completa, desde que pide el token OIDC hasta la confirmación, conserva su plazo de
-64 segundos. Una operación ya iniciada de DNS o del sistema puede añadir margen. El job impone además un plazo global.
+el envío de la petición dispone de hasta 50 segundos por escritura, también con un recibo grande o una conexión
+reutilizada. La espera de la respuesta permite hasta 50 segundos, incluidos los 45 del receptor más lento (las pruebas
+que sondean las ranuras) y cinco de margen. Ambas esperas se acortan al tiempo restante de la fase. Una prueba de
+contrato coteja el plazo de lectura con el del servidor. La fase completa, desde que pide el token OIDC hasta la
+confirmación, conserva su plazo de 110 segundos. Una operación ya iniciada de DNS o del sistema puede añadir margen. El job impone además un plazo global.
 El diario privado registra en qué tramo se observó un fallo de transporte: preparación de la conexión, envío,
 espera de cabeceras o lectura del cuerpo. Si la escritura se interrumpe, la autoridad aún puede haber recibido datos.
 Un error no imprime cuerpos, rutas privadas ni credenciales, ni se interpreta como permiso o éxito.

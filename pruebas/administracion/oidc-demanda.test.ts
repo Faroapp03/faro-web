@@ -81,6 +81,16 @@ test('un lanzamiento manual de la revisión autorizada y de un actor admitido da
   assert.ok(Object.isFrozen(identidad) && Object.isFrozen(identidad?.actor) && Object.isFrozen(identidad?.ejecucion));
 });
 
+test('el entorno de producción conserva la identidad y exige la rama y revisión autorizadas', async () => {
+  const { firmar } = await GITHUB;
+  const verificar = await verificador();
+  const entorno = { environment: 'produccion', sub: 'repo:prueba/privado:environment:produccion' };
+  assert.deepEqual(await verificar(await firmar(lanzamiento(entorno))), IDENTIDAD);
+  for (const cambio of [{ ref: 'refs/heads/ensayo' }, { sha: OTRA_REVISION }, { workflow_sha: OTRA_REVISION }]) {
+    assert.equal(await verificar(await firmar(lanzamiento({ ...entorno, ...cambio }))), null);
+  }
+});
+
 test('un actor de una lista de varios y el nombre de una aplicación también dan la identidad', async () => {
   const { firmar } = await GITHUB;
   assert.deepEqual(await (await verificador(['42', ACTOR_ID]))(await firmar(lanzamiento())), IDENTIDAD);

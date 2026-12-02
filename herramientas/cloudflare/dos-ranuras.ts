@@ -14,6 +14,8 @@ import {
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import avisos from '../../config/cloudflare/avisos-produccion.json' with { type: 'json' };
+import { remitenteAvisoDelEntorno } from '../../src/administracion/envio-aviso-correo.ts';
 import { ejecutar, orden } from '../comun/opciones.ts';
 import { MAX_GZIP_WORKER_RUNTIME } from './activos-de-runtime.ts';
 import {
@@ -21,6 +23,7 @@ import {
   type DescriptorArtefactoCloudflare,
   leerDescriptorArtefactoCloudflare,
 } from './artefacto.ts';
+import { enlaceDeCorreoAdmitido } from './enlace-de-correo.ts';
 import {
   comprobarPareja,
   configuracionDe,
@@ -109,6 +112,26 @@ function perfilesDe(perfiles: Solicitud['perfiles']): Readonly<Record<ServicioCl
   return perfilParaArtefactoCompacto({ principal, cursos });
 }
 
+function correoDelPrincipal(perfil: Perfil): Perfil {
+  const rutas = perfil.routes;
+  if (
+    !Array.isArray(rutas) ||
+    rutas.length !== 1 ||
+    rutas[0]?.custom_domain !== true ||
+    rutas[0].pattern !== avisos.dominio
+  ) {
+    return {};
+  }
+  assert.ok(enlaceDeCorreoAdmitido(perfil.send_email), 'El perfil contiene otro destino o enlace de correo');
+  const vars = { FARO_AVISO_REMITENTE: avisos.remitente };
+  assert.equal(
+    remitenteAvisoDelEntorno(vars, `https://${avisos.dominio}`).estado,
+    'configurado',
+    'Remitente incompatible con el dominio',
+  );
+  return { send_email: [{ name: 'AVISOS_CORREO' }], vars };
+}
+
 function configuracion(perfiles: Readonly<Record<ServicioCloudflare, Perfil>>, rol: ServicioCloudflare): Perfil {
   const { routes: _rutas, route: _ruta, ...perfil } = perfiles[rol];
   const config = {
@@ -138,6 +161,7 @@ function configuracion(perfiles: Readonly<Record<ServicioCloudflare, Perfil>>, r
   );
   return {
     ...config,
+    ...correoDelPrincipal(perfiles.principal),
     services: [
       ...servicios.filter(({ binding }) => binding !== 'CURSOS'),
       ...RANURAS.map((r) => ({ binding: `CURSOS_${r}`, service: legado.service, entrypoint: `Servicio${r}` })),

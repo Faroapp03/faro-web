@@ -165,6 +165,35 @@ test('los canales de máquina llegan a sus controles y no a la puerta web', asyn
   }
 });
 
+test('la descripción que enlaza la tarjeta A2A se lee sin sesión, solo con GET o HEAD y sin variantes', async () => {
+  const llms = '# Faro\n\nDescripción sintética para agentes.\n';
+  const env = {
+    ...entorno(),
+    ASSETS: {
+      fetch: async (peticion: Request) =>
+        new URL(peticion.url).pathname === '/llms.txt'
+          ? new Response(llms, { headers: { 'content-type': 'text/plain' } })
+          : new Response('aplicación real'),
+    },
+  };
+  const lectura = await worker.fetch(new Request(`${ORIGEN}/llms.txt`), env);
+  assert.equal(lectura.status, OK);
+  assert.equal(await lectura.text(), llms);
+  assert.match(lectura.headers.get('content-type') ?? '', /^text\/plain/);
+  assert.equal(lectura.headers.get('cache-control'), 'no-store');
+  const cabecera = await worker.fetch(new Request(`${ORIGEN}/llms.txt`, { method: 'HEAD' }), env);
+  assert.equal(cabecera.status, OK);
+  assert.equal(await cabecera.text(), '');
+  for (const [ruta, metodo] of [
+    ['/llms.txt', 'POST'],
+    ['/llms.txt/otra', 'GET'],
+    ['/LLMS.TXT', 'GET'],
+    ['/openapi.json', 'GET'],
+  ] as const) {
+    assert.equal((await worker.fetch(new Request(ORIGEN + ruta, { method: metodo }), env)).status, PROHIBIDO, ruta);
+  }
+});
+
 test('la lista de rutas y métodos de máquina no abre variantes ni administración', () => {
   const admitidas = [
     ['POST', '/api/socios/v1/invitacion/consultar'],
@@ -184,6 +213,8 @@ test('la lista de rutas y métodos de máquina no abre variantes ni administraci
     ['OPTIONS', '/a2a'],
     ['GET', '/.well-known/agent-card.json'],
     ['HEAD', '/.well-known/agent-card.json'],
+    ['GET', '/llms.txt'],
+    ['HEAD', '/llms.txt'],
   ];
   for (const [metodo, ruta] of admitidas) {
     assert.ok(metodo && ruta);

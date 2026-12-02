@@ -24,8 +24,8 @@ CERTIFI_VERSION = "2026.10.23"
 PIP_VERSION = "26.2.2"
 CA_SHA256 = "2ef52ad56b4803e264045c915e55c236cbfa045b84b81efefc218a19eb44bd2b"
 CA_BYTES = 235863
-PROCEDENCIA_SHA256 = "f66fcd5e7d3f23a566094875ac7021772af41cde72f6ad65655f9b68baa2611a"
-PROCEDENCIA_BYTES = 1874
+PROCEDENCIA_SHA256 = "b8cd64bfad5ecd52dba8fb4f0b4f1a00df40161ce0821297a4082ced94dcc1f3"
+PROCEDENCIA_BYTES = 2405
 LICENCIA_SHA256 = "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
 LICENCIA_BYTES = 989
 RECURSOS = Path(__file__).with_suffix("")
@@ -80,6 +80,18 @@ INTERMEDIOS = (
         caduca="2035-12-14",
         origen="http://www.cert.fnmt.es/certs/ACSS2G2R.crt",
         obtenido="2026-11-15",
+    ),
+    # Emisor del certificado de www.ine.es, que su servidor tampoco envía. Encadena con «AC RAIZ FNMT-RCM».
+    Intermedio(
+        nombre="AC Componentes Informáticos",
+        archivo="ac-componentes-informaticos.pem",
+        sha256="f038421f07f20d63a20d3691e5a178ab8459ebe570c1647b7690554ef23876ab",
+        tamano=1754,
+        emisor="AC RAIZ FNMT-RCM",
+        caduca="2028-06-24",
+        origen="http://www.cert.fnmt.es/certs/ACCOMP.crt, idéntico al que publica la sede de la FNMT en "
+        "https://www.sede.fnmt.gob.es/documents/10445900/10526749/AC_Componentes_Informaticos_SHA256.cer",
+        obtenido="2026-12-02",
     ),
 )
 TOPE_PEM_BYTES = 16384

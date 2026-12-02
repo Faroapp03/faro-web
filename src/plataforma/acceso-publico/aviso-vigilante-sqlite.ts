@@ -42,6 +42,49 @@ function prepararTabla(sql: SqlAccesoPublico): void {
     id INTEGER PRIMARY KEY CHECK(id=1), avisado TEXT, intento_en INTEGER NOT NULL,
     intento_resultado TEXT NOT NULL CHECK(intento_resultado IN ('enviado','fallido')), intento_motivo TEXT) STRICT`);
 }
+/** El plazo supera la suma de las ventanas de envío y registro. Una interrupción permite la siguiente comprobación. */
+const VENTANA_ENVIO_MS = 60_000;
+function prepararReservas(sql: SqlAccesoPublico): void {
+  sql.ejecutar(
+    'CREATE TABLE IF NOT EXISTS administracion_vigilante_envio_pendiente (episodio TEXT PRIMARY KEY, propuesta_en INTEGER NOT NULL, vence_en INTEGER NOT NULL) STRICT',
+  );
+}
+function episodio(estado: EstadoAvisoVigilante): string {
+  return JSON.stringify([estado.estado, estado.incidencias.map((i) => [i.clave, i.motivo])]);
+}
+/** El cron y el cierre compiten por enviar el mismo aviso. SQLite admite el primero, sin marcarlo como entregado. */
+export function reservarEnvioAvisoSqlite(
+  sql: SqlAccesoPublico,
+  siguiente: EstadoAvisoVigilante,
+  ahora: number,
+): boolean {
+  prepararReservas(sql);
+  sql.ejecutar('DELETE FROM administracion_vigilante_envio_pendiente WHERE vence_en<=?', ahora);
+  if (siguiente.enviadoEn > ahora || ahora - siguiente.enviadoEn >= VENTANA_ENVIO_MS) {
+    return false;
+  }
+  const clave = episodio(siguiente);
+  const { avisado, ultimoIntento } = leerAvisoVigilanteSqlite(sql);
+  if (
+    avisado &&
+    ultimoIntento?.resultado === 'enviado' &&
+    ultimoIntento.en >= siguiente.enviadoEn &&
+    episodio(avisado) === clave
+  ) {
+    return false;
+  }
+  // El llamador mantiene una única transacción de escritura durante la comprobación y el alta.
+  if (sql.filas('SELECT 1 FROM administracion_vigilante_envio_pendiente WHERE episodio=?', clave).length) {
+    return false;
+  }
+  sql.ejecutar(
+    'INSERT INTO administracion_vigilante_envio_pendiente VALUES(?,?,?)',
+    clave,
+    siguiente.enviadoEn,
+    ahora + VENTANA_ENVIO_MS,
+  );
+  return true;
+}
 function leerIntento(fila: Record<string, unknown>): UltimoIntentoAviso {
   const o = objetoTrabajo(fila, 'avisado,id,intento_en,intento_motivo,intento_resultado');
   exigirTrabajo(o.id === 1 && esEnteroTrabajo(o.intento_en));
@@ -126,10 +169,20 @@ export function registrarEnvioAvisoSqlite(
   ahora: number,
 ): RegistroAvisoVigilante {
   prepararTabla(sql);
+  prepararReservas(sql);
+  sql.ejecutar(
+    'DELETE FROM administracion_vigilante_envio_pendiente WHERE episodio=? AND propuesta_en=?',
+    episodio(entrada.siguiente),
+    entrada.siguiente.enviadoEn,
+  );
+  const registro = leerAvisoVigilanteSqlite(sql);
+  if (registro.avisado && registro.avisado.enviadoEn > entrada.siguiente.enviadoEn) {
+    return registro;
+  }
   if (entrada.canales) {
     registrarIntentosPorCanalSqlite(sql, entrada.canales, ahora);
   }
-  const previo = leerAvisoVigilanteSqlite(sql).avisado;
+  const previo = registro.avisado;
   const enviado = entrada.envio.resultado === 'enviado';
   const avisado = enviado ? leerEstadoAvisoVigilante(entrada.siguiente) : previo;
   sql.ejecutar(

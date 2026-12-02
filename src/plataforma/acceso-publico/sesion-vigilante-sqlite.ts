@@ -12,6 +12,7 @@ import {
   leerAvisoVigilanteSqlite,
   prepararAvisoVigilanteSqlite,
   registrarEnvioAvisoSqlite,
+  reservarEnvioAvisoSqlite,
 } from './aviso-vigilante-sqlite.ts';
 import { AlmacenSesionPanelSqlite } from './sesion-sqlite.ts';
 import {
@@ -55,6 +56,9 @@ export class AlmacenSesionVigilanteSqlite extends AlmacenSesionPanelSqlite {
   /** Evaluación del evento programado: sin sesión humana, con la misma transacción y el reloj de la autoridad. */
   async prepararAvisoVigilante(entrada: EntradaAvisoVigilante, panel: string) {
     return this.conTrabajos((ahora) => prepararAvisoVigilanteSqlite(this.sql, entrada, { ahora, panel }));
+  }
+  async reservarEnvioAviso(siguiente: EstadoAvisoVigilante) {
+    return this.conTrabajos((ahora) => reservarEnvioAvisoSqlite(this.sql, siguiente, ahora));
   }
   async registrarEnvioAviso(
     entrada: Readonly<{
