@@ -81,6 +81,7 @@ const MODULOS = [
   'avisos-datos.js',
   'avisos-catalogo-datos.js',
   'vista-trabajos.js',
+  'ultimo-fallo.js',
   'vista-activacion.js',
   'vista-cierre.js',
   'servicio-panel.js',
