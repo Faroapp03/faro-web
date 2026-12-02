@@ -2,12 +2,12 @@
 // FARO_ADMINISTRACION=si monta el panel autenticado y la política durable antes de los archivos estáticos.
 // Las instancias conservan firmas y cuentas; cada petición administrada consulta la autoridad compartida.
 // El recorrido usa los motores locales del dispositivo.
-// El buscador y el índice vectorial común se preparan al montar la API; el resto del paquete se lee al usarlo.
+// Los datos y los índices de consulta se preparan en la ruta que los consume y se guardan por aislado.
 
 import { descripcionDeLaOferta } from '../../../compartido/contratos/oferta-de-formacion.ts';
-import { registrar503 } from '../../administracion/diagnostico-disponibilidad.ts';
-import { enlaceCorreoDelEntorno } from '../../administracion/envio-aviso-correo.ts';
+import type { PuertoComprobacionReserva } from '../../administracion/comprobacion-reserva.ts';
 import type { EnSegundoPlano } from '../../administracion/inicio-actualizacion.ts';
+import type { PuertoComprobacionPuente } from '../../administracion/puente-codigo.ts';
 import { RUTA_A2A, RUTA_TARJETA } from '../../api/a2a/tarjeta.ts';
 import { caminoDeLaRuta, crearApi, type ResponderApi } from '../../api/api.ts';
 import {
@@ -21,26 +21,25 @@ import { RUTA_ESTADO_CONECTIVIDAD, responderEstadoConectividad } from '../../api
 import { problema, respuestaConProblema, respuestaDeProblema } from '../../api/http.ts';
 import { RUTA_MCP } from '../../api/mcp/servidor-mcp.ts';
 import { plazoDelEntorno } from '../../api/plazo.ts';
-import { RUTA_SALUD } from '../../api/rutas/salud.ts';
 import { esDescubrimientoOAuth } from '../../api/socios/descubrimiento-oauth.ts';
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
 import { listaDeComas } from '../../comun/texto.ts';
 import { descripcionDelCaminoAMano } from '../../dominio/camino-a-mano.ts';
+import type { Datos } from '../../dominio/tipos-paquete.ts';
 import { crearLimitadores } from '../../seguridad/limitador.ts';
 import type { EspacioAccesoPublicoDurable } from '../acceso-publico/durable.ts';
 import { esRutaAdministrativa, esRutaApiAdministrada, esRutaMantenimiento } from '../administracion.ts';
 import {
+  conCabecerasDeLaApi,
   conCabecerasWeb,
-  POLITICA_DE_LA_API,
   PORTADA,
   RUTA_CATALOGO_DE_APIS,
   RUTA_DE_AVISOS,
   tipoPropioDe,
-  VALOR_HSTS,
 } from '../cabeceras-web.ts';
 import { respuestaDelCatalogo } from '../catalogo-de-apis.ts';
 import { mismasVariables, type OpcionesDelEntorno, opcionesDelEntorno } from '../configuracion.ts';
-import { cargarDatosGlobales } from '../datos-globales.ts';
+import { datosGlobalesAlConsultar } from '../datos-globales.ts';
 import { esDescripcionDeConectividad, respuestaDeDescripcion } from '../descripcion-conectividad.ts';
 import { respuestaSinPortalEn } from '../estado-del-portal.ts';
 import { archivoDelPaquetePublicado, CACHE_DEL_PAQUETE } from '../paquete-publicado.ts';
@@ -48,13 +47,22 @@ import { crearPuntoDeAvisos } from '../punto-de-avisos.ts';
 import { comprobarSeccionWeb, RUTA_SECCIONES, respuestaDeSecciones } from '../secciones-web.ts';
 import { datosDeSeguridad, RUTA_SECURITY_TXT, respuestaDeSecurityTxt } from '../seguridad-txt.ts';
 import { variablesDelServicio } from '../variables-del-servicio.ts';
-import { type AdministracionCloudflare, prepararAdministracionCloudflare } from './administracion.ts';
-import { prepararBuscadorDeLaApi } from './buscador-api.ts';
 import { type Cerrojo, cerrojoDelEntorno } from './cerrojo-access.ts';
 import { respuestaDeRutaCanonica } from './dominio-canonico.ts';
+import { PAQUETE_DE_FUENTES, PRINCIPAL } from './manifiesto-activos.ts';
 import { responderMantenimiento } from './mantenimiento-worker.ts';
 import { esDireccionInexistente, respuestaNoExiste } from './pagina-no-existe.ts';
-import { PAQUETE as datos } from './paquete.ts';
+import {
+  catalogoAdministrado,
+  mantenimientoDelEntorno,
+  modoAdministrado,
+  panelDelEntorno,
+  problemaNoConfigurado,
+  responderNamespaceAdministrativo,
+  variablesDeTexto,
+} from './panel-del-worker.ts';
+import { crearCargadorDePaquete, type EstadoDeCarga, esRutaDePaqueteInterno } from './paquete-en-activos.ts';
+import { datosQueSeLeenAlUsarlos } from './paquete-perezoso.ts';
 import { atenderEventoProgramado, type EventoProgramadoWorker } from './programada-worker.ts';
 import { crearPuertaDeCursosCloudflare, type EnlaceDeCursos } from './puerta-cursos.ts';
 import { lectorSeccionesDelEntorno, respuestaSeccionesV3 } from './secciones-v3.ts';
@@ -64,10 +72,14 @@ export { AccesoPublicoDurable } from '../acceso-publico/durable.ts';
 /**
  * Cloudflare entrega los recursos estáticos, el almacén operativo, los servicios y las variables configuradas.
  */
-interface Entorno extends Record<string, unknown> {
+export interface Entorno extends Record<string, unknown> {
   ASSETS: { fetch(peticion: Request): Promise<Response> };
   REGISTRO_SOCIOS?: EspacioAccesoPublicoDurable;
+  OBTENER_PAQUETE?: (senal?: AbortSignal) => Promise<Datos>;
+  POLITICA_DIRECTA_EN_CALCULO?: boolean;
   CF_VERSION_METADATA?: unknown;
+  COMPROBAR_RESERVA?: PuertoComprobacionReserva;
+  COMPROBAR_PUENTE?: PuertoComprobacionPuente;
   /** El Worker de Cursos (worker-cursos.ts), por su enlace de servicio: el motor de cursos no corre en este Worker. */
   CURSOS?: EnlaceDeCursos;
 }
@@ -81,6 +93,7 @@ interface ApiDelEntorno {
 // La API se crea con la primera petición a /api/ (hasta entonces no se conocen las variables) y se reutiliza.
 interface InstanciaApi {
   assets: Entorno['ASSETS'];
+  obtenerPaquete?: Entorno['OBTENER_PAQUETE'];
   variables: Record<string, string>;
   registroSocios: EspacioAccesoPublicoDurable | undefined;
   cursos: EnlaceDeCursos | undefined;
@@ -88,12 +101,6 @@ interface InstanciaApi {
 }
 let apiActiva: InstanciaApi | null = null;
 let apiEnCreacion: InstanciaApi | null = null;
-interface InstanciaPanel {
-  readonly variables: Record<string, string>;
-  readonly registro: EspacioAccesoPublicoDurable | undefined;
-  readonly montaje: Promise<AdministracionCloudflare>;
-}
-let panelActivo: InstanciaPanel | null = null;
 /** El punto de avisos técnicos del navegador de esta instancia, con su tope de envíos por minuto. */
 const recibirAvisos = crearPuntoDeAvisos();
 
@@ -136,97 +143,6 @@ async function recursoPublico(env: Entorno, peticion: Request, url: URL): Promis
   return respuesta;
 }
 
-/** Las variables de texto del entorno (configuración y secretos), sin los enlaces de Cloudflare como ASSETS. */
-function variablesDeTexto(env: Entorno): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(env).flatMap(([nombre, valor]) => (typeof valor === 'string' ? [[nombre, valor]] : [])),
-  );
-}
-
-/** Un valor inválido también reserva rutas: fallará configurando, sin caer a archivos estáticos. */
-function modoAdministrado(env: Entorno): boolean {
-  return env.FARO_ADMINISTRACION !== undefined && env.FARO_ADMINISTRACION !== 'no';
-}
-function panelDelEntorno(env: Entorno): Promise<AdministracionCloudflare> {
-  const variables = variablesDeTexto(env);
-  if (
-    panelActivo &&
-    panelActivo.registro === env.REGISTRO_SOCIOS &&
-    mismasVariables(panelActivo.variables, variables)
-  ) {
-    return panelActivo.montaje;
-  }
-  const montaje = prepararAdministracionCloudflare(
-    variables,
-    env.REGISTRO_SOCIOS,
-    enlaceCorreoDelEntorno(env.AVISOS_CORREO),
-  );
-  const candidato = { variables, registro: env.REGISTRO_SOCIOS, montaje };
-  panelActivo = candidato;
-  void montaje.catch(() => {
-    if (panelActivo === candidato) {
-      panelActivo = null;
-    }
-  });
-  return montaje;
-}
-async function responderPanel(peticion: Request, env: Entorno): Promise<Response> {
-  if (!modoAdministrado(env)) {
-    return new Response(null, { status: ESTADO_HTTP.noEncontrado, headers: { 'cache-control': 'no-store' } });
-  }
-  try {
-    const montaje = await panelDelEntorno(env);
-    return await (await montaje.obtenerPanel()).responder(peticion);
-  } catch (error) {
-    registrarErrorOperativo('montaje-conectividad', error);
-    return registrar503('panel-montaje', problemaNoConfigurado(peticion), error, 'montaje-fallido');
-  }
-}
-async function responderWebPanel(peticion: Request, env: Entorno): Promise<Response> {
-  if (!modoAdministrado(env)) {
-    return new Response(null, { status: ESTADO_HTTP.noEncontrado, headers: { 'cache-control': 'no-store' } });
-  }
-  try {
-    const montaje = await panelDelEntorno(env);
-    return await montaje.responderRecurso(peticion, (_ruta, recurso) => env.ASSETS.fetch(recurso));
-  } catch (error) {
-    const salida = new Response(null, { status: ESTADO_HTTP.noDisponible, headers: { 'cache-control': 'no-store' } });
-    registrarErrorOperativo('montaje-conectividad', error);
-    return registrar503('panel-montaje', salida, error, 'montaje-fallido');
-  }
-}
-async function responderNamespaceAdministrativo(peticion: Request, env: Entorno, url: URL): Promise<Response> {
-  if (url.pathname.startsWith('/administracion/api/')) {
-    return conCabecerasDeLaApi(await responderPanel(peticion, env));
-  }
-  const respuesta = await responderWebPanel(peticion, env);
-  respuesta.headers.set('strict-transport-security', VALOR_HSTS);
-  return respuesta;
-}
-/** Lo que las llamadas de máquina del mantenimiento necesitan saber de este entorno. */
-function mantenimientoDelEntorno(env: Entorno) {
-  return {
-    administrado: modoAdministrado(env),
-    variables: variablesDeTexto(env),
-    metadatosVersion: env.CF_VERSION_METADATA,
-    assets: env.ASSETS,
-    obtenerPanel: async () => (await panelDelEntorno(env)).obtenerPanel(),
-    registrarNoDisponible: (error: unknown) => registrarErrorOperativo('montaje-conectividad', error),
-  };
-}
-async function catalogoAdministrado(peticion: Request, env: Entorno): Promise<Response> {
-  try {
-    const montaje = await panelDelEntorno(env);
-    return await (await montaje.obtenerPanel()).catalogo(peticion);
-  } catch (error) {
-    registrarErrorOperativo('montaje-conectividad', error);
-    return new Response(peticion.method === 'HEAD' ? null : JSON.stringify({ error: 'no_disponible' }), {
-      status: ESTADO_HTTP.noDisponible,
-      headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-    });
-  }
-}
-
 /**
  * La API exige firma y, cuando corresponde a la declaración de pruebas, el cerrojo de Access.
  */
@@ -264,10 +180,11 @@ async function crearApiDelEntorno(env: Entorno, originales: Record<string, strin
   const limitadores = crearLimitadores();
   const responder = await crearApi({
     ...delEntorno,
-    datos,
+    datos: datosSinHidratar,
+    obtenerPaquete: env.OBTENER_PAQUETE ?? leerPaqueteDesde(env.ASSETS, cargadorDePaquete),
     buscadorAlCrear: false,
     motorDeCursos: crearPuertaDeCursosCloudflare(env.CURSOS),
-    datosGlobales: await cargarDatosGlobales((peticion) => env.ASSETS.fetch(peticion), raiz),
+    obtenerDatosGlobales: datosGlobalesAlConsultar((peticion) => env.ASSETS.fetch(peticion), raiz),
     origenesPermitidos: listaDeComas(variables.FARO_ORIGENES),
     politicaReferencias: 'ampliada',
     seguridad: {
@@ -300,9 +217,10 @@ async function crearApiAdministrada(
       registrarAcceso: async (uso) => (await montaje.obtenerPanel()).registrarAcceso(uso),
       socios: montaje.socios,
     },
-    datos,
+    datos: datosSinHidratar,
+    obtenerPaquete: env.OBTENER_PAQUETE ?? leerPaqueteDesde(env.ASSETS, cargadorDePaquete),
     motorDeCursos: crearPuertaDeCursosCloudflare(env.CURSOS),
-    datosGlobales: await cargarDatosGlobales((peticion) => env.ASSETS.fetch(peticion), raiz),
+    obtenerDatosGlobales: datosGlobalesAlConsultar((peticion) => env.ASSETS.fetch(peticion), raiz),
     politicaReferencias: 'ampliada',
     origenesPermitidos: listaDeComas(variables.FARO_ORIGENES),
     seguridad: {
@@ -324,16 +242,6 @@ function respuestaNoConfigurado(peticion: Request, error: unknown): Response {
   return problemaNoConfigurado(peticion);
 }
 
-/** El 503 de la API sin configurar, sin registrar nada: quien lo usa ya ha dejado el motivo en el registro. */
-function problemaNoConfigurado(peticion: Request): Response {
-  const detalle = 'La API de Faro no está disponible en este servidor.';
-  return respuestaConProblema(
-    peticion,
-    [],
-    respuestaDeProblema(problema(ESTADO_HTTP.noDisponible, 'no_configurado', detalle)),
-  );
-}
-
 /**
  * Respuesta a una petición sin un JWT válido de Access cuando la API solo puede atender detrás de Access. Deja una
  * línea en el registro con el identificador técnico de Cloudflare: no copia ruta, consulta, cuerpo ni JWT.
@@ -349,23 +257,12 @@ function respuestaSinAcceso(peticion: Request): Response {
   return respuestaConProblema(peticion, [], respuestaDeProblema(sinAcceso));
 }
 
-/**
- * La envoltura final de toda salida de la API, también de las que no llegan a ella (503 sin configurar, 403 de
- * Access): HSTS, como la web; una CSP que no deja hacer nada a un JSON que se abra en el navegador, y que el navegador
- * no adivine otro tipo de contenido. Solo en el Worker: en local, por http, el navegador ignoraría HSTS.
- */
-function conCabecerasDeLaApi(respuesta: Response): Response {
-  respuesta.headers.set('strict-transport-security', VALOR_HSTS);
-  respuesta.headers.set('content-security-policy', POLITICA_DE_LA_API);
-  respuesta.headers.set('x-content-type-options', 'nosniff');
-  return respuesta;
-}
-
 /** Si la instancia activa sale del mismo entorno, con sus enlaces compartidos; no se registra ni persiste. */
 function mismaInstancia(instancia: InstanciaApi | null, variables: Record<string, string>, env: Entorno): boolean {
   return (
     instancia !== null &&
     instancia.assets === env.ASSETS &&
+    instancia.obtenerPaquete === env.OBTENER_PAQUETE &&
     instancia.registroSocios === env.REGISTRO_SOCIOS &&
     instancia.cursos === env.CURSOS &&
     mismasVariables(instancia.variables, variables)
@@ -384,6 +281,7 @@ function apiDelEntorno(env: Entorno, raiz: URL): Promise<ApiDelEntorno> {
   }
   const candidata: InstanciaApi = {
     assets: env.ASSETS,
+    obtenerPaquete: env.OBTENER_PAQUETE,
     variables,
     registroSocios: env.REGISTRO_SOCIOS,
     cursos: env.CURSOS,
@@ -429,16 +327,23 @@ function aLaApi(url: URL, env: Entorno): boolean {
 }
 
 /** La política confirmada del mismo montaje: ninguna avería se convierte en semillas apagadas. */
-async function disponibilidadDelEntorno(env: Entorno, senal: AbortSignal): Promise<DisponibilidadConectividad> {
+async function disponibilidadDelEntorno(
+  env: Entorno,
+  senal: AbortSignal,
+  variables = variablesDeTexto(env),
+): Promise<DisponibilidadConectividad> {
   if (modoAdministrado(env)) {
     return capturarControles(
-      { leerControles: async (lectura) => (await (await panelDelEntorno(env)).obtenerPanel()).leerControles(lectura) },
+      {
+        leerControles: async (lectura) =>
+          (await (await panelDelEntorno(env, variables)).obtenerPanel()).leerControles(lectura),
+      },
       senal,
     );
   }
   try {
     // Este lector rechaza semillas ON sin administración y toda configuración inválida.
-    opcionesDelEntorno(variablesDelServicio(variablesDeTexto(env)));
+    opcionesDelEntorno(variablesDelServicio(variables));
     return 'apagado-sin-administracion';
   } catch (error) {
     registrarErrorOperativo('montaje-conectividad', error);
@@ -458,22 +363,28 @@ async function responderDescripcion(peticion: Request, env: Entorno): Promise<Re
   );
 }
 
+type CapturaDeControles = DisponibilidadConectividad | Response;
 /**
  * En modo administrado, lo que la API montada respondería a un servicio que el panel apaga, o cuya política no puede
  * leerse, sin montarla: montar prepara el buscador y lee el paquete de datos, cientos de milisegundos de CPU en un
  * aislado nuevo, para una respuesta que no los usa. El cerrojo de Access va antes, como en la API montada.
  *
- * @returns La respuesta de la denegación, o null si el servicio está habilitado y la API debe atenderlo.
+ * @returns La denegación, o la captura hecha para que la API atienda según la misma decisión.
  */
-async function denegacionAntesDeMontar(peticion: Request, env: Entorno, camino: string): Promise<Response | null> {
-  const originales = variablesDeTexto(env);
+async function controlesAntesDeMontar(
+  peticion: Request,
+  camino: string,
+  originales: Record<string, string>,
+  leer: () => Promise<DisponibilidadConectividad>,
+): Promise<CapturaDeControles> {
   const { cerrojo } = loExigido(originales);
   if (cerrojo && !(await cerrojo(peticion))) {
     return respuestaSinAcceso(peticion);
   }
-  const denegacion = problemaDeControles(await disponibilidadDelEntorno(env, peticion.signal), camino);
+  const controles = await leer();
+  const denegacion = problemaDeControles(controles, camino);
   if (!denegacion) {
-    return null;
+    return controles;
   }
   const origenes = listaDeComas(variablesDelServicio(originales).FARO_ORIGENES);
   const respuesta = respuestaConProblema(peticion, origenes, denegacion);
@@ -484,32 +395,71 @@ async function denegacionAntesDeMontar(peticion: Request, env: Entorno, camino: 
 
 /**
  * La API que atiende esta petición o, si los controles ya la deniegan, la respuesta que la sustituye sin montarla.
- * El buscador, cientos de milisegundos de CPU en un aislado nuevo, se prepara antes de la primera ruta que puede usarlo,
- * en el mismo punto y con el mismo 503 si falla que cuando se preparaba al crear la API. La salud no lo usa.
+ * Montar la API prepara sus controles, su firma y sus límites. Cada consulta valida sus datos cuando los necesita.
  */
-async function apiOSustituta(peticion: Request, env: Entorno, url: URL): Promise<ApiDelEntorno | Response> {
+type ApiParaLaPeticion = { readonly api: ApiDelEntorno; readonly controles: DisponibilidadConectividad | undefined };
+async function apiOSustituta(peticion: Request, env: Entorno, url: URL): Promise<ApiParaLaPeticion | Response> {
   const camino = caminoDeLaRuta(url.pathname);
+  let controles: DisponibilidadConectividad | undefined;
   if (!modoAdministrado(env)) {
     const denegacion = problemaDeControles(await disponibilidadDelEntorno(env, peticion.signal), url.pathname);
     if (denegacion) {
       return respuestaConProblema(peticion, [], denegacion);
     }
   } else if (dependeDeLosControles(camino)) {
-    const denegada = await denegacionAntesDeMontar(peticion, env, camino);
-    if (denegada) {
-      return denegada;
+    const originales = variablesDeTexto(env);
+    const captura = await controlesAntesDeMontar(peticion, camino, originales, () =>
+      env.POLITICA_DIRECTA_EN_CALCULO
+        ? disponibilidadDeFachada(env, originales, peticion.signal)
+        : disponibilidadDelEntorno(env, peticion.signal, originales),
+    );
+    if (captura instanceof Response) {
+      return captura;
     }
+    controles = captura;
   }
-  const api = await apiDelEntorno(env, new URL('/', url));
-  if (camino !== RUTA_SALUD) {
-    prepararBuscadorDeLaApi();
-  }
-  return api;
+  return { api: await apiDelEntorno(env, new URL('/', url)), controles };
+}
+
+function disponibilidadDeFachada(env: Entorno, originales: Record<string, string>, signal: AbortSignal) {
+  return capturarControles(
+    { leerControles: async (senal) => (await panelDelEntorno(env, originales)).leerControlesDeFachada(senal) },
+    signal,
+  );
 }
 
 /** Lo que responde la API o, si no ha podido crearse (503) o Access no deja pasar (403), lo que la sustituye. */
+export async function denegacionDeCanal(
+  peticion: Request,
+  env: Entorno,
+  url: URL,
+  excluir: ReadonlySet<string>,
+): Promise<Response | null> {
+  const camino = caminoDeLaRuta(url.pathname);
+  let denegacion: Response | null;
+  try {
+    const originales = variablesDeTexto(env, excluir);
+    if (modoAdministrado(env)) {
+      const comprobada = await controlesAntesDeMontar(peticion, camino, originales, () =>
+        disponibilidadDeFachada(env, originales, peticion.signal),
+      );
+      denegacion = comprobada instanceof Response ? comprobada : null;
+    } else {
+      const problema = problemaDeControles(await disponibilidadDelEntorno(env, peticion.signal, originales), camino);
+      denegacion = problema ? respuestaConProblema(peticion, [], problema) : null;
+    }
+  } catch (error) {
+    denegacion = respuestaNoConfigurado(peticion, error);
+  }
+  return denegacion && cabecerasDeRutaApi(denegacion, url);
+}
+
+function cabecerasDeRutaApi(respuesta: Response, url: URL): Response {
+  return esRutaA2a(url) ? conCabecerasWeb(respuesta) : conCabecerasDeLaApi(respuesta);
+}
+
 async function responderLaApi(peticion: Request, env: Entorno, url: URL): Promise<Response> {
-  let api: ApiDelEntorno;
+  let preparada: ApiParaLaPeticion;
   try {
     if (url.pathname === RUTA_ESTADO_CONECTIVIDAD) {
       return responderEstadoConectividad([], peticion, await disponibilidadDelEntorno(env, peticion.signal));
@@ -518,22 +468,26 @@ async function responderLaApi(peticion: Request, env: Entorno, url: URL): Promis
     if (resultado instanceof Response) {
       return resultado;
     }
-    api = resultado;
+    preparada = resultado;
   } catch (error) {
     if (url.pathname === RUTA_ESTADO_CONECTIVIDAD) {
       return respuestaConProblema(peticion, [], respuestaDeError(error));
     }
     return respuestaNoConfigurado(peticion, error);
   }
-  if (api.cerrojo && !(await api.cerrojo(peticion))) {
+  const { api, controles } = preparada;
+  if (controles === undefined && api.cerrojo && !(await api.cerrojo(peticion))) {
     return respuestaSinAcceso(peticion);
   }
-  return api.responder(peticion);
+  return api.responder(peticion, controles);
 }
 
 /** Atiende una petición del Worker con las cabeceras de seguridad de cada ruta. */
 async function responderPeticion(peticion: Request, env: Entorno, segundo?: EnSegundoPlano): Promise<Response> {
   const url = new URL(peticion.url);
+  if (esRutaDePaqueteInterno(url.pathname)) {
+    return new Response(null, { status: 404 });
+  }
   if (esRutaMantenimiento(url.pathname)) {
     return conCabecerasDeLaApi(await responderMantenimiento(peticion, mantenimientoDelEntorno(env), url, segundo));
   }
@@ -569,10 +523,7 @@ async function responderPeticion(peticion: Request, env: Entorno, segundo?: EnSe
   }
   const respuesta = await responderLaApi(peticion, env, url);
   // La tarjeta del agente y su enlace se publican para otros agentes: con las cabeceras de seguridad de la web.
-  if (esRutaA2a(url)) {
-    return conCabecerasWeb(respuesta);
-  }
-  return conCabecerasDeLaApi(respuesta);
+  return cabecerasDeRutaApi(respuesta, url);
 }
 
 /**
@@ -601,3 +552,13 @@ export default {
     return sinPortal ? conCabecerasWeb(sinPortal) : responderPeticion(peticion, env, segundo);
   },
 };
+
+const cargadorDePaquete = crearCargadorDePaquete(PRINCIPAL, datosQueSeLeenAlUsarlos);
+const datosSinHidratar = {} as Datos;
+function leerPaqueteDesde(assets: Entorno['ASSETS'], cargador: typeof cargadorDePaquete) {
+  return async (senal?: AbortSignal) =>
+    PAQUETE_DE_FUENTES ?? cargador.obtener((solicitud) => assets.fetch(solicitud), senal);
+}
+export function crearLectorDePaquete(assets: Entorno['ASSETS'], estado: EstadoDeCarga) {
+  return leerPaqueteDesde(assets, crearCargadorDePaquete(PRINCIPAL, datosQueSeLeenAlUsarlos, estado));
+}

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OFERTA_POR_DEFECTO } from '../../compartido/contratos/oferta-de-formacion.ts';
 import {
   CARPETA_CURSOS,
@@ -18,7 +18,7 @@ import { crearApi, type ResponderApi } from '../../src/api/api.ts';
 import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts';
 import { DIRECCION_DE_CURSOS, HUELLA_DEL_PAQUETE } from '../../src/plataforma/cloudflare/protocolo-cursos.ts';
 import { crearPuertaDeCursosCloudflare, type EnlaceDeCursos } from '../../src/plataforma/cloudflare/puerta-cursos.ts';
-import workerDeCursos from '../../src/plataforma/cloudflare/worker-cursos.ts';
+import type workerDeCursos from '../../src/plataforma/cloudflare/worker-cursos.ts';
 import { motorDeCursos } from '../../src/plataforma/motor-de-cursos.ts';
 import { cargarDatos } from '../../src/plataforma/node/datos.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
@@ -113,9 +113,10 @@ test('construcción: dos Workers; el principal sin el motor de cursos y el de Cu
   timeout: PLAZO_LARGO_MS,
 }, async () => {
   await conConstruccionCloudflare(async (directorio, resultado) => {
-    // Cada Worker conserva sus datos vivos: formación en el de Cursos y ocupaciones en el principal.
-    assert.ok(resultado.cursos.datos.some((dato) => dato.ruta === 'datos/formacion.json'));
-    assert.ok(resultado.datos.some((dato) => dato.ruta === 'datos/esco.json'));
+    assert.deepEqual(resultado.cursos.datos, []);
+    assert.ok(resultado.rutasRuntime.includes('runtime/cursos/manifiesto.json'));
+    assert.ok(resultado.rutasRuntime.includes('runtime/principal/manifiesto.json'));
+    assert.ok(resultado.datos.some((dato) => dato.ruta === 'datos/nombres.json'));
     assert.ok(resultado.cursos.totalWorkerBytes <= MAX_WORKER_BYTES && resultado.totalWorkerBytes <= MAX_WORKER_BYTES);
     console.log(
       `Workers: principal ${resultado.totalWorkerBytes} bytes (código ${resultado.codigoBytes}); ` +
@@ -123,11 +124,8 @@ test('construcción: dos Workers; el principal sin el motor de cursos y el de Cu
     );
     const principal = readFileSync(join(directorio, 'worker.mjs'), 'utf8');
     const cursos = readFileSync(join(directorio, CARPETA_CURSOS, 'worker.mjs'), 'utf8');
-    assert.ok(resultado.cursos.codigoBytes > 0 && resultado.cursos.datos.length > 0);
+    assert.ok(resultado.cursos.codigoBytes > 0);
     assert.equal(resultado.cursos.codigoBytes, Buffer.byteLength(cursos));
-    for (const dato of resultado.cursos.datos) {
-      assert.ok(readFileSync(join(directorio, CARPETA_CURSOS, dato.ruta)).byteLength === dato.bytes, dato.ruta);
-    }
     // Las funciones del motor solo están en el Worker de Cursos; el principal tiene en su lugar un módulo ausente.
     // (formacionDelInforme no: src/dominio/informe.ts tiene una función interna con el mismo nombre.)
     for (const funcion of ['catalogoDeCursos', 'formacionDeLaOcupacion']) {
@@ -243,39 +241,75 @@ test('puerta del binding: rechaza referencias de otro trabajador o paquete sin c
   assert.deepEqual(pedidos, []);
 });
 
-/** Pide algo al Worker de Cursos real, como lo haría el binding. */
-function pedirAlWorker(worker: typeof workerDeCursos, cuerpo: unknown, metodo = 'POST') {
-  return worker.fetch(
+/** Worker de Cursos con su manifest generado y los bytes reales detrás del binding. */
+function prepararCursosDePrueba() {
+  return conConstruccionCloudflare(async (carpeta, resultado) => {
+    const ruta = pathToFileURL(join(carpeta, CARPETA_CURSOS, 'worker.mjs'));
+    const copias = await Promise.all(
+      ['primera', 'segunda'].map(async (marca) => {
+        const modulo = (await import(`${ruta.href}?${marca}`)) as { default: typeof workerDeCursos };
+        return modulo.default;
+      }),
+    );
+    const bloques = new Map(
+      resultado.rutasRuntime
+        .filter((r) => r.startsWith('runtime/cursos/') && r.endsWith('.bin'))
+        .map((r) => [r.slice('runtime/cursos'.length), readFileSync(join(carpeta, r))] as const),
+    );
+    const entorno = {
+      ASSETS: {
+        fetch: async (solicitud: Request) => {
+          const bytes = bloques.get(new URL(solicitud.url).pathname);
+          return bytes ? new Response(new Uint8Array(bytes)) : new Response(null, { status: NO_ENCONTRADO });
+        },
+      },
+    };
+    const paquete = readFileSync(join(RUTAS.paquete, 'manifiesto.json'));
+    const huella = versionDelPaquete(createHash('sha256').update(paquete).digest('hex'));
+    return { copias, entorno, huella };
+  }, contextoConstruido());
+}
+let cursosPreparados: ReturnType<typeof prepararCursosDePrueba> | undefined;
+function cursosDePrueba() {
+  cursosPreparados ??= prepararCursosDePrueba();
+  return cursosPreparados;
+}
+
+async function pedirAlWorker(cuerpo: unknown, metodo = 'POST') {
+  const { copias, entorno } = await cursosDePrueba();
+  return (copias[0] as typeof workerDeCursos).fetch(
     new Request(DIRECCION_DE_CURSOS, {
       method: metodo,
       ...(metodo === 'POST' ? { body: JSON.stringify(cuerpo) } : {}),
     }),
+    entorno,
   );
 }
 
 test('Worker de Cursos: atiende las operaciones del motor real y rechaza lo que no es una petición del principal', {
   timeout: PLAZO_LARGO_MS,
 }, async () => {
+  const { huella } = await cursosDePrueba();
   const catalogo = (await (
-    await pedirAlWorker(workerDeCursos, {
+    await pedirAlWorker({
       tipo: 'operacion',
       nombre: 'catalogoDeCursos',
       argumentos: ARGUMENTOS_DEL_CATALOGO,
-      huellaPaquete: HUELLA_DEL_PAQUETE,
+      huellaPaquete: huella,
     })
   ).json()) as { ok: boolean; valor: { fichas: unknown[]; enLaBolsa: number }; huellaPaquete: string };
   assert.equal(catalogo.ok, true);
-  assert.equal(catalogo.huellaPaquete, HUELLA_DEL_PAQUETE);
+  assert.equal(catalogo.huellaPaquete, huella);
   assert.ok(Array.isArray(catalogo.valor.fichas) && catalogo.valor.enLaBolsa > 0);
-  assert.equal((await pedirAlWorker(workerDeCursos, null, 'GET')).status, NO_ENCONTRADO);
+  assert.equal((await pedirAlWorker(null, 'GET')).status, NO_ENCONTRADO);
   const deCatalogo = { tipo: 'operacion', nombre: 'catalogoDeCursos', argumentos: ARGUMENTOS_DEL_CATALOGO };
   for (const cuerpo of [
-    { tipo: 'listas', huellaPaquete: HUELLA_DEL_PAQUETE },
-    { tipo: 'operacion', nombre: 'eval', argumentos: [], huellaPaquete: HUELLA_DEL_PAQUETE },
+    { tipo: 'listas', huellaPaquete: huella },
+    { tipo: 'operacion', nombre: 'eval', argumentos: [], huellaPaquete: huella },
     // Un principal que no dice qué paquete espera no recibe datos de este.
     deCatalogo,
   ]) {
-    const mal = await pedirAlWorker(workerDeCursos, cuerpo);
+    const mal = await pedirAlWorker(cuerpo);
     assert.equal(mal.status, SOLICITUD_INCORRECTA);
     assert.deepEqual(((await mal.json()) as { motivo: string }).motivo, 'averiado');
   }
@@ -284,7 +318,8 @@ test('Worker de Cursos: atiende las operaciones del motor real y rechaza lo que 
 test('Worker de Cursos: a un principal que espera otro paquete le responde sin calcular, con el paquete que lleva', {
   timeout: PLAZO_CORTO_MS,
 }, async () => {
-  const respuesta = await pedirAlWorker(workerDeCursos, {
+  const { huella } = await cursosDePrueba();
+  const respuesta = await pedirAlWorker({
     tipo: 'operacion',
     nombre: 'catalogoDeCursos',
     argumentos: ARGUMENTOS_DEL_CATALOGO,
@@ -295,7 +330,7 @@ test('Worker de Cursos: a un principal que espera otro paquete le responde sin c
   assert.deepEqual(Object.keys(cuerpo).sort(), ['detalle', 'huellaPaquete', 'motivo', 'ok']);
   assert.equal(cuerpo.ok, false);
   assert.equal(cuerpo.motivo, 'averiado');
-  assert.equal(cuerpo.huellaPaquete, HUELLA_DEL_PAQUETE);
+  assert.equal(cuerpo.huellaPaquete, huella);
   assert.match(String(cuerpo.detalle), /espera el paquete fedcba9876543210/u);
 });
 
@@ -316,9 +351,7 @@ test('construcción: cada Worker lleva la huella de su paquete en lugar de la pl
 const CARPETA = fileURLToPath(new URL('../../datos/', import.meta.url));
 /** La API con el binding al Worker de Cursos, que alterna dos copias suyas: como dos isolates. */
 async function apiConDosIsolates(datos: ReturnType<typeof cargarDatos>) {
-  // Cada copia atiende la consulta factual con su propio módulo y paquete.
-  const otroIsolate = '../../src/plataforma/cloudflare/worker-cursos.ts?isolate=2';
-  const copias = [workerDeCursos, ((await import(otroIsolate)) as { default: typeof workerDeCursos }).default];
+  const { copias, entorno, huella } = await cursosDePrueba();
   assert.notEqual(copias[0], copias[1]);
   const usadas = new Set<number>();
   let vez = 0;
@@ -326,13 +359,13 @@ async function apiConDosIsolates(datos: ReturnType<typeof cargarDatos>) {
     fetch: (peticion) => {
       vez += 1;
       usadas.add(vez % copias.length);
-      return (copias[vez % copias.length] ?? workerDeCursos).fetch(peticion);
+      return (copias[vez % copias.length] as typeof workerDeCursos).fetch(peticion, entorno);
     },
   };
   const base = { datos, origenesPermitidos: [] } as const;
   const api = await crearApi({
     ...base,
-    motorDeCursos: crearPuertaDeCursosCloudflare(enlace),
+    motorDeCursos: crearPuertaDeCursosCloudflare(enlace, { huellaPaquete: huella }),
   });
   const local = await crearApi({ ...base, motorDeCursos });
   return { api, local, peticiones: () => ({ vez, copias: usadas.size }) };

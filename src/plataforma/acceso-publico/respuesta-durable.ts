@@ -12,3 +12,5 @@ export function responderOperacionPrivada(resultado: unknown, maximo: number): R
   exigirTrabajo(new TextEncoder().encode(texto).byteLength <= maximo);
   return new Response(texto, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
+
+export { jsonLimitado } from './durable-mensajes.ts';

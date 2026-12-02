@@ -12,7 +12,7 @@ const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const PLAZO = 60_000;
 const CARPETAS_DE_FUENTES = ['src', 'motores', 'compartido', 'herramientas', 'scripts'];
 /** Las únicas fuentes que leen archivos del paquete; un lector nuevo se añade aquí a propósito, con su soltar. */
-const LECTORES_ADMITIDOS = ['src/comun/nombres-propios.ts', 'src/plataforma/cloudflare/paquete.ts'];
+const LECTORES_ADMITIDOS = ['src/comun/nombres-propios.ts', 'src/plataforma/cloudflare/paquete-perezoso.ts'];
 /** Una importación, estática o dinámica, del módulo de lectura del paquete, con lo que importa. */
 const IMPORTACION_DEL_PAQUETE =
   /import\s*(?:\(\s*|([^;]*?)\s*from\s*)['"][^'"]*archivo-del-paquete(?:\.[cm]?[jt]s)?['"]/gu;

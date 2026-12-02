@@ -34,3 +34,24 @@ las entregas, el lote y el checkpoint que figuran en el plan. El cálculo de byt
 es lógico y no acredita tamaño físico, candidatos a borrado ni disponibilidad de todos
 los cuerpos citados. El comando usa el disco local en modo de lectura y escribe el
 informe en la salida estándar.
+
+## Cortes parciales
+
+Después de una publicación la base puede cambiar antes de que exista un lote o
+un control de composición para ella. Para informar lo acreditado, el plan puede
+indicar explícitamente `"parcial": true` y omitir `lote` o `retorno`, o indicar
+`null`. Cada uno se muestra como `no-acreditado`: no se afirma que falte en el
+almacén. Si se aporta una ficha, el archivo debe existir y todas sus huellas,
+tamaños y controles deben coincidir; una prueba dañada sigue rechazándose.
+
+Un lote o retorno aportado que esté sellado sobre otra base se valida y señala
+como `archivado`. Sus inventarios se incluyen conservadoramente como
+`loteArchivado` o `retornoArchivado`, pero esa clasificación no afirma que el
+recuperador pueda usarlos sobre la base operativa actual. Los retornos aceptan
+los controles nativos v1 y v2; el resultado v2 incluye su `revisionReserva`.
+La vigencia indicada es temporal y no corrige una incompatibilidad de base.
+
+El resultado parcial añade `cobertura: "parcial"` y `objetosBorrables: null`.
+El marcado lógico es solo el de las raíces suministradas, puede omitir otras y
+no permite deducir espacio recuperable. La ausencia de `parcial` mantiene la
+exigencia de todas las fichas y la compatibilidad con la base actual.

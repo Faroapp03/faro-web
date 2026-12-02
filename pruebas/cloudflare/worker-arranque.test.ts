@@ -87,7 +87,11 @@ test('modo y desafío no llaman al motor; la primera petición real y el evento 
   const codigo = `
     import { registerHooks } from 'node:module';
     globalThis.__llamadas = 0;
-    const simulado = 'data:text/javascript,export default {fetch:async()=>{globalThis.__llamadas++;return new Response("motor real")},scheduled:async()=>{globalThis.__evento=true}}';
+    const simulado = 'data:text/javascript,' +
+      'export const crearLectorDePaquete=()=>{throw new Error("lector imprevisto")};' +
+      'export const denegacionDeCanal=()=>{throw new Error("control imprevisto")};' +
+      'export default {fetch:async()=>{globalThis.__llamadas++;return new Response("motor real")},' +
+      'scheduled:async()=>{globalThis.__evento=true}}';
     registerHooks({resolve(specifier, context, next) {
       if (specifier === './worker.ts') return {url:simulado, shortCircuit:true};
       return next(specifier, context);

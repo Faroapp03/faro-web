@@ -1,8 +1,10 @@
 import { cabecerasIdentidadWeb } from '../comun/identidad-web.ts';
-// Carga opcional de datos globales: separada del paquete ocupacional. La instantánea se prepara al
-// componer la API; las consultas no realizan I/O. Solo los fallos previstos del recurso estático la dejan indisponible.
+// Carga opcional de datos globales, separada del paquete ocupacional. Los transportes pueden leer la captura al montar
+// la API o esperar a una consulta. Solo los fallos previstos del recurso estático dejan la captura indisponible.
 
 import { type DatosGlobales, DatosGlobalesNoValidos, leerDatosGlobales } from '../datos-globales/datos.ts';
+
+export type ObtenerDatosGlobales = () => Promise<DatosGlobales | null>;
 
 /** El recurso estático ya publicado por la web, fuera del manifiesto ocupacional. */
 export const RUTA_DATOS_GLOBALES = 'datos/datos-globales.json';
@@ -70,4 +72,20 @@ export async function cargarDatosGlobales(
   } finally {
     clearTimeout(temporizador);
   }
+}
+
+/** Conserva una captura admitida sin compartir E/S pendiente entre peticiones del Worker. */
+export function datosGlobalesAlConsultar(
+  pedir: (peticion: Request) => Promise<Response>,
+  raiz: URL,
+): ObtenerDatosGlobales {
+  let admitidos: DatosGlobales | null = null;
+  return async () => {
+    if (admitidos) {
+      return admitidos;
+    }
+    const leidos = await cargarDatosGlobales(pedir, raiz);
+    admitidos ??= leidos;
+    return admitidos;
+  };
 }

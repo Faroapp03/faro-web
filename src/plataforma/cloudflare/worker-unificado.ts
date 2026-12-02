@@ -16,6 +16,16 @@ import worker from './worker.ts';
 
 export { AccesoPublicoDurable } from '../acceso-publico/durable.ts';
 
+export function separarEntornoDelRecorrido(variables: EntornoPrivado) {
+  const {
+    FARO_RECORRIDO_CLAVE: clave,
+    FARO_RECORRIDO_FIRMA: firma,
+    FARO_RECORRIDO_LIMITE: secretoLimite,
+    ...entorno
+  } = variables;
+  return { clave, firma, secretoLimite, entorno };
+}
+
 export async function responderUnificado(solicitud: Request, variables: EntornoPrivado): Promise<Response> {
   if (new URL(solicitud.url).pathname === '/capacidades-panel.json') {
     const estado = capturarConfiguracionVigilante({
@@ -30,12 +40,7 @@ export async function responderUnificado(solicitud: Request, variables: EntornoP
       { headers: { 'cache-control': 'no-store' } },
     );
   }
-  const {
-    FARO_RECORRIDO_CLAVE: clave,
-    FARO_RECORRIDO_FIRMA: firma,
-    FARO_RECORRIDO_LIMITE: secretoLimite,
-    ...entorno
-  } = variables;
+  const { clave, firma, secretoLimite, entorno } = separarEntornoDelRecorrido(variables);
   const espacio = entorno.REGISTRO_SOCIOS as EspacioAccesoPublicoDurable | undefined;
   const pathname = new URL(solicitud.url).pathname;
   if (pathname === RUTA_MODO_RECORRIDO) {

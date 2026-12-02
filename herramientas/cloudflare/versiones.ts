@@ -14,9 +14,22 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
-import { comprobarArtefactoCloudflare } from './artefacto.ts';
+import {
+  comprobarArtefactoCloudflare,
+  type DescriptorArtefactoCloudflare,
+  leerDescriptorArtefactoCloudflare,
+} from './artefacto.ts';
+import { montarAssetsDeEntrega } from './assets-de-entrega.ts';
 import { cerrado, ErrorVersionesCloudflare, exigir, objeto, texto } from './contrato-versiones.ts';
-import { comprobarPareja, configuracionDe, SERVICIOS_CLOUDFLARE, type ServicioCloudflare } from './perfil-versiones.ts';
+import {
+  comprobarPareja,
+  configuracionDe,
+  perfilCompacto,
+  perfilParaArtefactoCompacto,
+  SERVICIOS_CLOUDFLARE,
+  type ServicioCloudflare,
+} from './perfil-versiones.ts';
+import type { PerfilEntorno } from './preparar-despliegue.ts';
 
 export { ErrorVersionesCloudflare } from './contrato-versiones.ts';
 
@@ -352,27 +365,31 @@ function operar(contexto: Contexto): RespuestaVersionesCloudflare['resultado'] {
       return versionesDe(json(leerSalida(invocar(contexto, ['versions', 'list', '--json']).stdout)));
   }
 }
-/** Cada servicio sube solo su carpeta del artefacto; la web va únicamente con el principal. */
-function copiaDeLaConfiguracion(solicitud: Solicitud, configuracion: Record<string, unknown>) {
-  const artefacto = solicitud.artefacto.ruta;
-  if (solicitud.servicio === 'cursos') {
-    const codigo = lstatSync(join(artefacto, 'worker-cursos/worker.mjs'), { throwIfNoEntry: false });
-    exigir(codigo?.isFile() && !codigo.isSymbolicLink(), 'artefacto-invalido');
-    return {
-      ...configuracion,
-      main: join(artefacto, 'worker-cursos/worker.mjs'),
-      base_dir: join(artefacto, 'worker-cursos'),
-    };
+/** `subir` exige los recursos de su generación ya declarados. La reversión despliega un UUID existente. */
+function prepararConfiguracion(
+  temporal: string,
+  configuracion: Record<string, unknown>,
+  solicitud: Solicitud,
+  descriptor: DescriptorArtefactoCloudflare | null,
+): void {
+  const { ruta: artefacto } = solicitud.artefacto;
+  const { servicio, operacion } = solicitud;
+  const carpeta = servicio === 'principal' ? 'worker' : 'worker-cursos';
+  const codigo = lstatSync(join(artefacto, carpeta, 'worker.mjs'), { throwIfNoEntry: false });
+  exigir(codigo?.isFile() && !codigo.isSymbolicLink(), 'artefacto-invalido');
+  let assets = configuracion.assets ? join(artefacto, 'web') : undefined;
+  if (operacion === 'subir') {
+    exigir(perfilCompacto(configuracion, servicio) === (descriptor?.version === 2), 'configuracion-incompatible');
+    assets = descriptor ? montarAssetsDeEntrega(artefacto, temporal, servicio, descriptor) : assets;
   }
-  return {
+  const copia: Record<string, unknown> = {
     ...configuracion,
-    main: join(artefacto, 'worker/worker.mjs'),
-    base_dir: join(artefacto, 'worker'),
-    assets: { ...(configuracion.assets as Record<string, unknown>), directory: join(artefacto, 'web') },
+    main: join(artefacto, carpeta, 'worker.mjs'),
+    base_dir: join(artefacto, carpeta),
   };
-}
-function prepararConfiguracion(temporal: string, configuracion: Record<string, unknown>, solicitud: Solicitud): void {
-  const copia = copiaDeLaConfiguracion(solicitud, configuracion);
+  if (assets) {
+    copia.assets = { ...(configuracion.assets as Record<string, unknown>), directory: assets };
+  }
   writeFileSync(join(temporal, 'wrangler.json'), JSON.stringify(copia), { flag: 'wx', mode: PRIVADO });
   writeFileSync(join(temporal, 'vacio.env'), '', { flag: 'wx', mode: PRIVADO });
 }
@@ -409,14 +426,13 @@ function operarConEfecto(contexto: Contexto): RespuestaVersionesCloudflare['resu
     throw error;
   }
 }
-/** Lee las dos configuraciones con su perfil y su pareja; devuelve la del servicio que se opera. */
-function configuracionDelServicio(
-  solicitud: Pick<Solicitud, 'configuracion' | 'configuracionCursos' | 'servicio'>,
-): Record<string, unknown> {
+function perfilesDe(solicitud: Pick<Solicitud, 'configuracion' | 'configuracionCursos'>): PerfilEntorno {
   const principal = configuracionDe(json(leerPrivado(solicitud.configuracion, MAX_CONFIGURACION)), 'principal');
   const cursos = configuracionDe(json(leerPrivado(solicitud.configuracionCursos, MAX_CONFIGURACION)), 'cursos');
   comprobarPareja(principal, cursos);
-  return solicitud.servicio === 'cursos' ? cursos : principal;
+  const cuenta = process.env.CLOUDFLARE_ACCOUNT_ID;
+  exigir(!cuenta || cuenta === principal.account_id, 'configuracion-incompatible');
+  return { principal, cursos };
 }
 /**
  * Lee lo que sirve un Worker sin el artefacto. La configuración apunta a una entrega vacía en la carpeta temporal:
@@ -441,7 +457,7 @@ function estadoSinArtefacto(
     }
     const artefacto = { ruta: vacia, revisionCodigo: '', huellaPaquete: '', sha256Artefacto: '' };
     const conRuta = { ...solicitud, artefacto } as Solicitud;
-    prepararConfiguracion(temporal, configuracion, conRuta);
+    prepararConfiguracion(temporal, configuracion, conRuta, null);
     const contexto: Contexto = {
       solicitud: conRuta,
       configuracion,
@@ -468,15 +484,20 @@ export function ejecutarVersionesCloudflare(
   ejecutar: EjecutorWrangler = crearEjecutorWrangler(),
 ): RespuestaVersionesCloudflare {
   const solicitud = solicitudDe(valor);
-  const configuracion = configuracionDelServicio(solicitud);
+  const perfiles = perfilesDe(solicitud);
   if (solicitud.artefacto === null) {
-    return estadoSinArtefacto(solicitud as SolicitudSinArtefacto, configuracion, ejecutar);
+    return estadoSinArtefacto(solicitud as SolicitudSinArtefacto, perfiles[solicitud.servicio], ejecutar);
   }
   comprobarArtefacto(solicitud);
+  const { ruta: artefacto, sha256Artefacto: shaDescriptor } = solicitud.artefacto;
+  const descriptor = leerDescriptorArtefactoCloudflare(join(artefacto, 'artefacto.json'), shaDescriptor);
+  const configuracion = (descriptor.version === 2 ? perfilParaArtefactoCompacto(perfiles) : perfiles)[
+    solicitud.servicio
+  ];
   const temporal = temporalExterno(solicitud);
   chmodSync(temporal, DIRECTORIO_PRIVADO);
   try {
-    prepararConfiguracion(temporal, configuracion, solicitud);
+    prepararConfiguracion(temporal, configuracion, solicitud, descriptor);
     const contexto: Contexto = { solicitud, configuracion, temporal, ejecutar, contador: 0, mutacionLanzada: false };
     const resultado = operarConEfecto(contexto);
     const { revisionCodigo, huellaPaquete, sha256Artefacto } = solicitud.artefacto;

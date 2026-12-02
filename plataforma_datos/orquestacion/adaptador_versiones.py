@@ -10,6 +10,8 @@ import os
 import shutil
 import stat
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -35,6 +37,19 @@ PORCENTAJE_COMPLETO = 100
 # Códigos con los que el adaptador rechaza antes de lanzar la orden: una lectura fallida, aunque tampoco tenga
 # efecto, no es un rechazo y se trata como incierta.
 RECHAZOS_PREVIOS = ("entrada-invalida", "configuracion-incompatible", "artefacto-invalido", "deployment-distinto")
+
+
+@contextmanager
+def solicitud_json_privada(directorio: Path, prefijo: str, solicitud: dict[str, Any]) -> Iterator[str]:
+    """Entrega al proceso local un JSON exclusivo que desaparece al cerrar la operación.
+
+    Yields:
+        Nombre del archivo privado que el adaptador lee durante esta llamada.
+    """
+    with tempfile.NamedTemporaryFile(dir=directorio, prefix=prefijo, suffix=".json") as archivo:
+        archivo.write(json.dumps(solicitud, separators=(",", ":"), allow_nan=False).encode())
+        archivo.flush()
+        yield archivo.name
 
 
 def _privada(configuracion: object, checkout: Path) -> None:
@@ -114,16 +129,14 @@ class AdaptadorVersiones:
             "artefacto": self.artefacto,
             **campos,
         }
-        with tempfile.NamedTemporaryFile(dir=self.directorio, prefix=".versiones-", suffix=".json") as archivo:
-            archivo.write(json.dumps(solicitud, separators=(",", ":"), allow_nan=False).encode())
-            archivo.flush()
+        with solicitud_json_privada(self.directorio, ".versiones-", solicitud) as nombre:
             # El adaptador solo recibe las credenciales del proveedor; nunca OIDC ni claves del almacén.
             entorno = {"PATH": os.environ.get("PATH", os.defpath), "TMPDIR": str(self.directorio)}
             for clave in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
                 if clave in os.environ:
                     entorno[clave] = os.environ[clave]
             resultado = ejecutar_con_plazo(
-                [nodo, str(configuracion.ejecucion.checkout / "herramientas/cloudflare/versiones.ts"), archivo.name],
+                [nodo, str(configuracion.ejecucion.checkout / "herramientas/cloudflare/versiones.ts"), nombre],
                 configuracion.ejecucion.checkout,
                 PLAZO_ADAPTADOR_S,
                 entorno,

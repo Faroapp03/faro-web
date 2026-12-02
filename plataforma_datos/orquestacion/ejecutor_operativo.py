@@ -57,6 +57,7 @@ from plataforma_datos.orquestacion.configuracion_ejecutor_operativo import (
 from plataforma_datos.orquestacion.configuracion_ejecutor_operativo import (
     _exigir,
 )
+from plataforma_datos.orquestacion.dependencias_candidato import enlazar_dependencias as _dependencias
 from plataforma_datos.orquestacion.fin_del_motor import MotorSinRecibo, exigir_recibo
 from plataforma_datos.orquestacion.generacion_operativa import SHA256 as HUELLA
 from plataforma_datos.orquestacion.generacion_operativa import CotaDeExportacion, exportar_generacion
@@ -149,15 +150,9 @@ def _directorio_job(configuracion: ConfiguracionEjecutorOperativo) -> Path:
     return destino
 
 
-def _dependencias(checkout: Path, candidato: Path) -> None:
-    for nombre in (".venv", "node_modules"):
-        dependencias = checkout / nombre
-        _exigir(stat.S_ISDIR(dependencias.lstat().st_mode))
-        (candidato / nombre).symlink_to(dependencias.resolve(), target_is_directory=True)
-    _exigir((candidato / ".venv/bin/python").is_file())
-
-
-def _candidato(configuracion: ConfiguracionEjecutorOperativo, directorio: Path, entorno: dict[str, str]) -> bytes:
+def _candidato(
+    configuracion: ConfiguracionEjecutorOperativo, directorio: Path, entorno: dict[str, str], *, historica: bool = False
+) -> bytes:
     raiz = directorio / "candidato"
     _dependencias(configuracion.checkout, raiz)
     recibo = directorio / "recibo-candidato.json"
@@ -185,7 +180,7 @@ def _candidato(configuracion: ConfiguracionEjecutorOperativo, directorio: Path, 
             *(["--en-paralelo"] if configuracion.en_paralelo else []),
             *(opcion for fuente in configuracion.fuentes_en_serie for opcion in ("--fuente-en-serie", fuente)),
             *recuperar_entradas,
-            "--guardar-entradas",
+            *(["--revalidar-historica"] if historica else ["--guardar-entradas"]),
             "--recibo",
             str(recibo),
         ],

@@ -19,8 +19,7 @@ from plataforma_datos.comun.nucleo import DATOS_RELATIVOS, RAIZ, ErrorFuente, Fo
 from plataforma_datos.cursos import admision_catalogo, almacen_catalogo
 from plataforma_datos.cursos.fuentes.consorci.constantes import VERSIONES_DE_LOS_CURSOS
 from plataforma_datos.orquestacion import (
-    evidencias_censos,
-    evidencias_ediciones,
+    evidencias_por_fuente,
     indices_de_canales,
     originales_troceados,
 )
@@ -65,8 +64,8 @@ from plataforma_datos.orquestacion.piezas_de_la_actualizacion import (
 from plataforma_datos.orquestacion.reconstruir import etapas
 from plataforma_datos.orquestacion.sustitucion import ANTERIOR, NUEVO, ActualizacionEnCurso, cerrojo, escribir_atomico
 
-VERSION_EDICIONES = 2
-VERSION_INVENTARIO = 3
+VERSION_EDICIONES = evidencias_por_fuente.VERSION_EDICIONES
+VERSION_INVENTARIO = evidencias_por_fuente.VERSION_CENSOS
 MAX_TOTAL_BYTES = 16 * 1024**3
 # Cota del inventario de generación, como la del inventario de composición. Los controles y los lotes
 # tienen su propia cota, y la validación de rutas no depende de la longitud del manifiesto.
@@ -385,10 +384,9 @@ def _seleccion(raiz: Path, version: int = VERSION_INVENTARIO) -> set[str]:
     raiz = raiz.absolute()
     sin_recuperacion(raiz)
     archivos = _datos(raiz) | _operativos(raiz)
-    if version >= VERSION_EDICIONES:
-        archivos |= evidencias_ediciones.archivos(raiz)
-    if version >= VERSION_INVENTARIO:
-        archivos |= evidencias_censos.archivos(raiz)
+    for evidencias in evidencias_por_fuente.POR_FUENTE.values():
+        if version >= evidencias.desde_version:
+            archivos.update(evidencias.archivos(raiz))
     _admitidos(raiz)
     if len(archivos) > MAX_ARCHIVOS:
         raise CotaDeExportacion(ERROR_GENERICO)

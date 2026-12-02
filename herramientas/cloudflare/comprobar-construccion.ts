@@ -13,10 +13,12 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { type BuildResult, build, type Plugin } from 'esbuild';
 import { exclusionesDeArchivos } from '../../src/comun/exclusiones-de-archivos.ts';
 import { esObjeto } from '../../src/comun/json.ts';
 import { ACTIVOS_PUBLICOS } from '../../src/plataforma/cloudflare/activos-publicos.ts';
+import { COMPATIBILIDAD_CALCULO } from '../../src/plataforma/cloudflare/protocolo-calculo.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
 import { versionDelPaquete } from '../../src/plataforma/paquete-publicado.ts';
 import { ejecutar, orden } from '../comun/opciones.ts';
@@ -25,6 +27,7 @@ import type { ContextoWeb } from '../web/contexto.ts';
 import { HUELLA_MAPA } from '../web/huellas-de-los-mapas.ts';
 import { listar } from '../web/publicados.ts';
 import { comprobarRegistroDeExtensiones, extensionesDeLaRaiz } from '../web/registro-de-extensiones.ts';
+import { crearActivosRuntime, MAX_GZIP_WORKER_RUNTIME, type ManifiestoRuntime } from './activos-de-runtime.ts';
 import { banderasCompartidasConCursos, banderasDeCursos, banderasDelPrincipal } from './compatibilidad.ts';
 import { enlaceDeCorreoAdmitido } from './enlace-de-correo.ts';
 
@@ -75,14 +78,17 @@ export interface ConstruccionDeCursos {
   readonly codigoBytes: number;
   readonly datos: readonly ModuloDatos[];
   readonly totalWorkerBytes: number;
+  readonly workerGzipBytes: number;
 }
 export interface ConstruccionCloudflare {
   readonly codigoBytes: number;
   readonly cursos: ConstruccionDeCursos;
   readonly datos: readonly ModuloDatos[];
   readonly totalWorkerBytes: number;
+  readonly workerGzipBytes: number;
   readonly construccionMs: number;
   readonly assets: { archivos: number; bytes: number; mayorBytes: number };
+  readonly rutasRuntime: readonly string[];
   readonly workersEnsayado: false;
 }
 function exigir(condicion: unknown, mensaje: string): asserts condicion {
@@ -370,8 +376,7 @@ export function protocoloConHuella(fuente: string, huella: string): string {
 }
 /** La huella del paquete canónico, la misma que nombra su versión publicada: la de su manifiesto. */
 function huellaDelPaqueteCanonico(): string {
-  const manifiesto = readFileSync(join(RUTAS.paquete, 'manifiesto.json'));
-  return versionDelPaquete(createHash('sha256').update(manifiesto).digest('hex'));
+  return versionDelPaquete(huellaCompletaDelPaquete());
 }
 /**
  * Cada Worker lleva la huella del paquete con el que se construye; así el principal reconoce un Worker de Cursos de
@@ -424,6 +429,33 @@ function esTablaDelCodigo(origen: string): boolean {
   return true;
 }
 
+function plantillaActivos(manifiesto: ManifiestoRuntime): { plugin: Plugin; aplicado: () => boolean } {
+  const plantilla = join(RUTAS.raiz, 'src/plataforma/cloudflare/manifiesto-activos.ts');
+  let aplicado = false;
+  return {
+    aplicado: () => aplicado,
+    plugin: {
+      name: 'manifiesto-privado-de-runtime',
+      setup(compilador) {
+        compilador.onLoad({ filter: /manifiesto-activos\.ts$/ }, (entrada) => {
+          exigir(realpathSync(entrada.path) === plantilla, 'Plantilla de activos de runtime inesperada');
+          aplicado = true;
+          return {
+            loader: 'js',
+            contents: `export const PRINCIPAL = ${JSON.stringify(manifiesto)}; export const CURSOS = PRINCIPAL; export const PAQUETE_DE_FUENTES = undefined;`,
+          };
+        });
+      },
+    },
+  };
+}
+function pesoGzip(destino: string, datos: readonly ModuloDatos[]): number {
+  const archivos = ['worker.mjs', ...datos.map(({ ruta }) => ruta)];
+  const gzip = gzipSync(Buffer.concat(archivos.map((ruta) => readFileSync(join(destino, ruta))))).length;
+  exigir(gzip <= MAX_GZIP_WORKER_RUNTIME, 'El Worker compacto no cabe en el límite gzip de Workers Free');
+  return gzip;
+}
+
 function modulosData(destino: string, datos: Map<string, ModuloDatos>): Plugin {
   return {
     name: 'datos-como-modulos-data',
@@ -450,6 +482,26 @@ function modulosData(destino: string, datos: Map<string, ModuloDatos>): Plugin {
     },
   };
 }
+/**
+ * El sello cubre el ejecutable completo y el SHA-256 íntegro del manifiesto canónico. La marca es el único texto
+ * omitido del cálculo de la huella. Cada rol se sella independientemente.
+ */
+export function sellarCodigoDeCalculo(codigo: string, sha256DelPaquete: string): string {
+  const marca = JSON.stringify(COMPATIBILIDAD_CALCULO);
+  const partes = codigo.split(marca);
+  exigir(partes.length === 2, 'El Worker de cálculo debe llevar una sola marca de compatibilidad');
+  exigir(/^[0-9a-f]{64}$/.test(sha256DelPaquete), 'El sello requiere la huella completa del manifiesto');
+  const sello = createHash('sha256')
+    .update('faro/compatibilidad-calculo/v2\0')
+    .update(sha256DelPaquete)
+    .update(codigo)
+    .digest('hex');
+  return partes.join(JSON.stringify(sello));
+}
+function huellaCompletaDelPaquete(): string {
+  const manifiesto = readFileSync(join(RUTAS.paquete, 'manifiesto.json'));
+  return createHash('sha256').update(manifiesto).digest('hex');
+}
 function guardarCodigo(
   resultado: BuildResult,
   destino: string,
@@ -470,8 +522,13 @@ function guardarCodigo(
       salidas[0]?.exports.length === exportaciones.length,
     'Faltan exports Worker o Durable Objects, o sobran',
   );
-  writeFileSync(join(destino, 'worker.mjs'), codigo.contents);
-  return codigo.contents.byteLength;
+  // Workerd interpreta cada export de la entrada como handler o clase. El sello es una constante interna.
+  const atiendeCalculo = exportaciones.includes('ConsultasDurable') || exportaciones.includes('CursosDurable');
+  const bytes = atiendeCalculo
+    ? Buffer.from(sellarCodigoDeCalculo(codigo.text, huellaCompletaDelPaquete()))
+    : codigo.contents;
+  writeFileSync(join(destino, 'worker.mjs'), bytes);
+  return bytes.byteLength;
 }
 /**
  * El paquete construido y sus módulos existen solo durante la función que los consume; no publica ni modifica la
@@ -508,6 +565,7 @@ export async function conConstruccionCloudflare<T>(
     rmSync(carpetaTemporal, { recursive: true });
   }
 }
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: Construye y acredita juntos los metadatos de la pareja.
 async function construir(
   destino: string,
   assets: ConstruccionCloudflare['assets'],
@@ -519,26 +577,40 @@ async function construir(
   const mapa = mapaDeLaWeb(contexto.huellaMapaModulos);
   const huella = huellaDelPaqueteCanonico();
   const protocolo = huellaEnElProtocolo(huella);
+  const runtime = crearActivosRuntime(RUTAS.paquete, destino, huella);
+  const activos = plantillaActivos(runtime.manifiesto);
+  exigir(
+    assets.archivos + runtime.bloquesPorServicio <= MAX_ASSETS_GRATUITOS,
+    'ASSETS del principal supera el límite Free',
+  );
   const resultado = await build({
     ...opcionesDeEsbuild(tipo === 'oficial' ? ENTRADA_OFICIAL : ENTRADA, destino),
-    plugins: [modulosData(destino, datos), sinMotorDeCursos(), mapa.plugin, protocolo.plugin],
+    plugins: [modulosData(destino, datos), sinMotorDeCursos(), mapa.plugin, protocolo.plugin, activos.plugin],
   });
+  exigir(activos.aplicado(), 'Falta el manifiesto de runtime en el Worker principal');
   exigir(mapa.aplicado(), 'El Worker no lleva la huella de los mapas de la web construida (mapaDeLaWeb no se aplicó)');
   exigir(
     protocolo.aplicado(),
     'El Worker principal no lleva la huella de su paquete (huellaEnElProtocolo no se aplicó)',
   );
   exigirSinMotorDeCursos(resultado);
-  const codigoBytes = guardarCodigo(resultado, destino, datos);
+  const codigoBytes = guardarCodigo(
+    resultado,
+    destino,
+    datos,
+    tipo === 'oficial' ? ['default', ...CLASES, 'ConsultasDurable'] : ['default', ...CLASES],
+  );
   const modulos = [...datos.values()].sort((a, b) => a.ruta.localeCompare(b.ruta));
   const totalWorkerBytes = codigoBytes + modulos.reduce((suma, fila) => suma + fila.bytes, 0);
   exigir(totalWorkerBytes <= MAX_WORKER_BYTES, 'El Worker y sus módulos superan 64MiB sin comprimir');
-  const cursos = await construirCursos(join(destino, CARPETA_CURSOS), huella);
+  const cursos = await construirCursos(join(destino, CARPETA_CURSOS), huella, runtime.manifiesto);
   return {
     codigoBytes,
     cursos,
     datos: modulos,
     totalWorkerBytes,
+    workerGzipBytes: pesoGzip(destino, modulos),
+    rutasRuntime: runtime.rutas,
     construccionMs: performance.now() - inicio,
     assets,
     workersEnsayado: false,
@@ -597,12 +669,17 @@ function exigirSinMotorDeCursos(resultado: BuildResult): void {
   exigir(llevados.length === 0, `El Worker principal no puede llevar el motor de cursos: ${llevados.join(', ')}`);
 }
 /** El Worker de Cursos: el motor y sus datos como módulos Data, en su carpeta, con la huella del mismo paquete. */
-async function construirCursos(destino: string, huella: string): Promise<ConstruccionDeCursos> {
+async function construirCursos(
+  destino: string,
+  huella: string,
+  manifiesto: ManifiestoRuntime,
+): Promise<ConstruccionDeCursos> {
   const datos = new Map<string, ModuloDatos>();
   const protocolo = huellaEnElProtocolo(huella);
+  const activos = plantillaActivos(manifiesto);
   const resultado = await build({
     ...opcionesDeEsbuild(ENTRADA_CURSOS, destino),
-    plugins: [modulosData(destino, datos), protocolo.plugin],
+    plugins: [modulosData(destino, datos), protocolo.plugin, activos.plugin],
   });
   exigir(
     protocolo.aplicado(),
@@ -612,12 +689,13 @@ async function construirCursos(destino: string, huella: string): Promise<Constru
     modulosDelMotor(resultado).includes(MOTOR_DE_CURSOS),
     'El Worker de Cursos tiene que llevar la entrada pública del motor de cursos',
   );
-  const codigoBytes = guardarCodigo(resultado, destino, datos, ['default']);
+  exigir(activos.aplicado(), 'Falta el manifiesto de runtime en Cursos');
+  const codigoBytes = guardarCodigo(resultado, destino, datos, ['default', 'CursosDurable']);
   comprobarDatosDelWorker(datos);
   const modulos = [...datos.values()].sort((a, b) => a.ruta.localeCompare(b.ruta));
   const totalWorkerBytes = codigoBytes + modulos.reduce((suma, fila) => suma + fila.bytes, 0);
   exigir(totalWorkerBytes <= MAX_WORKER_BYTES, 'El Worker de Cursos y sus módulos superan 64MiB sin comprimir');
-  return { codigoBytes, datos: modulos, totalWorkerBytes };
+  return { codigoBytes, datos: modulos, totalWorkerBytes, workerGzipBytes: pesoGzip(destino, modulos) };
 }
 /**
  * El Worker de Cursos lleva los datos de la hoja de ruta personal, y cada uno de sus módulos de datos es, byte a byte,

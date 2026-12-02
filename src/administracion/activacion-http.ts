@@ -19,6 +19,7 @@ import {
   type SolicitudActivacion,
   type SolicitudReintentoActivacion,
 } from './activacion.ts';
+import { ejecutarOperacionRanuras, leerOperacionRanuras, type OperacionRanuras } from './activacion-ranuras-http.ts';
 import { leerRegistroCierreActivacion, type RegistroCierreActivacion } from './cierre-activacion.ts';
 import { type ConsultarFinEjecucion, cumplirCierre } from './cierre-activacion-http.ts';
 import { validarOrigenAdministrativo } from './configuracion.ts';
@@ -109,6 +110,7 @@ function concatenar(partes: readonly Uint8Array[], total: number): Uint8Array<Ar
   return bytes;
 }
 type OperacionActivacion =
+  | OperacionRanuras
   | { readonly operacion: 'leer' }
   | { readonly operacion: 'leer-recuperacion' }
   | { readonly operacion: 'reservar'; readonly solicitud: SolicitudActivacion }
@@ -118,6 +120,10 @@ type OperacionActivacion =
   | { readonly operacion: 'paso'; readonly solicitud: RegistroPasoActivacion }
   | { readonly operacion: 'paso-recuperacion'; readonly solicitud: RegistroPasoActivacion };
 function leerOperacion(entrada: unknown): OperacionActivacion {
+  const ranuras = leerOperacionRanuras(entrada);
+  if (ranuras) {
+    return ranuras;
+  }
   if (
     entrada !== null &&
     typeof entrada === 'object' &&
@@ -207,7 +213,10 @@ interface ContextoEscritura {
   readonly consultarFin?: ConsultarFinEjecucion;
   readonly senal: AbortSignal;
 }
-type EscrituraActivacion = Exclude<OperacionActivacion, { readonly operacion: 'leer' | 'leer-recuperacion' }>;
+type EscrituraActivacion = Exclude<
+  OperacionActivacion,
+  OperacionRanuras | { readonly operacion: 'leer' | 'leer-recuperacion' }
+>;
 async function recuperar(
   almacen: AlmacenRecuperacionActivacion,
   solicitud: SolicitudActivacion,
@@ -268,6 +277,18 @@ async function procesarActivacion(peticion: Request, token: string, contexto: Co
   senal.throwIfAborted();
   const identidad = await contexto.verificar(token);
   senal.throwIfAborted();
+  if (
+    operacion.operacion === 'reservar-ranuras' ||
+    operacion.operacion === 'leer-ranuras' ||
+    operacion.operacion === 'paso-ranuras'
+  ) {
+    if (!identidad) {
+      throw new RechazoActivacion(ESTADO_HTTP.noAutenticado, 'no_autorizado');
+    }
+    const resultado = await ejecutarOperacionRanuras(contexto.almacen, operacion, identidad);
+    senal.throwIfAborted();
+    return respuesta(ESTADO_HTTP.correcto, resultado);
+  }
   const esRecuperacion = ['leer-recuperacion', 'recuperar', 'paso-recuperacion'].includes(operacion.operacion);
   // El reintento lo puede pedir también un intento posterior: el almacén coteja la ejecución y su intento.
   const intentoValido =

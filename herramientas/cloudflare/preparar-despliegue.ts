@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveLinesPerFile: El perfil y la declaración de migraciones usan el mismo contrato.
 /** Perfil de despliegue: configuraciones revisadas de producción y ensayo, su separación y lo que recibe Wrangler. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -28,6 +29,7 @@ export interface RegistroInstalacion {
   readonly origen: string;
   /** Las migraciones aplicadas, completas y en orden: la etiqueta sola no prueba qué operación se aplicó. */
   readonly migraciones_aplicadas: readonly Readonly<Record<string, unknown>>[];
+  readonly migraciones_cursos_aplicadas?: readonly Readonly<Record<string, unknown>>[];
 }
 
 export const ARCHIVOS: Readonly<Record<Entorno, Readonly<Record<Servicio, string>>>> = {
@@ -283,10 +285,24 @@ export function leerPerfil(raiz: string): Perfil {
 }
 
 /** Registro del estado remoto ya verificado por la entidad; no contiene credenciales y no consulta la cuenta. */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: Comprueba el esquema cerrado de las dos formas del registro.
 export function leerRegistroInstalacion(valor: unknown): RegistroInstalacion {
   const mensaje = 'Registro de instalación inválido';
   objeto(valor, mensaje);
-  claves(valor, ['version', 'entorno', 'tipo', 'worker', 'cursos', 'origen', 'migraciones_aplicadas'], mensaje);
+  claves(
+    valor,
+    [
+      'version',
+      'entorno',
+      'tipo',
+      'worker',
+      'cursos',
+      'origen',
+      'migraciones_aplicadas',
+      ...(Object.hasOwn(valor, 'migraciones_cursos_aplicadas') ? ['migraciones_cursos_aplicadas'] : []),
+    ],
+    mensaje,
+  );
   assert.equal(valor.version, 1, mensaje);
   assert.ok(valor.entorno === 'produccion' || valor.entorno === 'ensayo', `${mensaje}: entorno`);
   assert.ok(valor.tipo === 'nueva' || valor.tipo === 'existente', `${mensaje}: tipo nueva o existente`);
@@ -321,6 +337,16 @@ export function leerRegistroInstalacion(valor: unknown): RegistroInstalacion {
     valor.tipo === 'nueva',
     `${mensaje}: una instalación nueva no tiene migraciones aplicadas y una existente sí`,
   );
+  if (Object.hasOwn(valor, 'migraciones_cursos_aplicadas')) {
+    const cursos = valor.migraciones_cursos_aplicadas;
+    assert.ok(Array.isArray(cursos) && cursos.length <= 1, `${mensaje}: migraciones_cursos_aplicadas`);
+    // Cursos se crea antes del principal: puede tener su migración aunque el principal siga siendo nuevo.
+    if (cursos.length === 1) {
+      const migracion = entradaDeMigracion(cursos[0], [], 'migrations de Cursos');
+      assert.equal(migracion.operacion, 'new_sqlite_classes');
+      assert.deepEqual(migracion.contenido, ['CursosDurable']);
+    }
+  }
   return valor as unknown as RegistroInstalacion;
 }
 
@@ -365,10 +391,12 @@ export function migracionPendiente(
   perfil: PerfilEntorno,
   registro: RegistroInstalacion,
   entorno: Entorno,
+  servicio: Servicio = 'principal',
 ): string | null {
   origenDeInstalacion(perfil, registro, entorno);
-  const configuradas = perfil.principal.migrations as readonly Record<string, unknown>[];
-  const aplicadas = registro.migraciones_aplicadas;
+  const configuradas = (perfil[servicio].migrations ?? []) as readonly Record<string, unknown>[];
+  const aplicadas =
+    servicio === 'principal' ? registro.migraciones_aplicadas : (registro.migraciones_cursos_aplicadas ?? []);
   assert.deepStrictEqual(
     configuradas.slice(0, aplicadas.length),
     [...aplicadas],
@@ -395,6 +423,41 @@ export function comprobarEntrega(directorio: string, sha256: string, entorno: En
     );
   }
   return { ...resumen, destino };
+}
+
+/** Añade las clases de cálculo sin sustituir el registro existente ni reescribir su historial. */
+export function perfilRuntimeDeInstalacion(
+  perfil: PerfilEntorno,
+  registro?: RegistroInstalacion,
+  calculoPrincipal = true,
+): PerfilEntorno {
+  const clasePrincipal = 'ConsultasDurable';
+  const claseCursos = 'CursosDurable';
+  const vinculo = (name: string, class_name: string) => ({ name, class_name });
+  const nueva = (config: Configuracion, clase: string) => ({
+    tag: `${config.name}-calculo-sqlite-v1`,
+    new_sqlite_classes: [clase],
+  });
+  const historial = perfil.principal.migrations as readonly unknown[];
+  const inicial = `${perfil.principal.name}-runtime-sqlite-v1`;
+  const altaConjunta = registro?.tipo === 'nueva' || registro?.migraciones_aplicadas[0]?.tag === inicial;
+  const migrations = altaConjunta
+    ? [{ tag: inicial, new_sqlite_classes: [CLASE, clasePrincipal] }]
+    : [...historial, nueva(perfil.principal, clasePrincipal)];
+  const principal = {
+    ...perfil.principal,
+    durable_objects: { bindings: [vinculo('REGISTRO_SOCIOS', CLASE), vinculo('CALCULO_CONSULTAS', clasePrincipal)] },
+    migrations,
+  };
+  const cursos = {
+    ...perfil.cursos,
+    version_metadata: { binding: 'CF_VERSION_METADATA' },
+    assets: { ...(perfil.principal.assets as Configuracion) },
+    durable_objects: { bindings: [vinculo('CALCULO_CURSOS', claseCursos)] },
+    migrations: [nueva(perfil.cursos, claseCursos)],
+  };
+  assert.ok(cursosDelPrincipal(perfil.principal, cursos), 'La pareja del paquete de runtime no coincide');
+  return { principal: calculoPrincipal ? principal : perfil.principal, cursos };
 }
 
 /** Copia para Wrangler: sin rutas (el dominio se gestiona aparte) y con rutas absolutas a la entrega comprobada. */

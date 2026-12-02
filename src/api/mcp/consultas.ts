@@ -15,6 +15,7 @@ import { conIaDelPaquete, type MarcaIa, marcaIa } from '../../dominio/marca-ia.t
 import { resolverOcupacion } from '../../dominio/ocupacion-confirmada.ts';
 import type { Datos, PoliticaReferencias } from '../../dominio/tipos-paquete.ts';
 import { usoDeclaradoDeLaIa } from '../../dominio/uso-declarado-de-la-ia.ts';
+import type { ObtenerDatosGlobales } from '../../plataforma/datos-globales.ts';
 import {
   type EstadoDelMotor,
   mensajeDe,
@@ -23,6 +24,7 @@ import {
   type SinMotor,
 } from '../../plataforma/motor-de-cursos.ts';
 import { textoParaBuscar } from '../../seguridad/texto-para-buscar.ts';
+import type { ContextoApi } from '../contexto-api.ts';
 import { conTareasTipicas, fichaGrupo } from '../fichas.ts';
 import {
   fuenteEsco,
@@ -45,6 +47,8 @@ export interface AmbitoConsulta {
   hoy: string;
   /** Captura territorial opcional; su ausencia afecta solo a las consultas de datos globales. */
   datosGlobales?: DatosGlobales | null;
+  obtenerDatosGlobales?: ObtenerDatosGlobales;
+  obtenerPaquete?: () => Promise<Datos>;
   /** La puerta del motor de cursos (plataforma/motor-de-cursos.ts), por la que se pide antes de una consulta de formación. */
   puertaDeCursos?: PuertaDelMotor;
   /**
@@ -55,6 +59,20 @@ export interface AmbitoConsulta {
   formacionDeCursos?: ResultadoDelMotor<FormacionRelacionada | null>;
   /** El motor ya cargado en este hilo, solo para las pruebas de las consultas; la app manda formacionDeCursos. */
   motorDeCursos?: EstadoDelMotor;
+}
+
+/** Proyecta el contexto compartido por los dos protocolos y liga la carga al plazo de la petición. */
+export function ambitoDeConsulta(contexto: ContextoApi, hoy: string, senal: AbortSignal): AmbitoConsulta {
+  const { datos, datosGlobales, obtenerDatosGlobales, obtenerPaquete, politica, motorDeCursos } = contexto;
+  return {
+    datos,
+    ...(datosGlobales !== undefined ? { datosGlobales } : {}),
+    ...(obtenerDatosGlobales ? { obtenerDatosGlobales } : {}),
+    ...(obtenerPaquete ? { obtenerPaquete: () => obtenerPaquete(senal) } : {}),
+    politica,
+    hoy,
+    puertaDeCursos: motorDeCursos,
+  };
 }
 
 /** Una respuesta de herramienta: lo consultado y su procedencia. */

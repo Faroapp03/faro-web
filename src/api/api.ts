@@ -11,6 +11,7 @@ import { ESTADO_HTTP } from '../comun/estados-http.ts';
 import type { DatosGlobales } from '../datos-globales/datos.ts';
 import { CAMINO_A_MANO_POR_DEFECTO } from '../dominio/camino-a-mano.ts';
 import type { Datos, PoliticaReferencias } from '../dominio/tipos-paquete.ts';
+import type { ObtenerDatosGlobales } from '../plataforma/datos-globales.ts';
 import { motorDeCursos, type PuertaDelMotor, puertaConSusDatos } from '../plataforma/motor-de-cursos.ts';
 import { crearFirmador, type SecretoDeFirma } from '../seguridad/firma.ts';
 import { crearLimitadores, type Limitadores } from '../seguridad/limitador.ts';
@@ -21,6 +22,7 @@ import {
   type AdministracionApi,
   type CapacidadesAdministradas,
   capturarDisponibilidad,
+  type DisponibilidadConectividad,
   problemaDeControles,
   proyectarControles,
 } from './controles-administrativos.ts';
@@ -92,6 +94,9 @@ export interface OpcionesApi {
   datos: Datos;
   /** Instantánea global validada, independiente del paquete y de la IA; ausencia, indisponible. */
   datosGlobales?: DatosGlobales | null;
+  /** La carga de los globales se hace en sus consultas cuando el transporte la facilita por separado. */
+  obtenerDatosGlobales?: ObtenerDatosGlobales;
+  obtenerPaquete?: (senal?: AbortSignal) => Promise<Datos>;
   /** Orígenes web de otros sitios a los que se permite leer las respuestas. */
   origenesPermitidos: readonly string[];
   /**
@@ -152,8 +157,8 @@ function rutasConElMotor(puerta: PuertaDelMotor | undefined): readonly Ruta[] {
   return RUTAS_API.map((ruta) => ({ ...ruta, manejar: propias.get(ruta.manejar) ?? ruta.manejar }));
 }
 
-/** La API: recibe una petición y siempre la responde, también cuando algo falla. */
-export type ResponderApi = (peticion: Request) => Promise<Response>;
+/** El adaptador puede entregar la lectura de la autoridad que acaba de hacer para esta misma petición. */
+export type ResponderApi = (peticion: Request, controlesCapturados?: DisponibilidadConectividad) => Promise<Response>;
 
 /**
  * Los protocolos para agentes de IA y la API para socios, si están encendidos: el servidor MCP, el agente A2A (su
@@ -249,7 +254,11 @@ async function encaminar(contexto: ContextoApi, peticion: Request, rutas: readon
       continue;
     }
     await exigirLecturaDeLaRed(contexto, peticion);
-    return manejar(contexto, peticion, url, coincidencia.slice(1));
+    const preparado =
+      contexto.obtenerPaquete && manejar !== salud
+        ? { ...contexto, datos: await contexto.obtenerPaquete(peticion.signal) }
+        : contexto;
+    return manejar(preparado, peticion, url, coincidencia.slice(1));
   }
   return responderProblema(contexto, peticion, problemaSinRuta(camino));
 }
@@ -297,12 +306,14 @@ function puertaDe({ motorDeCursos: puerta, datos }: OpcionesApi): PuertaDelMotor
 }
 
 async function crearContexto(opciones: OpcionesApi): Promise<ContextoApi> {
-  const { seguridad = {}, agentes = {}, datosGlobales = null } = opciones;
+  const { seguridad = {}, agentes = {}, datosGlobales = null, obtenerDatosGlobales, obtenerPaquete } = opciones;
   const socios = opciones.administracion ? opciones.administracion.socios : agentes.socios;
   return {
     datos: opciones.datos,
     registrarAcceso: registradorAdministrado(opciones.administracion),
     datosGlobales,
+    ...(obtenerDatosGlobales ? { obtenerDatosGlobales } : {}),
+    ...(obtenerPaquete ? { obtenerPaquete } : {}),
     firmador: await crearFirmador(seguridad.secretoFirma, undefined, undefined, {
       uso: 'estimaciones',
       anterior: seguridad.secretoFirmaAnterior,
@@ -364,7 +375,10 @@ export async function crearApi(opciones: OpcionesApi): Promise<ResponderApi> {
   const plazoMs = opciones.plazoMs ?? PLAZO_PETICION_MS;
   const rutas = rutasConElMotor(contexto.motorDeCursos);
 
-  return async function manejar(peticion: Request): Promise<Response> {
+  return async function manejar(
+    peticion: Request,
+    controlesCapturados?: DisponibilidadConectividad,
+  ): Promise<Response> {
     let respuesta: Response;
     // Las rutas reciben la señal del plazo también al leer el cuerpo.
     let enCurso = peticion;
@@ -375,7 +389,10 @@ export async function crearApi(opciones: OpcionesApi): Promise<ResponderApi> {
           // El plazo alcanza también la lectura del cuerpo, antes de ejecutar la ruta.
           enCurso = clonarPeticionConSenal(peticion, senal);
           const camino = caminoDeLaRuta(new URL(enCurso.url).pathname);
-          const controles = await capturarDisponibilidad(opciones.administracion, contexto, senal);
+          const controles =
+            controlesCapturados === undefined
+              ? await capturarDisponibilidad(opciones.administracion, contexto, senal)
+              : controlesCapturados;
           if (camino === RUTA_ESTADO_CONECTIVIDAD) {
             return responderEstadoConectividad(contexto.origenesPermitidos, enCurso, controles);
           }

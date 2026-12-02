@@ -11,6 +11,8 @@ import {
 import worker from '../../src/plataforma/cloudflare/worker-oficial.ts';
 
 const OK = 200;
+const VER_OTRA = 303;
+const REDIRECCION_PERMANENTE = 308;
 const PROHIBIDO = 403;
 const NO_ENCONTRADO = 404;
 const NO_DISPONIBLE = 503;
@@ -157,4 +159,39 @@ test('la portada y el acceso siguen sin guardarse y su CSP solo admite imágenes
     assert.doesNotMatch(csp, /https?:|\*|blob:/, nombre);
     assert.ok((await respuesta.text()).includes(`src="${rutaDeActivo(FOTOGRAFIA_PORTADA)}"`), nombre);
   }
+});
+
+test('la redirección HTTP conserva la URL de destino y las cabeceras distinguen el protocolo de entrada', async () => {
+  const entrada = new Request('http://ejemplo.invalid/robots.txt?modo=prueba');
+  const redireccion = await worker.fetch(entrada, entorno());
+  assert.equal(redireccion.status, REDIRECCION_PERMANENTE);
+  assert.equal(redireccion.headers.get('location'), 'https://ejemplo.invalid/robots.txt?modo=prueba');
+  assert.equal(redireccion.headers.get('strict-transport-security'), null);
+  const segura = await pedir('/robots.txt?modo=prueba');
+  assert.equal(segura.status, OK);
+  assert.equal(segura.headers.get('strict-transport-security'), VALOR_HSTS);
+});
+
+test('la API privada comprueba el portal antes de invocar el objeto de cálculo', async () => {
+  let invocaciones = 0;
+  const env = {
+    ...entorno(),
+    CF_VERSION_METADATA: { id: 'revision-de-prueba' },
+    CALCULO_CONSULTAS: {
+      idFromName: (nombre: string) => nombre,
+      get: () => ({
+        fetch: async () => {
+          invocaciones++;
+          return new Response(null);
+        },
+      }),
+    },
+  };
+  const api = await pedir('/api/grupos', undefined, env);
+  assert.equal(api.status, PROHIBIDO);
+  assert.equal(api.headers.get('x-faro-portal'), 'privado');
+  const navegacion = await pedir('/api/grupos?padre=4', { headers: { 'sec-fetch-dest': 'document' } }, env);
+  assert.equal(navegacion.status, VER_OTRA);
+  assert.equal(navegacion.headers.get('location'), '/acceso-web?volver=%2Fapi%2Fgrupos%3Fpadre%3D4');
+  assert.equal(invocaciones, 0);
 });

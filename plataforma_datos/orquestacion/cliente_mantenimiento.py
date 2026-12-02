@@ -1,7 +1,7 @@
 """Cliente privado del job: OIDC fresco por fase y confirmación explícita antes de continuar.
 
-No verifica criptografía, conserva JWT, reintenta peticiones ni ejecuta el motor. El presupuesto monotónico
-rechaza confirmaciones tardías; DNS y una operación del SDK/SO ya iniciada pueden añadir margen al cierre.
+No verifica criptografía ni ejecuta el motor; solo repite una lectura desfasada bajo permiso explícito. El presupuesto
+monotónico rechaza confirmaciones tardías; DNS y una operación del SDK/SO ya iniciada pueden añadir margen al cierre.
 
 Un fallo dice de qué clase es: sin respuesta (`ServidorSinRespuesta`, lo enviado pudo quedar hecho y repetirlo es
 seguro), rechazo con respuesta (`RechazoDelServidor`) o respuesta ilegible (`ErrorMantenimiento`).
@@ -10,7 +10,7 @@ seguro), rechazo con respuesta (`RechazoDelServidor`) o respuesta ilegible (`Err
 from __future__ import annotations
 
 import base64
-import hashlib
+import hashlib as hashlib
 import json
 import re
 import ssl
@@ -31,13 +31,20 @@ from plataforma_datos.comun.confianza_tls import contexto_tls
 from plataforma_datos.comun.nucleo import FormatoInesperado
 from plataforma_datos.comun.perfil_web import cabeceras_identidad
 from plataforma_datos.comun.red import turno_por_dominio
+from plataforma_datos.orquestacion import diagnostico_manifiesto as diagnostico
 from plataforma_datos.orquestacion import diario_mantenimiento as diario
+from plataforma_datos.orquestacion import lectura_manifiesto_publico as lectura_manifiesto
 from plataforma_datos.orquestacion.almacen_trabajos import ACCIONES
 from plataforma_datos.orquestacion.errores_mantenimiento import (
     ErrorMantenimiento,
     RechazoDelServidor,
     ServidorSinRespuesta,
 )
+from plataforma_datos.orquestacion.lectura_manifiesto_publico import (
+    MAX_MANIFIESTO_WEB_BYTES as MAX_MANIFIESTO_WEB_BYTES,
+)
+from plataforma_datos.orquestacion.lectura_manifiesto_publico import RUTA_MANIFIESTO_WEB as RUTA_MANIFIESTO_WEB
+from plataforma_datos.orquestacion.lectura_manifiesto_publico import TAM_BLOQUE as TAM_BLOQUE
 
 MAX_INICIO_BYTES = 4096
 MAX_RESULTADO_BYTES = 132 * 1024 + 4 * 1024 * 1024
@@ -46,7 +53,6 @@ MAX_RESPUESTA_OIDC = 32 * 1024
 MAX_CONFIRMACION_BYTES = 1024
 MAX_CONSTRUCCION_BYTES = 1024
 MAX_ACTIVACION_BYTES = 16 * 1024
-MAX_MANIFIESTO_WEB_BYTES = 8 * 1024 * 1024
 RUTA_ACTIVACION = "/mantenimiento/activacion"
 MAX_URL_BYTES = 8192
 MAX_AUDIENCIA_BYTES = 256
@@ -63,12 +69,10 @@ MARGEN_SOBRE_EL_SERVIDOR_S = 5
 LECTURA_S = PLAZO_SERVIDOR_S + MARGEN_SOBRE_EL_SERVIDOR_S
 # Cada fase pide el token OIDC y luego llama al servidor: dos conexiones y dos esperas completas.
 PLAZO_FASE_S = 2 * (CONEXION_S + LECTURA_S)
-TAM_BLOQUE = 4096
 RUTA_INICIO = "/mantenimiento/inicio"
 RUTA_RESULTADO = "/mantenimiento/resultado"
 RUTA_CONSTRUCCION = "/mantenimiento/construccion"
 RUTA_PRUEBA_MANIFIESTO = RUTA_CONSTRUCCION + "?prueba=manifiesto"
-RUTA_MANIFIESTO_WEB = "/firmas/manifiesto.json"
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 VERSION_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -178,18 +182,29 @@ def _json(cuerpo: bytes) -> dict[str, Any]:
     return valor
 
 
-def _leer(respuesta: HTTPResponse, limite: int, plazo: float) -> dict[str, Any]:
+def _leer(respuesta: HTTPResponse, limite: int, plazo: float, *, manifiesto: bool = False) -> dict[str, Any]:
+    if respuesta.status != HTTPStatus.OK and manifiesto:
+        diagnostico.registrar("http", "prueba", http=respuesta.status)
     if respuesta.status >= HTTPStatus.INTERNAL_SERVER_ERROR:
-        # Un 5xx (también el 504 «plazo agotado» del propio receptor) no dice si lo enviado quedó hecho.
         raise ServidorSinRespuesta(ERROR_GENERICO)
     if respuesta.status != HTTPStatus.OK:
         raise RechazoDelServidor(ERROR_GENERICO)
-    _exigir(TIPO_JSON.fullmatch(respuesta.headers.get("content-type", "")) is not None)
-    _exigir(respuesta.headers.get("content-encoding", "identity").lower() == "identity")
+    diagnostico.exigir_lectura(
+        TIPO_JSON.fullmatch(respuesta.headers.get("content-type", "")) is not None, "tipo", manifiesto=manifiesto
+    )
+    diagnostico.exigir_lectura(
+        respuesta.headers.get("content-encoding", "identity").lower() == "identity",
+        "codificacion",
+        manifiesto=manifiesto,
+    )
     longitud = respuesta.headers.get("content-length")
     if longitud is not None:
-        _exigir(len(longitud) <= MAX_DIGITOS_LONGITUD and re.fullmatch(r"0|[1-9][0-9]*", longitud) is not None)
-        _exigir(int(longitud) <= limite)
+        diagnostico.exigir_lectura(
+            len(longitud) <= MAX_DIGITOS_LONGITUD and re.fullmatch(r"0|[1-9][0-9]*", longitud) is not None,
+            "longitud",
+            manifiesto=manifiesto,
+        )
+        diagnostico.exigir_lectura(int(longitud) <= limite, "longitud", manifiesto=manifiesto)
     partes = []
     total = 0
     while True:
@@ -202,10 +217,15 @@ def _leer(respuesta: HTTPResponse, limite: int, plazo: float) -> dict[str, Any]:
         if not bloque:
             break
         total += len(bloque)
-        _exigir(total <= limite)
+        diagnostico.exigir_lectura(total <= limite, "longitud", manifiesto=manifiesto)
         partes.append(bloque)
-    _exigir(longitud is None or total == int(longitud))
-    return _json(b"".join(partes))
+    diagnostico.exigir_lectura(longitud is None or total == int(longitud), "longitud", manifiesto=manifiesto)
+    try:
+        return _json(b"".join(partes))
+    except (ValueError, TypeError, RecursionError):
+        if manifiesto:
+            diagnostico.registrar("forma", "prueba")
+        raise
 
 
 class ClienteMantenimientoGitHub:
@@ -265,7 +285,7 @@ class ClienteMantenimientoGitHub:
             try:
                 _restante(plazo)
                 try:
-                    return _leer(respuesta, limite, plazo)
+                    return _leer(respuesta, limite, plazo, manifiesto=url == self._origen + RUTA_PRUEBA_MANIFIESTO)
                 except ValueError as error:
                     if isinstance(error, ServidorSinRespuesta) and respuesta.status == HTTPStatus.OK:
                         # Un 200 cuyo cuerpo no terminó de llegar dentro de la fase no es un rechazo.
@@ -336,7 +356,7 @@ class ClienteMantenimientoGitHub:
         _exigir(isinstance(cuerpo, bytes) and 0 < len(cuerpo) <= MAX_RESULTADO_BYTES)
         return self._confirmar(RUTA_RESULTADO, cuerpo)
 
-    def observar_construccion(self) -> str:
+    def observar_construccion(self, *, plazo: float | None = None) -> str:
         """Consulta la versión ejecutada; observarla no concede permiso ni confirma una activación.
 
         Returns:
@@ -346,7 +366,8 @@ class ClienteMantenimientoGitHub:
             ErrorMantenimiento: Si no se confirma la identidad dentro del plazo y el contrato cerrados.
         """
         with _solo_errores_cerrados():
-            plazo = time.monotonic() + PLAZO_FASE_S
+            limite = time.monotonic() + PLAZO_FASE_S
+            plazo = limite if plazo is None else min(plazo, limite)
             with diario.paso("identidad-oidc"):
                 token = self._token(plazo)
             respuesta = self._pedir(self._origen + RUTA_CONSTRUCCION, token, plazo, limite_get=MAX_CONSTRUCCION_BYTES)
@@ -400,56 +421,20 @@ class ClienteMantenimientoGitHub:
             return respuesta
 
     def _huella_manifiesto_publico(self, origen: str, plazo: float) -> str | None:
-        url = origen + RUTA_MANIFIESTO_WEB
-        with turno_por_dominio(url):
-            restante = _restante(plazo)
-            respuesta = self._http.request(
-                "GET",
-                url,
-                headers={**self._identidad, "Accept-Encoding": "identity", "Cache-Control": "no-cache"},
-                redirect=False,
-                retries=False,
-                preload_content=False,
-                decode_content=False,
-                timeout=Timeout(total=restante, connect=min(CONEXION_S, restante), read=min(LECTURA_S, restante)),
-                pool_timeout=restante,
-            )
-            try:
-                _restante(plazo)
-                if respuesta.status == HTTPStatus.FORBIDDEN and respuesta.headers.get("x-faro-portal") == "privado":
-                    return None
-                _exigir(respuesta.status == HTTPStatus.OK)
-                _exigir(respuesta.headers.get("content-encoding", "identity").lower() == "identity")
-                longitud = respuesta.headers.get("content-length")
-                if longitud is not None:
-                    _exigir(re.fullmatch(r"0|[1-9][0-9]{0,9}", longitud) is not None)
-                    _exigir(int(longitud) <= MAX_MANIFIESTO_WEB_BYTES)
-                huella, total = hashlib.sha256(), 0
-                while True:
-                    restante = _restante(plazo)
-                    conexion = respuesta.connection
-                    if conexion is not None and conexion.sock is not None:
-                        conexion.sock.settimeout(min(LECTURA_S, restante))
-                    bloque = respuesta.read1(
-                        min(TAM_BLOQUE, MAX_MANIFIESTO_WEB_BYTES - total + 1), decode_content=False
-                    )
-                    _restante(plazo)
-                    if not bloque:
-                        break
-                    total += len(bloque)
-                    _exigir(total <= MAX_MANIFIESTO_WEB_BYTES)
-                    huella.update(bloque)
-                _exigir(total > 0 and (longitud is None or total == int(longitud)))
-                return huella.hexdigest()
-            finally:
-                respuesta.close()
-                respuesta.release_conn()
+        limites = lectura_manifiesto.Limites(CONEXION_S, LECTURA_S, _restante)
+        return lectura_manifiesto.huella_publica(self._http, self._identidad, origen, plazo, limites)
 
-    def comprobar_manifiesto_web(self, origen: str, sha256: str, *, version_id: str | None = None) -> None:
-        """Coteja la huella de los bytes públicos o, si los protege el portal de la autoridad, pide su prueba OIDC.
+    def comprobar_manifiesto_web(
+        self, origen: str, sha256: str, *, version_id: str | None = None, reintentar_version: bool = False
+    ) -> None:
+        """Coteja los bytes públicos o la prueba OIDC, con una repetición de lectura expresamente habilitada.
 
         Raises:
             ErrorMantenimiento: Si la huella, la versión o el transporte no confirman la expectativa.
+            VersionDesfasada: Si la lectura identifica otra versión y no se autoriza repetirla.
+            ServidorSinRespuesta: Si vence el plazo o el servidor no responde.
+            HTTPError: La frontera lo convierte en `ServidorSinRespuesta`.
+            OSError: La frontera lo convierte en `ServidorSinRespuesta`.
         """
         with _solo_errores_cerrados():
             _exigir(not self._cerrado)
@@ -458,21 +443,37 @@ class ClienteMantenimientoGitHub:
             _exigir(
                 version_id is None or (isinstance(version_id, str) and VERSION_ID.fullmatch(version_id) is not None)
             )
-            huella_publica = self._huella_manifiesto_publico(origen, time.monotonic() + PLAZO_FASE_S)
+            _exigir(type(reintentar_version) is bool)
+            plazo_total = time.monotonic() + 2 * PLAZO_FASE_S
+            publico = min(plazo_total, time.monotonic() + PLAZO_FASE_S)
+            with diagnostico.lectura_publica():
+                huella_publica = self._huella_manifiesto_publico(origen, publico)
             if huella_publica is not None:
-                _exigir(huella_publica == sha256)
+                diagnostico.exigir(huella_publica == sha256, "huella-distinta", "publico")
                 return
+            diagnostico.exigir(origen == self._origen, "origen-distinto", "publico")
+            diagnostico.exigir(version_id is not None, "version-no-indicada", "publico")
+            privado = min(plazo_total, time.monotonic() + PLAZO_FASE_S)
+            try:
+                self._prueba_manifiesto(version_id, sha256, privado)
+            except diagnostico.VersionDesfasada:
+                if not reintentar_version:
+                    raise
+                observado = self.observar_construccion(plazo=plazo_total)
+                diagnostico.exigir(observado == version_id, "version-servida-distinta", "prueba")
+                diario.anotar("manifiesto-web", "reintento", categoria="version-distinta", canal="prueba")
+                self._prueba_manifiesto(version_id, sha256, min(plazo_total, time.monotonic() + PLAZO_FASE_S))
 
-            _exigir(origen == self._origen and version_id is not None)
-            plazo = time.monotonic() + PLAZO_FASE_S
-            with diario.paso("identidad-oidc"):
-                token = self._token(plazo)
+    def _prueba_manifiesto(self, version: str, sha256: str, plazo: float) -> None:
+        with diario.paso("identidad-oidc"):
+            token = self._token(plazo)
+        try:
             prueba = self._pedir(self._origen + RUTA_PRUEBA_MANIFIESTO, token, plazo, limite_get=MAX_CONSTRUCCION_BYTES)
-            _exigir(
-                type(prueba.get("version")) is int
-                and prueba == {"version": 1, "versionId": version_id, "sha256ManifiestoWeb": sha256}
-            )
-            _restante(plazo)
+        except (HTTPError, OSError):
+            diagnostico.registrar("transporte", "prueba")
+            raise
+        diagnostico.prueba(prueba, version, sha256)
+        _restante(plazo)
 
     def close(self) -> None:
         """Cierra las conexiones una sola vez y retira la credencial de la instancia."""

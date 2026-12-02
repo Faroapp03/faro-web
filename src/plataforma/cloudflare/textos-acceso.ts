@@ -6,12 +6,8 @@
  * disponible. Viven aparte de la pantalla para que el acceso al recorrido no cargue con la imagen ni el estilo de la
  * portada.
  */
-/**
- * Un 429 por saturación lo marca esta cabecera: la red no ha agotado sus intentos, llegan demasiadas peticiones a la
- * vez. Sin ella, el 429 es el de la propia red. Los guiones de las dos pantallas eligen así el aviso.
- */
-export const CABECERA_LIMITE = 'x-faro-limite';
-export const LIMITE_SATURADO = 'saturado';
+export { CABECERA_LIMITE, LIMITE_SATURADO } from '../cabeceras-portal.ts';
+
 export const TEXTOS_ACCESO = {
   es: {
     pestana: 'Faro · Acceso privado',

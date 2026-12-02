@@ -389,3 +389,15 @@ export function conCabecerasWeb(respuesta: Response, ruta = ''): Response {
     headers: cabeceras,
   });
 }
+
+/**
+ * La envoltura final de toda salida de la API, también de las que no llegan a ella (503 sin configurar, 403 de
+ * Access): HSTS, como la web; una CSP que no deja hacer nada a un JSON que se abra en el navegador, y que el navegador
+ * no adivine otro tipo de contenido. Solo en el Worker: en local, por http, el navegador ignoraría HSTS.
+ */
+export function conCabecerasDeLaApi(respuesta: Response): Response {
+  respuesta.headers.set('strict-transport-security', VALOR_HSTS);
+  respuesta.headers.set('content-security-policy', POLITICA_DE_LA_API);
+  respuesta.headers.set('x-content-type-options', 'nosniff');
+  return respuesta;
+}

@@ -9,8 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from plataforma_datos.orquestacion import (
-    evidencias_censos,
-    evidencias_ediciones,
+    evidencias_por_fuente,
     observacion_de_entradas,
     originales_troceados,
 )
@@ -313,10 +312,10 @@ def _comprobar_omisiones(fuente: str, contenido: Path) -> None:
     Raises:
         EvidenciaHistoricaNoDisponible: El lote antiguo omitió una referencia histórica.
     """
-    lector = {"fundae": evidencias_ediciones.referencias, "barcelonactiva": evidencias_censos.referencias}.get(fuente)
-    if lector is None:
+    evidencias = evidencias_por_fuente.POR_FUENTE.get(fuente)
+    if evidencias is None:
         return
-    referencias = lector(contenido)
+    referencias = evidencias.referencias(contenido)
     ausentes = {ruta for ruta in referencias if not (contenido / ruta).exists() and not (contenido / ruta).is_symlink()}
     if not ausentes:
         return

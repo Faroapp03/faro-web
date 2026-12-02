@@ -6,6 +6,13 @@ import { varianteDeRuta } from './entrada-recorrido.ts';
  * envío nativo lleve «Origin» (acceso-recorrido.ts). Solo se conserva ese valor y solo en una ruta de recorrido.
  */
 const REFERENCIA_DEL_RECORRIDO = 'same-origin';
+const AISLAMIENTO = Object.entries(cabecerasAislamiento());
+const ROBOTS = 'noindex, nofollow, noarchive';
+
+/** Esta cabecera la pone la capa del portal en una respuesta devuelta por su objeto interno. */
+export function protegidaPorElPortal(respuesta: Response): boolean {
+  return respuesta.headers.get('x-robots-tag') === ROBOTS;
+}
 
 function conservaReferencia(peticion: Request, respuesta: Response): boolean {
   if (respuesta.headers.get('referrer-policy') !== REFERENCIA_DEL_RECORRIDO) {
@@ -24,16 +31,16 @@ function conservaReferencia(peticion: Request, respuesta: Response): boolean {
  * redirección o error), también en las delegadas a la aplicación, que ya traen la misma cabecera de su propia capa.
  * Las páginas propias no las repiten: se ponen aquí una sola vez.
  */
-export function protegerRespuestaPortal(peticion: Request, respuesta: Response): Response {
+export function protegerRespuestaPortal(peticion: Request, respuesta: Response, url = new URL(peticion.url)): Response {
   const salida = new Response(respuesta.body, respuesta);
   const referencia = conservaReferencia(peticion, respuesta);
-  for (const [nombre, valor] of Object.entries(cabecerasAislamiento())) {
+  for (const [nombre, valor] of AISLAMIENTO) {
     if (!(referencia && nombre === 'referrer-policy')) {
       salida.headers.set(nombre, valor);
     }
   }
-  salida.headers.set('x-robots-tag', 'noindex, nofollow, noarchive');
-  if (new URL(peticion.url).protocol === 'https:') {
+  salida.headers.set('x-robots-tag', ROBOTS);
+  if (url.protocol === 'https:') {
     salida.headers.set('strict-transport-security', VALOR_HSTS);
   }
   return salida;

@@ -10,8 +10,15 @@ from unittest import mock
 
 from plataforma_datos.comun.entrada_salida import guardar_json, sha256
 from plataforma_datos.comun.nucleo import CORRECTO
-from plataforma_datos.orquestacion import almacen_s3, bloques_almacen
+from plataforma_datos.orquestacion import (
+    almacen_s3,
+    bloques_almacen,
+    evidencias_por_fuente,
+    generacion_operativa,
+    lotes_de_entradas,
+)
 from plataforma_datos.orquestacion import entradas_por_fuente as entradas
+from plataforma_datos.orquestacion.pruebas import test_generacion_operativa as ejemplo_generacion
 from plataforma_datos.orquestacion.pruebas.test_almacen_generaciones import AlmacenDeDisco
 
 FUENTE = "tich"
@@ -124,6 +131,31 @@ class PruebaEntradasPorFuente(unittest.TestCase):
             Descriptor del árbol nuevo, o None si no existe su control.
         """
         return entradas.recuperar_entrada(identidad, FUENTE, self.destino, almacen=self.almacen)
+
+    def test_una_declaracion_nueva_rige_la_exportacion_el_guardado_y_la_recuperacion(self) -> None:
+        """Una nueva fuente conserva su prueba, respeta inventarios antiguos y detecta lotes que la omitían."""
+        relativa = (ORIGINALES / "captura-adicional.json").as_posix()
+        contenido = b'{"confirmado":true}'
+        (self.raiz / relativa).write_bytes(contenido)
+        digest = hashlib.sha256(contenido).hexdigest()
+        generacion = self.base / "generacion"
+        ejemplo_generacion.preparar(generacion)
+        (generacion / relativa).write_bytes(contenido)
+        regla = evidencias_por_fuente.EvidenciasDeFuente(
+            generacion_operativa.VERSION_INVENTARIO, lambda _: {relativa: digest}, lambda _: {relativa}
+        )
+        with mock.patch.dict(evidencias_por_fuente.POR_FUENTE, {FUENTE: regla}):
+            self.assertNotIn(
+                relativa, generacion_operativa._seleccion(generacion, generacion_operativa.VERSION_EDICIONES)
+            )
+            self.assertIn(relativa, generacion_operativa._seleccion(generacion))
+            self.guardar()
+            self.recuperar()
+            self.assertEqual((self.destino / relativa).read_bytes(), contenido)
+            lotes_de_entradas._comprobar_omisiones(FUENTE, self.destino)
+            (self.destino / relativa).unlink()
+            with self.assertRaises(lotes_de_entradas.EvidenciaHistoricaNoDisponible):
+                lotes_de_entradas._comprobar_omisiones(FUENTE, self.destino)
 
     def test_rechazo_del_paquete_no_impide_guardar_entradas_independientes(self) -> None:
         """El archivo trae solo las rutas del módulo admitido y comprueba los bytes de su precarga."""

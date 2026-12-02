@@ -146,6 +146,10 @@ export function llamarHerramienta(ambito: AmbitoConsulta, parametros: Record<str
 
 /** Las herramientas que necesitan el motor de cursos: antes de atenderlas, se pide por su puerta. */
 const HERRAMIENTAS_CON_EL_MOTOR: ReadonlySet<unknown> = new Set(['formacion_oficial']);
+const HERRAMIENTAS_DE_DATOS_GLOBALES: ReadonlySet<unknown> = new Set([
+  'catalogo_datos_globales',
+  'consultar_datos_globales',
+]);
 
 /** Solo la formación oficial usa el día civil de los cursos por defecto. */
 export function fechaParaHerramienta(reloj: { hoy(): string; hoyFormacion?: () => string }, nombre: unknown): string {
@@ -156,15 +160,22 @@ export function fechaParaHerramienta(reloj: { hoy(): string; hoyFormacion?: () =
  * La ocupación de una llamada a formacion_oficial, o null si sus argumentos no valen: entonces llamarHerramienta da el
  * error de la herramienta, sin pedir nada al motor.
  */
-function ocupacionDeLaLlamada(ambito: AmbitoConsulta, parametros: Record<string, unknown>) {
+function argumentosDeLaLlamada(parametros: Record<string, unknown>): Record<string, unknown> | null {
   const herramienta = HERRAMIENTAS.find((una) => una.name === parametros.name);
   const argumentos = parametros.arguments ?? {};
   if (!herramienta || validar(argumentos, herramienta.inputSchema, 'arguments').length) {
     return null;
   }
+  return argumentos as Record<string, unknown>;
+}
+
+function ocupacionDeLaLlamada(ambito: AmbitoConsulta, parametros: Record<string, unknown>) {
+  const argumentos = argumentosDeLaLlamada(parametros);
+  if (!argumentos) {
+    return null;
+  }
   try {
-    const leidos = argumentos as Record<string, unknown>;
-    return ocupacionDe(ambito.datos, grupoExistente(ambito, leidos), texto(leidos, 'esco'));
+    return ocupacionDe(ambito.datos, grupoExistente(ambito, argumentos), texto(argumentos, 'esco'));
   } catch {
     return null;
   }
@@ -185,15 +196,40 @@ export async function llamarHerramientaConElMotor(
   ambito: AmbitoConsulta,
   parametros: Record<string, unknown>,
 ): Promise<ResultadoDeHerramienta> {
-  if (!HERRAMIENTAS_CON_EL_MOTOR.has(parametros.name) || !ambito.puertaDeCursos) {
-    return llamarHerramienta(ambito, parametros);
+  if (
+    ambito.obtenerDatosGlobales &&
+    HERRAMIENTAS_DE_DATOS_GLOBALES.has(parametros.name) &&
+    argumentosDeLaLlamada(parametros)
+  ) {
+    const datosGlobales = await ambito.obtenerDatosGlobales();
+    return llamarHerramienta({ ...ambito, datosGlobales }, parametros);
   }
-  const ocupacion = ocupacionDeLaLlamada(ambito, parametros);
+  const preparado =
+    ambito.obtenerPaquete && HERRAMIENTAS_CON_PAQUETE.has(parametros.name) && argumentosDeLaLlamada(parametros)
+      ? { ...ambito, datos: await ambito.obtenerPaquete() }
+      : ambito;
+  if (!HERRAMIENTAS_CON_EL_MOTOR.has(parametros.name) || !preparado.puertaDeCursos) {
+    return llamarHerramienta(preparado, parametros);
+  }
+  const ocupacion = ocupacionDeLaLlamada(preparado, parametros);
   if (ocupacion === null) {
-    return llamarHerramienta(ambito, parametros);
+    return llamarHerramienta(preparado, parametros);
   }
-  const formacionDeCursos = await ambito.puertaDeCursos.operar('formacionDeLaOcupacion', [ocupacion, ambito.hoy], {
-    datos: ambito.datos,
-  });
-  return llamarHerramienta({ ...ambito, formacionDeCursos }, parametros);
+  const formacionDeCursos = await preparado.puertaDeCursos.operar(
+    'formacionDeLaOcupacion',
+    [ocupacion, preparado.hoy],
+    {
+      datos: preparado.datos,
+    },
+  );
+  return llamarHerramienta({ ...preparado, formacionDeCursos }, parametros);
 }
+
+const HERRAMIENTAS_CON_PAQUETE: ReadonlySet<unknown> = new Set([
+  'buscar_ocupacion',
+  'explorar_grupos',
+  'ficha_grupo',
+  'formacion_oficial',
+  'acreditacion_competencias',
+  'contexto_del_grupo',
+]);

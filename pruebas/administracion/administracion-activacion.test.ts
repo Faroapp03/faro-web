@@ -29,13 +29,25 @@ import type { IdentidadEjecucionGitHub } from '../../src/administracion/oidc-git
 import type { AlmacenPreparacionPanel } from '../../src/administracion/sesion.ts';
 import type { AlmacenSesionUnica } from '../../src/administracion/sesion-unica.ts';
 import type { AlmacenTrabajosActualizacion } from '../../src/administracion/trabajos.ts';
-import { MAX_MENSAJE_ACTIVACION_DURABLE } from '../../src/plataforma/acceso-publico/activacion-durable.ts';
+import {
+  MAX_MENSAJE_ACTIVACION_DURABLE,
+  operarActivacionDurable,
+} from '../../src/plataforma/acceso-publico/activacion-durable.ts';
 import {
   AccesoPublicoDurable,
   AlmacenPublicoNoDisponible,
   type EstadoAccesoPublicoDurable,
 } from '../../src/plataforma/acceso-publico/durable.ts';
 import { crearAlmacenPublicoNode } from '../../src/plataforma/acceso-publico/node.ts';
+import {
+  autorizarComprobacionReservaSqlite,
+  registrarPasoIntermedioSqlite,
+} from '../../src/plataforma/acceso-publico/progreso-ranuras-sqlite.ts';
+import {
+  prepararAnclasRanurasSqlite,
+  reservarConAnclaSqlite,
+} from '../../src/plataforma/acceso-publico/reserva-ranuras-sqlite.ts';
+import { AlmacenSesionRanurasSqlite } from '../../src/plataforma/acceso-publico/sesion-ranuras-sqlite.ts';
 import { AlmacenSesionPanelSqlite } from '../../src/plataforma/acceso-publico/sesion-sqlite.ts';
 import { SesionUnicaDurable } from '../../src/plataforma/acceso-publico/sesion-unica-cliente-durable.ts';
 import { AlmacenPublicoSqlite, type SqlAccesoPublico } from '../../src/plataforma/acceso-publico/sqlite.ts';
@@ -161,17 +173,18 @@ async function preparar(backend: Backend) {
   await backend.prepararActivacion();
   await abrirSesionDePrueba(backend, ACCESO);
 }
-async function construir(backend: Backend, solicitudId = ID, runId = '123') {
+async function construir(backend: Backend, solicitudId = ID, runId = '123', confianza = CONFIANZA) {
+  const quien = { ...identidad(runId), sha: confianza.sha, workflowSha: confianza.workflowSha };
   const revisionEsperada = (await backend.leerTrabajoPrivado()).revision;
   const reserva = await backend.reservarTrabajoDeSesion(
     ACCESO,
     { solicitudId, revisionEsperada, accion: 'actualizar-datos' },
-    CONFIANZA,
+    confianza,
   );
   assert.ok('trabajos' in reserva && reserva.trabajos.ultimoTrabajo);
   assert.equal(reserva.estado, 'nueva');
   const referencia = { solicitudId, revisionReserva: reserva.trabajos.ultimoTrabajo.revisionReserva };
-  await backend.confirmarInicio({ ...referencia, accion: 'actualizar-datos' }, identidad(runId));
+  await backend.confirmarInicio({ ...referencia, accion: 'actualizar-datos' }, quien);
   await backend.registrarRecibo(
     {
       ...referencia,
@@ -183,7 +196,7 @@ async function construir(backend: Backend, solicitudId = ID, runId = '123') {
       error: null,
     },
     'f'.repeat(TAM_HASH),
-    identidad(runId),
+    quien,
   );
   return { ...referencia, runId, revisionEsperada: (await backend.leerActivacionPrivada()).revision };
 }
@@ -191,6 +204,282 @@ async function paso(backend: AlmacenActivacion, p: PasoActivacion, solicitud = S
   const revisionEsperada = (await backend.leerActivacionPrivada()).revision;
   return backend.registrarPasoActivacion({ ...solicitud, revisionEsperada, paso: p }, identidad(solicitud.runId));
 }
+
+async function prepararActivacionAnterior(backend: Backend): Promise<void> {
+  await preparar(backend);
+  await construir(backend);
+  assert.equal((await backend.reservarActivacion(SOLICITUD, identidad())).estado, 'aplicado');
+  const pasos: PasoActivacion[] = [
+    { tipo: 'preparar', evidencia: EVIDENCIA },
+    ...PASOS_CURSOS,
+    { tipo: 'subiendo' },
+    { tipo: 'subida', versionId: VERSION },
+    { tipo: 'promoviendo' },
+    {
+      tipo: 'confirmada',
+      versionId: VERSION,
+      deploymentId: DESPLIEGUE,
+      sha256ManifiestoWeb: EVIDENCIA.sha256ManifiestoWeb,
+    },
+  ];
+  for (const p of pasos) {
+    assert.equal((await paso(backend, p)).estado, 'aplicado');
+  }
+}
+
+const ANCLA_RANURAS = {
+  ranura: 'A',
+  principal: { versionId: VERSION, deploymentId: DESPLIEGUE },
+  cursos: { versionId: VERSION_CURSOS, deploymentId: DESPLIEGUE_CURSOS },
+  artefacto: EVIDENCIA.artefacto,
+  candidato: { ...EVIDENCIA.artefacto, sha256Artefacto: 'f'.repeat(TAM_HASH) },
+  sha256Pareja: '9'.repeat(TAM_HASH),
+  sha256ManifiestoPaquete: 'd'.repeat(TAM_PAQUETE) + '8'.repeat(TAM_HASH - TAM_PAQUETE),
+};
+
+test('reserva fija generación y acta realmente servidas, y rechaza una historia ajena', async (t) => {
+  const { backend, sql } = sqlFixture(t);
+  await prepararActivacionAnterior(backend);
+  const previa = (await backend.leerActivacionPrivada()).ultimaActivacion;
+  assert.ok(previa?.evidencia);
+  const siguiente = await construir(backend, OTRO_ID, '124');
+  prepararAnclasRanurasSqlite(sql);
+  const { solicitudId, revisionReserva, runId, huellaRecibo } = previa.trabajo;
+  const ancla = {
+    ...ANCLA_RANURAS,
+    generacionAnterior: previa.evidencia.generacion,
+    actaAnterior: { solicitudId, revisionReserva, runId, huellaRecibo },
+  };
+  const reservar = (entrada: unknown) =>
+    sql.transaccion(() =>
+      reservarConAnclaSqlite(sql, siguiente, entrada, { identidad: identidad('124'), ahora: Date.now() }),
+    );
+  assert.throws(() =>
+    reservar({ ...ancla, generacionAnterior: { ...ancla.generacionAnterior, sha256Manifiesto: 'f'.repeat(TAM_HASH) } }),
+  );
+  assert.throws(() => reservar({ ...ancla, actaAnterior: { ...ancla.actaAnterior, runId: '125' } }));
+  assert.equal((await backend.leerActivacionPrivada()).ultimaActivacion?.fase, 'confirmada');
+  assert.equal(reservar(ancla).estado, 'aplicado');
+  assert.equal(reservar(ancla).estado, 'repetido');
+});
+
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: un mismo historial SQL demuestra negativas, CAS aplicado y repetición.
+test('el primer ciclo tras una rotación solo acepta las versiones y el artefacto de su pin autorizado', async (t) => {
+  const { backend, sql } = sqlFixture(t);
+  await prepararActivacionAnterior(backend);
+  const previa = (await backend.leerActivacionPrivada()).ultimaActivacion;
+  assert.ok(previa?.evidencia);
+  const confianza = { ...CONFIANZA, sha: 'c'.repeat(TAM_SHA) };
+  const siguiente = await construir(backend, OTRO_ID, '124', confianza);
+  prepararAnclasRanurasSqlite(sql);
+  const { solicitudId, revisionReserva, runId, huellaRecibo } = previa.trabajo;
+  const artefacto = {
+    ...ANCLA_RANURAS.artefacto,
+    revisionCodigo: confianza.sha,
+    sha256Artefacto: '8'.repeat(TAM_HASH),
+  };
+  const candidato = { ...ANCLA_RANURAS.candidato, revisionCodigo: confianza.sha };
+  const principal = { versionId: ID, deploymentId: OTRO_ID };
+  const cursos = { versionId: OTRO_ID, deploymentId: ID };
+  const puente = { intencionId: OTRO_ID, artefactoHistorico: previa.evidencia.artefacto };
+  const pin = {
+    version: 1,
+    identidad: puente,
+    ranura: 'A',
+    cursos,
+    ranuras: {
+      A: { ...artefacto, sha256ManifiestoPaquete: ANCLA_RANURAS.sha256ManifiestoPaquete },
+      B: {
+        ...artefacto,
+        sha256Artefacto: '2'.repeat(TAM_HASH),
+        sha256ManifiestoPaquete: ANCLA_RANURAS.sha256ManifiestoPaquete,
+      },
+    },
+  };
+  const ancla = {
+    ...ANCLA_RANURAS,
+    principal,
+    cursos,
+    artefacto,
+    candidato,
+    puente,
+    generacionAnterior: previa.evidencia.generacion,
+    actaAnterior: { solicitudId, revisionReserva, runId, huellaRecibo },
+  };
+  const quien = { ...identidad('124'), sha: confianza.sha };
+  const lectura = (entrada: unknown, pinCrudo: unknown = JSON.stringify(pin), actual = ID, identidad = quien) =>
+    sql.transaccion(() =>
+      reservarConAnclaSqlite(sql, siguiente, entrada, {
+        identidad,
+        ahora: Date.now(),
+        puente: { pin: pinCrudo, metadata: { id: actual } },
+      }),
+    );
+  for (const [entrada, config, uuid] of [
+    [ancla, '', ID],
+    [ancla, JSON.stringify(pin), OTRO_ID],
+    [{ ...ancla, ranura: 'B' }, JSON.stringify(pin), ID],
+    [{ ...ancla, cursos: { ...cursos, deploymentId: VERSION } }, JSON.stringify(pin), ID],
+    [{ ...ancla, actaAnterior: { ...ancla.actaAnterior, runId: '125' } }, JSON.stringify(pin), ID],
+  ] as const) {
+    assert.throws(() => lectura(entrada, config, uuid));
+    assert.deepEqual((await backend.leerActivacionPrivada()).ultimaActivacion, previa);
+  }
+  assert.throws(() => lectura(ancla, JSON.stringify(pin), ID, identidad('124')));
+  assert.equal(lectura(ancla).estado, 'aplicado');
+  assert.equal(lectura(ancla, '').estado, 'repetido');
+});
+
+test('reserva doble guarda ancla con el CAS nativo y concilia un acuse perdido', async (t) => {
+  const { backend, db, sql } = sqlFixture(t);
+  await prepararActivacionAnterior(backend);
+  const siguiente = await construir(backend, OTRO_ID, '124');
+  const ancla = ANCLA_RANURAS;
+  prepararAnclasRanurasSqlite(sql);
+  const previo = await backend.leerActivacionPrivada();
+  db.exec(`CREATE TRIGGER cortar_ancla BEFORE INSERT ON administracion_ancla_ranuras
+           BEGIN SELECT RAISE(ABORT, 'corte'); END`);
+  assert.throws(() =>
+    sql.transaccion(() =>
+      reservarConAnclaSqlite(sql, siguiente, ancla, { identidad: identidad('124'), ahora: Date.now() }),
+    ),
+  );
+  assert.deepEqual(await backend.leerActivacionPrivada(), previo);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM administracion_ancla_ranuras').get()?.n, 0);
+  db.exec('DROP TRIGGER cortar_ancla');
+  const reservar = () =>
+    sql.transaccion(() =>
+      reservarConAnclaSqlite(sql, siguiente, ancla, { identidad: identidad('124'), ahora: Date.now() }),
+    );
+  const aplicado = reservar();
+  assert.equal(aplicado.estado, 'aplicado');
+  assert.equal(reservar().estado, 'repetido');
+  assert.equal((await backend.leerActivacionPrivada()).ultimaActivacion?.fase, 'reservada');
+  const almacenada = db.prepare('SELECT solicitud,ancla FROM administracion_ancla_ranuras WHERE id=1').get();
+  assert.ok(typeof almacenada?.ancla === 'string');
+  assert.deepEqual(JSON.parse(almacenada.ancla), ancla);
+  assert.throws(() =>
+    sql.transaccion(() =>
+      reservarConAnclaSqlite(
+        sql,
+        siguiente,
+        { ...ancla, ranura: 'B' },
+        { identidad: identidad('124'), ahora: Date.now() },
+      ),
+    ),
+  );
+  assert.deepEqual(db.prepare('SELECT solicitud,ancla FROM administracion_ancla_ranuras WHERE id=1').get(), almacenada);
+});
+
+test('reserva doble rechaza ancla distinta y una reserva concurrente sin alterar la concedida', async (t) => {
+  const { backend, db, sql } = sqlFixture(t);
+  await prepararActivacionAnterior(backend);
+  const siguiente = await construir(backend, OTRO_ID, '124');
+  prepararAnclasRanurasSqlite(sql);
+  const contexto = { identidad: identidad('124'), ahora: Date.now() };
+  const previo = await backend.leerActivacionPrivada();
+  const otraVersion = { ...ANCLA_RANURAS, principal: { ...ANCLA_RANURAS.principal, versionId: ID } };
+  assert.throws(() => sql.transaccion(() => reservarConAnclaSqlite(sql, siguiente, otraVersion, contexto)));
+  assert.deepEqual(await backend.leerActivacionPrivada(), previo);
+  const otroPaquete = {
+    ...ANCLA_RANURAS,
+    candidato: { ...ANCLA_RANURAS.candidato, huellaPaquete: '7'.repeat(TAM_PAQUETE) },
+  };
+  assert.throws(() => sql.transaccion(() => reservarConAnclaSqlite(sql, siguiente, otroPaquete, contexto)));
+  assert.deepEqual(await backend.leerActivacionPrivada(), previo);
+  const concedida = sql.transaccion(() => reservarConAnclaSqlite(sql, siguiente, ANCLA_RANURAS, contexto));
+  assert.equal(concedida.estado, 'aplicado');
+  const fila = db.prepare('SELECT solicitud,ancla FROM administracion_ancla_ranuras WHERE id=1').get();
+  const competidora = { ...siguiente, solicitudId: ID, runId: '125' };
+  assert.throws(() => sql.transaccion(() => reservarConAnclaSqlite(sql, competidora, ANCLA_RANURAS, contexto)));
+  assert.deepEqual(await backend.leerActivacionPrivada(), concedida.activacion);
+  assert.deepEqual(db.prepare('SELECT solicitud,ancla FROM administracion_ancla_ranuras WHERE id=1').get(), fila);
+});
+
+test('reserva privada autoriza solo fase intermedia y el intento exacto', async (t) => {
+  const { backend, sql } = sqlFixture(t);
+  await prepararActivacionAnterior(backend);
+  const siguiente = await construir(backend, OTRO_ID, '124');
+  prepararAnclasRanurasSqlite(sql);
+  const quien = identidad('124');
+  const referencia = { solicitudId: siguiente.solicitudId, revisionReserva: siguiente.revisionReserva };
+  sql.transaccion(() => reservarConAnclaSqlite(sql, siguiente, ANCLA_RANURAS, { identidad: quien, ahora: Date.now() }));
+  assert.equal(autorizarComprobacionReservaSqlite(sql, referencia, quien, Date.now()), null);
+  const evidencia = { ...EVIDENCIA, artefacto: ANCLA_RANURAS.candidato };
+  for (const p of [{ tipo: 'preparar', evidencia } as const, ...PASOS_CURSOS]) {
+    assert.equal((await paso(backend, p, siguiente)).estado, 'aplicado');
+  }
+  const pasos = [
+    { tipo: 'subiendo-intermedio' },
+    { tipo: 'intermedio-subido', versionId: VERSION },
+    { tipo: 'promoviendo-intermedio' },
+    { tipo: 'principal-intermedio-confirmado', versionId: VERSION, deploymentId: DESPLIEGUE },
+  ];
+  for (const [revisionEsperada, p] of pasos.entries()) {
+    const aplicar = () =>
+      sql.transaccion(() =>
+        registrarPasoIntermedioSqlite(sql, referencia, p, { identidad: quien, ahora: Date.now(), revisionEsperada }),
+      );
+    assert.equal(aplicar().estado, 'aplicado');
+    assert.equal(aplicar().estado, 'repetido');
+  }
+  const esperada = {
+    versionIdPrincipal: VERSION,
+    versionIdCursos: VERSION_CURSOS,
+    huellaPaquete: ANCLA_RANURAS.candidato.huellaPaquete,
+    sha256ManifiestoPaquete: ANCLA_RANURAS.sha256ManifiestoPaquete,
+    sha256Artefacto: ANCLA_RANURAS.candidato.sha256Artefacto,
+  };
+  assert.deepEqual(autorizarComprobacionReservaSqlite(sql, referencia, quien, Date.now()), esperada);
+  assert.equal(autorizarComprobacionReservaSqlite(sql, referencia, { ...quien, runId: '125' }, Date.now()), null);
+  assert.equal(autorizarComprobacionReservaSqlite(sql, referencia, { ...quien, runAttempt: '2' }, Date.now()), null);
+  const durable = new AlmacenSesionRanurasSqlite(sql, { cubrir: async (_fecha, escribir) => escribir() });
+  const respuesta = await operarActivacionDurable(durable, '/activacion/autorizar-comprobacion-reserva', {
+    solicitud: referencia,
+    identidad: quien,
+  });
+  assert.deepEqual(respuesta, { autorizacion: esperada });
+});
+
+test('sonda admite relevo durable y cerca el intento anterior', async (t) => {
+  const { backend, sql } = sqlFixture(t);
+  await prepararActivacionAnterior(backend);
+  const siguiente = await construir(backend, OTRO_ID, '124');
+  prepararAnclasRanurasSqlite(sql);
+  const primero = identidad('124');
+  const referencia = { solicitudId: siguiente.solicitudId, revisionReserva: siguiente.revisionReserva };
+  sql.transaccion(() =>
+    reservarConAnclaSqlite(sql, siguiente, ANCLA_RANURAS, { identidad: primero, ahora: Date.now() }),
+  );
+  for (const p of [
+    { tipo: 'preparar', evidencia: { ...EVIDENCIA, artefacto: ANCLA_RANURAS.candidato } } as const,
+    ...PASOS_CURSOS,
+  ]) {
+    assert.equal((await paso(backend, p, siguiente)).estado, 'aplicado');
+  }
+  const pasos = [
+    { tipo: 'subiendo-intermedio' },
+    { tipo: 'intermedio-subido', versionId: VERSION },
+    { tipo: 'promoviendo-intermedio' },
+    { tipo: 'principal-intermedio-confirmado', versionId: VERSION, deploymentId: DESPLIEGUE },
+  ];
+  for (const [revisionEsperada, p] of pasos.entries()) {
+    sql.transaccion(() =>
+      registrarPasoIntermedioSqlite(sql, referencia, p, { identidad: primero, ahora: Date.now(), revisionEsperada }),
+    );
+  }
+  const actual = await backend.leerActivacionPrivada();
+  const relevo = { ...primero, runAttempt: '2' };
+  const evidencia = { ...evidenciaIntento(), runId: '124' };
+  const concedido = await backend.recuperarActivacion(
+    { ...siguiente, revisionEsperada: actual.revision },
+    relevo,
+    evidencia,
+  );
+  assert.equal(concedido.estado, 'aplicado');
+  assert.equal(autorizarComprobacionReservaSqlite(sql, referencia, primero, Date.now()), null);
+  assert.equal(autorizarComprobacionReservaSqlite(sql, referencia, relevo, Date.now())?.versionIdPrincipal, VERSION);
+});
 
 test('preparación es aditiva, explícita y no reconstruye una autoridad perdida', async (t) => {
   const f = sqlFixture(t);
@@ -449,6 +738,29 @@ function durableFixture(t: TestContext) {
     },
   };
 }
+test('binding durable reanuda fases de ranuras sin repetir el permiso de efecto', async (t) => {
+  const f = durableFixture(t);
+  await prepararActivacionAnterior(f.backend);
+  const siguiente = await construir(f.backend, OTRO_ID, '124');
+  const quien = identidad('124');
+  const referencia = { solicitudId: siguiente.solicitudId, revisionReserva: siguiente.revisionReserva };
+  const inicial = await f.backend.reservarRanuras(siguiente, quien, ANCLA_RANURAS);
+  assert.equal(inicial.estado, 'aplicado');
+  assert.equal((await f.backend.reservarRanuras(siguiente, quien, ANCLA_RANURAS)).estado, 'repetido');
+  const evidencia = { ...EVIDENCIA, artefacto: ANCLA_RANURAS.candidato };
+  for (const p of [{ tipo: 'preparar', evidencia } as const, ...PASOS_CURSOS]) {
+    assert.equal((await paso(f.backend, p, siguiente)).estado, 'aplicado');
+  }
+  const intento = { tipo: 'subiendo-intermedio' };
+  assert.equal((await f.backend.pasoRanuras(referencia, quien, intento, 0)).estado, 'aplicado');
+  f.reiniciar();
+  const recuperado = await f.backend.leerRanuras(referencia, quien);
+  assert.equal(recuperado?.progreso.fase, 'subiendo-intermedio');
+  assert.equal((await f.backend.pasoRanuras(referencia, quien, intento, 0)).estado, 'repetido');
+  await assert.rejects(f.backend.pasoRanuras(referencia, quien, { tipo: 'promoviendo-intermedio' }, 1));
+  assert.equal(await f.backend.leerRanuras(referencia, { ...quien, runId: '125' }), null);
+});
+
 for (const forma of Object.keys(FORMAS) as Forma[]) {
   test(`${forma}: binding conserva la instantánea y una respuesta perdida de subiendo no recupera el permiso`, async (t) => {
     const f = durableFixture(t);

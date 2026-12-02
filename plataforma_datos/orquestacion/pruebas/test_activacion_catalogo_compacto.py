@@ -82,12 +82,18 @@ class ActivacionCatalogoCompacto(unittest.TestCase):
     def test_activa_catalogo_compacto_y_repetir_no_duplica_efectos(self) -> None:
         """La forma compacta conserva el mismo artefacto y la misma autoridad CAS."""
         antes = dict(self.caso.almacen.objetos)
+        identidad = {k: self.indice[k] for k in ("solicitudId", "revisionReserva", "runId")}
+        clave = "modo-activacion/v1/{solicitudId}/{revisionReserva}/{runId}.json".format(**identidad)
+        marca = {"version": 1, **identidad, "modo": "nativo"}
+        contenido = (json.dumps(marca, sort_keys=True, separators=(",", ":")) + "\n").encode()
+        self.assertNotIn(clave, antes)
         self.assertEqual(self.caso.ejecutar()["fase"], "confirmada")
+        self.assertEqual(self.caso.almacen.objetos, {**antes, clave: contenido})
         self.assertEqual(self.caso.ejecutar()["fase"], "confirmada")
         self.assertEqual(self.caso.efectos, ["subir", "desplegar"])
-        self.assertEqual(self.caso.almacen.objetos, antes)
+        self.assertEqual(self.caso.almacen.objetos, {**antes, clave: contenido})
         self.caso.cliente.comprobar_manifiesto_web.assert_called_with(
-            "https://publico.example", self.caso.web_sha, version_id=activacion.NUEVA
+            "https://publico.example", self.caso.web_sha, version_id=activacion.NUEVA, reintentar_version=True
         )
 
     def test_pieza_alterada_no_llega_al_proveedor(self) -> None:

@@ -4,6 +4,7 @@
  * lo demás recibe un 403 vacío, con x-faro-portal: privado. Ninguna de las dos se guarda.
  */
 import { ESTADO_HTTP } from '../../comun/estados-http.ts';
+import { DEL_PORTAL_PRIVADO } from '../cabeceras-portal.ts';
 import { esNavegacion } from '../navegacion.ts';
 
 /** La pantalla de acceso del portal. */
@@ -18,12 +19,6 @@ const MAX_RETORNO = 512;
 const ORIGEN_PROPIO = 'https://faro.invalid';
 const CONTROL = /\p{Cc}/u;
 const SIN_GUARDAR = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } as const;
-/**
- * Lo que distingue un rechazo de Faro del de un cortafuegos o un proxy: el service worker solo toma por privada una
- * instalación con un 401 o un 403 que lo lleve (src/service-worker/modo.js, evidenciaDe).
- */
-export const DEL_PORTAL_PRIVADO = { 'x-faro-portal': 'privado' } as const;
-
 /** Si una ruta empieza por una sola barra y no lleva barra invertida ni caracteres de control. */
 function deUnaSolaBarra(ruta: string): boolean {
   return ruta.startsWith('/') && !ruta.startsWith('//') && !ruta.includes('\\') && !CONTROL.test(ruta);

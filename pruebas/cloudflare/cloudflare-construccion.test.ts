@@ -8,9 +8,31 @@ import {
   comprobarConstruccionCloudflare,
   comprobarPlantillaCloudflare,
   conConstruccionCloudflare,
+  sellarCodigoDeCalculo,
 } from '../../herramientas/cloudflare/comprobar-construccion.ts';
+import { COMPATIBILIDAD_CALCULO } from '../../src/plataforma/cloudflare/protocolo-calculo.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
 import { contextoConstruido } from '../ayudas/web-construida.ts';
+
+const LARGO_DE_SHA256 = 64;
+const LARGO_DE_LA_HUELLA_PUBLICADA = 16;
+test('la compatibilidad cubre el ejecutable completo, el manifiesto canónico íntegro y una única marca', () => {
+  const marca = JSON.stringify(COMPATIBILIDAD_CALCULO);
+  const codigo = `const sello=${marca};`;
+  const paquete = 'a'.repeat(LARGO_DE_SHA256);
+  const otroPaquete =
+    'a'.repeat(LARGO_DE_LA_HUELLA_PUBLICADA) + 'b'.repeat(LARGO_DE_SHA256 - LARGO_DE_LA_HUELLA_PUBLICADA);
+  const resultado = sellarCodigoDeCalculo(codigo, paquete);
+  const sello = resultado.match(/"[0-9a-f]{64}"/u)?.[0];
+  assert.ok(sello);
+  assert.equal(sellarCodigoDeCalculo(codigo, paquete), resultado);
+  assert.equal(resultado.replace(sello, marca), codigo);
+  assert.notEqual(sellarCodigoDeCalculo(codigo, otroPaquete).match(/"[0-9a-f]{64}"/u)?.[0], sello);
+  assert.notEqual(sellarCodigoDeCalculo(`${codigo}export { sello };`, paquete).match(/"[0-9a-f]{64}"/u)?.[0], sello);
+  assert.throws(() => sellarCodigoDeCalculo('export default null;', paquete), /una sola marca/);
+  assert.throws(() => sellarCodigoDeCalculo(codigo.repeat(2), paquete), /una sola marca/);
+  assert.throws(() => sellarCodigoDeCalculo(codigo, 'a'), /huella completa/);
+});
 
 function plantilla() {
   return JSON.parse(readFileSync(new URL('../../config/cloudflare/wrangler.example.jsonc', import.meta.url), 'utf8'));
@@ -87,8 +109,12 @@ test('bundle real conserva JSON externos, exporta Worker y clases, y mide sin ac
     resultado.datos.some((d) => d.ruta === 'datos/derechos.json'),
     false,
   );
-  assert.ok(resultado.datos.some((d) => d.ruta === 'datos/esco.json'));
-  assert.ok(resultado.codigoBytes < resultado.datos.reduce((total, d) => total + d.bytes, 0));
+  assert.deepEqual(
+    resultado.datos.map(({ ruta }) => ruta),
+    ['datos/nombres.json'],
+  );
+  assert.ok(resultado.rutasRuntime.includes('runtime/principal/manifiesto.json'));
+  assert.ok(resultado.rutasRuntime.includes('runtime/cursos/manifiesto.json'));
   assert.ok(resultado.assets.archivos > 0);
   assert.equal(resultado.workersEnsayado, false);
 });

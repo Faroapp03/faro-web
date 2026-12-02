@@ -139,6 +139,42 @@ function peticion(token: string, cuerpo: unknown = RESERVAR, cambios: RequestIni
   });
 }
 
+test('OIDC de ranuras exige identidad y cuerpo cerrado antes de llamar al puerto privado', async (t) => {
+  const f = await fixture(t);
+  const token = await f.firmar();
+  let llamadas = 0;
+  const almacen = new Proxy(f.base.activacion, {
+    get(objetivo, nombre) {
+      if (nombre === 'leerRanuras') {
+        return async (solicitud: unknown, identidad: { runId: string }) => {
+          llamadas++;
+          assert.deepEqual(solicitud, REFERENCIA);
+          assert.equal(identidad.runId, '789');
+          return null;
+        };
+      }
+      const valor = Reflect.get(objetivo, nombre, objetivo);
+      return typeof valor === 'function' ? valor.bind(objetivo) : valor;
+    },
+  });
+  const recibir = crearReceptorActivacion({
+    origen: ORIGEN,
+    almacen,
+    confianza: CONFIANZA_MANTENIMIENTO,
+    pedir: f.pedir,
+    ahora: () => f.reloj.ahora,
+  });
+  const cuerpo = { operacion: 'leer-ranuras', solicitud: REFERENCIA };
+  assert.equal((await recibir(peticion('invalido', cuerpo))).status, ESTADO_HTTP.noAutenticado);
+  assert.equal(llamadas, 0);
+  const valido = await recibir(peticion(token, cuerpo));
+  assert.equal(valido.status, ESTADO_HTTP.correcto);
+  assert.deepEqual(await valido.json(), { estado: 'leido', ranuras: null });
+  assert.equal(llamadas, 1);
+  assert.equal((await recibir(peticion(token, { ...cuerpo, ranura: 'B' }))).status, ESTADO_HTTP.solicitudIncorrecta);
+  assert.equal(llamadas, 1);
+});
+
 test('HTTP y SQLite fijan candidato exacto; repetición y CAS ajeno nunca dan otro permiso', async (t) => {
   const f = await fixture(t);
   const recibir = f.crear();

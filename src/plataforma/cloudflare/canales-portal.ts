@@ -23,8 +23,8 @@ const rutas = new Map<string, ReadonlySet<string>>([
   ]),
 ]);
 
-export function esCanalDeMaquina(peticion: Request): boolean {
-  return rutas.get(new URL(peticion.url).pathname)?.has(peticion.method) ?? false;
+export function esCanalDeMaquina(peticion: Request, ruta = new URL(peticion.url).pathname): boolean {
+  return rutas.get(ruta)?.has(peticion.method) ?? false;
 }
 
 /**

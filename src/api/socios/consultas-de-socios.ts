@@ -132,6 +132,8 @@ async function responderConsulta(
   const ambito = {
     datos: contexto.datos,
     ...(contexto.datosGlobales !== undefined ? { datosGlobales: contexto.datosGlobales } : {}),
+    ...(contexto.obtenerDatosGlobales ? { obtenerDatosGlobales: contexto.obtenerDatosGlobales } : {}),
+    ...(contexto.obtenerPaquete ? { obtenerPaquete: contexto.obtenerPaquete } : {}),
     politica: contexto.politica,
     hoy: fechaParaHerramienta(servidor, herramienta.name),
     puertaDeCursos: contexto.motorDeCursos,

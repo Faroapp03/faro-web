@@ -17,13 +17,17 @@ import {
   type SolicitudReintentoActivacion,
 } from '../../administracion/activacion.ts';
 import type { IdentidadEjecucionGitHub } from '../../administracion/oidc-github.ts';
-import { exigirTrabajo, objetoTrabajo } from '../../administracion/trabajos.ts';
+import { exigirTrabajo, leerReferenciaTrabajo, objetoTrabajo } from '../../administracion/trabajos.ts';
 import { accionCierre, RUTAS_CIERRE } from './cierre-activacion-durable.ts';
 import { leerIdentidadTrabajoDurable } from './trabajos-durable.ts';
 
 export const MAX_MENSAJE_ACTIVACION_DURABLE = 16_384;
 export const MAX_RESPUESTA_ACTIVACION_DURABLE = 16_384;
 const RUTAS = new Set([
+  '/activacion/autorizar-comprobacion-reserva',
+  '/activacion/reservar-ranuras',
+  '/activacion/leer-ranuras',
+  '/activacion/paso-ranuras',
   '/activacion/preparar',
   '/activacion/leer',
   '/activacion/reservar',
@@ -51,11 +55,75 @@ function accionRecuperacion(almacen: AlmacenActivacion, ruta: string, cuerpo: un
   const identidad = leerIdentidadTrabajoDurable(o.identidad);
   return () => almacen.registrarPasoRecuperacionActivacion(registro, identidad);
 }
+function accionAutorizarReserva(almacen: AlmacenActivacion, cuerpo: unknown) {
+  const o = objetoTrabajo(cuerpo, 'identidad,solicitud');
+  const solicitud = leerReferenciaTrabajo(o.solicitud);
+  const identidad = leerIdentidadTrabajoDurable(o.identidad);
+  const extendido = almacen as AlmacenActivacion & {
+    autorizarComprobacionReserva?: (referencia: typeof solicitud, credencial: typeof identidad) => Promise<unknown>;
+  };
+  const autorizar = extendido.autorizarComprobacionReserva;
+  return typeof autorizar === 'function'
+    ? async () => ({ autorizacion: await autorizar.call(almacen, solicitud, identidad) })
+    : undefined;
+}
+function accionRanuras(almacen: AlmacenActivacion, ruta: string, cuerpo: unknown) {
+  if (ruta === '/activacion/autorizar-comprobacion-reserva') {
+    return accionAutorizarReserva(almacen, cuerpo);
+  }
+  let campos = 'identidad,solicitud';
+  if (ruta === '/activacion/reservar-ranuras') {
+    campos = 'ancla,identidad,solicitud';
+  } else if (ruta === '/activacion/paso-ranuras') {
+    campos = 'identidad,paso,revision,solicitud';
+  }
+  const o = objetoTrabajo(cuerpo, campos);
+  const identidad = leerIdentidadTrabajoDurable(o.identidad);
+  const extendido = almacen as AlmacenActivacion & {
+    reservarRanuras?: (
+      solicitud: SolicitudActivacion,
+      identidad: IdentidadEjecucionGitHub,
+      ancla: unknown,
+    ) => Promise<unknown>;
+    leerRanuras?: (
+      solicitud: ReturnType<typeof leerReferenciaTrabajo>,
+      identidad: IdentidadEjecucionGitHub,
+    ) => Promise<unknown>;
+    pasoRanuras?: (
+      solicitud: ReturnType<typeof leerReferenciaTrabajo>,
+      identidad: IdentidadEjecucionGitHub,
+      paso: unknown,
+      revision: number,
+    ) => Promise<unknown>;
+  };
+  if (ruta === '/activacion/reservar-ranuras') {
+    const solicitud = leerSolicitudActivacion(o.solicitud);
+    const reservar = extendido.reservarRanuras;
+    return reservar ? () => reservar.call(almacen, solicitud, identidad, o.ancla) : undefined;
+  }
+  const solicitud = leerReferenciaTrabajo(o.solicitud);
+  if (ruta === '/activacion/leer-ranuras') {
+    const leer = extendido.leerRanuras;
+    return leer ? () => leer.call(almacen, solicitud, identidad) : undefined;
+  }
+  exigirTrabajo(typeof o.revision === 'number' && Number.isSafeInteger(o.revision) && o.revision >= 0);
+  const paso = extendido.pasoRanuras;
+  return paso ? () => paso.call(almacen, solicitud, identidad, o.paso, o.revision as number) : undefined;
+}
+const RUTAS_RANURAS = new Set([
+  '/activacion/autorizar-comprobacion-reserva',
+  '/activacion/reservar-ranuras',
+  '/activacion/leer-ranuras',
+  '/activacion/paso-ranuras',
+]);
 function accionValida(almacen: AlmacenActivacion, ruta: string, cuerpo: unknown): (() => Promise<unknown>) | undefined {
   if (!esRutaActivacionDurable(ruta)) {
     return undefined;
   }
   try {
+    if (RUTAS_RANURAS.has(ruta)) {
+      return accionRanuras(almacen, ruta, cuerpo);
+    }
     if (ruta === '/activacion/preparar' || ruta === '/activacion/leer') {
       objetoTrabajo(cuerpo, '');
       return ruta === '/activacion/leer'

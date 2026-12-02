@@ -23,6 +23,8 @@ export function exigirOpcionesApi(entrada: OpcionesApi): void {
   const o = cerrado(entrada, [
     'datos',
     'datosGlobales',
+    'obtenerDatosGlobales',
+    'obtenerPaquete',
     'origenesPermitidos',
     'politicaReferencias',
     'oferta',

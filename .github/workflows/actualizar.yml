@@ -400,6 +400,7 @@ jobs:
           FARO_ACTUALIZACION_ORIGEN: ${{ vars.FARO_ACTUALIZACION_ORIGEN }}
           FARO_ORIGEN_PUBLICO: ${{ vars.FARO_ORIGEN_PUBLICO }}
           FARO_CLOUDFLARE_VARIANTE: ${{ vars.FARO_CLOUDFLARE_VARIANTE }}
+          FARO_ACTIVACION_DOS_RANURAS: ${{ vars.FARO_ACTIVACION_DOS_RANURAS }}
           FARO_ALMACEN_S3: ${{ secrets.FARO_ALMACEN_S3 }}
           FARO_ALMACEN_ACCESS_KEY_ID: ${{ secrets.FARO_ALMACEN_ACCESS_KEY_ID }}
           FARO_ALMACEN_SECRET_ACCESS_KEY: ${{ secrets.FARO_ALMACEN_SECRET_ACCESS_KEY }}
@@ -436,6 +437,9 @@ jobs:
               cursos = Path(temporal) / "cloudflare-cursos.json"
               with cursos.open("x", encoding="utf-8") as archivo:
                   archivo.write(os.environ.pop("FARO_CLOUDFLARE_CURSOS_CONFIGURACION_JSON"))
+              modo_doble = os.environ.get("FARO_ACTIVACION_DOS_RANURAS", "")
+              if modo_doble not in ("", "si"):
+                  raise ValueError("FARO_ACTIVACION_DOS_RANURAS debe estar vacía o ser si")
               resultado = subprocess.run([
                   sys.executable, "-m", "plataforma_datos.orquestacion.ejecutar_mantenimiento", comando,
                   os.environ["GITHUB_WORKSPACE"], str(trabajos),
@@ -443,6 +447,7 @@ jobs:
                   "--configuracion-cloudflare-cursos", str(cursos),
                   "--origen-publico", os.environ["FARO_ORIGEN_PUBLICO"],
                   "--registro", str(trabajos / "activacion.jsonl"),
+                  *(["--dos-ranuras"] if modo_doble == "si" else []),
               ], check=False)
           sys.exit(resultado.returncode)
           PY

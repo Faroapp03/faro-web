@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import type { PerfilEntorno } from '../../herramientas/cloudflare/preparar-despliegue.ts';
 import type { EjecutorWrangler, OrdenWrangler } from '../../herramientas/cloudflare/versiones.ts';
 import { versionDelPaquete } from '../../src/plataforma/paquete-publicado.ts';
 import { fuentesConRaizDePrueba } from '../ayudas/fuentes-con-raiz-de-prueba.ts';
@@ -24,6 +25,8 @@ import { fuentesConRaizDePrueba } from '../ayudas/fuentes-con-raiz-de-prueba.ts'
 // Las versiones solo se suben de un artefacto firmado con la raíz de las fuentes: los de estas pruebas van firmados
 // con una cadena de prueba y, en este proceso, las fuentes llevan su raíz. El producto se importa después de sustituirla.
 const FIRMAS = await fuentesConRaizDePrueba();
+const { ARCHIVOS_RUNTIME, crearActivosRuntime } = await import('../../herramientas/cloudflare/activos-de-runtime.ts');
+const { perfilRuntimeDeInstalacion } = await import('../../herramientas/cloudflare/preparar-despliegue.ts');
 const { crearEjecutorWrangler, ErrorVersionesCloudflare, ejecutarVersionesCloudflare, respuestaAcotada } = await import(
   '../../herramientas/cloudflare/versiones.ts'
 );
@@ -51,25 +54,35 @@ function sha(bytes: Uint8Array): string {
 function bytes(valor: unknown): Buffer {
   return Buffer.from(JSON.stringify(valor));
 }
-function contenidos(conCursos: boolean) {
-  const dato = bytes({ uno: 1 }),
-    manifiesto = bytes({ 'uno.json': { sha256: sha(dato) } });
-  const paquete = versionDelPaquete(sha(manifiesto)),
-    motor = bytes({ motor: 1 });
+function contenidos(conCursos: boolean, version: 1 | 2, marca: number) {
+  const nombres = version === 2 ? [...ARCHIVOS_RUNTIME, 'nombres.json'] : ['uno.json'];
+  const datos = new Map(nombres.map((nombre) => [nombre, bytes(version === 2 ? { nombre, marca } : { uno: 1 })]));
+  const manifiesto = bytes(Object.fromEntries([...datos].map(([nombre, dato]) => [nombre, { sha256: sha(dato) }])));
+  const paquete = versionDelPaquete(sha(manifiesto));
+  const nombre = version === 2 ? 'nombres.json' : 'uno.json';
+  const dato = datos.get(nombre);
+  assert.ok(dato);
   const archivos = new Map<string, Buffer>([
-    ['worker/worker.mjs', Buffer.from("import datos from './datos/uno.json'; export default datos;")],
-    ['worker/datos/uno.json', dato],
+    [
+      'worker/worker.mjs',
+      Buffer.from(version === 2 ? 'export default {};' : "import datos from './datos/uno.json'; export default datos;"),
+    ],
+    [`worker/datos/${nombre}`, dato],
     ['web/index.html', Buffer.from('<!doctype html>')],
-    ['web/motor/entrada.js', motor],
+    ['web/motor/entrada.js', bytes({ motor: 1 })],
     [`web/paquete/${paquete}/manifiesto.json`, manifiesto],
-    [`web/paquete/${paquete}/uno.json`, dato],
   ]);
+  for (const [ruta, contenido] of datos) {
+    archivos.set(`web/paquete/${paquete}/${ruta}`, contenido);
+  }
   if (conCursos) {
     archivos.set(
       'worker-cursos/worker.mjs',
-      Buffer.from("import datos from './datos/uno.json'; export default datos;"),
+      Buffer.from(version === 2 ? 'export default {};' : "import datos from './datos/uno.json'; export default datos;"),
     );
-    archivos.set('worker-cursos/datos/uno.json', dato);
+    if (version === 1) {
+      archivos.set('worker-cursos/datos/uno.json', dato);
+    }
   }
   const dispositivo = {
     formato: 1,
@@ -107,16 +120,22 @@ function escribirConfiguracionCursos(padre: string) {
   writeFileSync(configCursos, bytes(configuracionCursos), { mode: PRIVADO });
   return { configuracionCursos, configCursos };
 }
-function fixture(conCursos = true) {
+function fixture(conCursos = true, version: 1 | 2 = 1, marca = 1) {
   const padre = mkdtempSync(join(realpathSync(tmpdir()), 'versiones Año 2026-'));
   const artefacto = join(padre, 'artefacto'),
-    { archivos, paquete, manifiesto, dispositivo } = contenidos(conCursos);
+    { archivos, paquete, manifiesto, dispositivo } = contenidos(conCursos, version, marca);
   for (const [ruta, contenido] of archivos) {
     mkdirSync(dirname(join(artefacto, ruta)), { recursive: true });
     writeFileSync(join(artefacto, ruta), contenido);
   }
+  if (version === 2) {
+    const { rutas } = crearActivosRuntime(join(artefacto, 'web/paquete', paquete), artefacto, paquete);
+    for (const ruta of rutas) {
+      archivos.set(ruta, readFileSync(join(artefacto, ruta)));
+    }
+  }
   const descriptor = bytes({
-    version: 1,
+    version,
     revisionCodigo: REVISION,
     huellaPaquete: paquete,
     sha256ManifiestoPaquete: sha(manifiesto),
@@ -864,4 +883,374 @@ test('el estado de un Worker se lee sin el artefacto, con la pareja comprobada; 
   } finally {
     f.limpiar();
   }
+});
+
+function perfilesHistoricos(f: ReturnType<typeof fixture>): PerfilEntorno {
+  const { vars: _variables, secrets: _secretos, ...principal } = f.configuracion;
+  return { principal, cursos: f.configuracionCursos };
+}
+function guardarPerfiles(f: ReturnType<typeof fixture>, perfiles: PerfilEntorno): void {
+  writeFileSync(f.solicitud.configuracion, bytes(perfiles.principal), { mode: PRIVADO });
+  writeFileSync(f.solicitud.configuracionCursos, bytes(perfiles.cursos), { mode: PRIVADO });
+}
+function perfilEnviado(orden: OrdenWrangler): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(orden.cwd, 'wrangler.json'), 'utf8'));
+}
+
+test('la entrega compacta sube con ambos perfiles derivados o previamente instalados y aísla los activos por rol', (t) => {
+  const f = fixture(true, 2);
+  t.after(f.limpiar);
+  const originales = perfilesHistoricos(f);
+  const instalados = perfilRuntimeDeInstalacion(originales);
+  for (const perfiles of [originales, instalados]) {
+    guardarPerfiles(f, perfiles);
+    const antes = [f.solicitud.configuracion, f.solicitud.configuracionCursos].map((ruta) => readFileSync(ruta));
+    for (const servicio of ['principal', 'cursos'] as const) {
+      const resultado = ejecutarVersionesCloudflare({ ...f.solicitud, servicio }, (orden) => {
+        const copia = perfilEnviado(orden);
+        const { assets, main, base_dir, ...resto } = copia;
+        const { assets: declarados, main: _main, base_dir: _base, ...esperado } = instalados[servicio];
+        assert.deepEqual(resto, esperado);
+        const carpeta = servicio === 'principal' ? 'worker' : 'worker-cursos';
+        assert.equal(main, join(f.artefacto, carpeta, 'worker.mjs'));
+        assert.equal(base_dir, join(f.artefacto, carpeta));
+        const montados = join(orden.cwd, 'assets');
+        assert.deepEqual(assets, { ...(declarados as object), directory: montados });
+        const paquete = f.solicitud.artefacto.huellaPaquete;
+        const bloque = `_faro-paquete-interno/${paquete}/paquete-0.bin`;
+        assert.deepEqual(readFileSync(join(montados, bloque)), f.archivos.get(`runtime/${servicio}/${bloque}`));
+        assert.equal(existsSync(join(montados, 'index.html')), servicio === 'principal');
+        comprobarArgumentos(orden, ['versions', 'upload', '--no-bundle', '--keep-vars']);
+        return salida(orden, null, { ...evento('version-upload'), worker_name: copia.name });
+      });
+      assert.deepEqual(resultado.resultado, { versionId: VERSION });
+    }
+    assert.deepEqual(
+      [f.solicitud.configuracion, f.solicitud.configuracionCursos].map((ruta) => readFileSync(ruta)),
+      antes,
+    );
+  }
+});
+
+test('la derivación corta perfiles mixtos, cuentas ajenas, autoridad incrustada e historial no reproducible', (t) => {
+  const f = fixture(true, 2);
+  t.after(f.limpiar);
+  const originales = perfilesHistoricos(f);
+  const instalados = perfilRuntimeDeInstalacion(originales);
+  const inesperado = () => assert.fail('Ya rechazado: Wrangler no se debe invocar');
+  for (const alternativa of [
+    { ...originales, cursos: instalados.cursos },
+    { ...originales, cursos: { ...originales.cursos, account_id: ID_NAMESPACE } },
+    { ...originales, cursos: { ...originales.cursos, name: 'cursos-ajeno' } },
+    { ...originales, principal: { ...originales.principal, vars: { SECRETO: 'incrustado' } } },
+    { ...originales, principal: { ...originales.principal, secrets: { required: ['INCRUSTADO'] } } },
+    { ...originales, principal: { ...originales.principal, migrations: [] } },
+    {
+      ...originales,
+      principal: {
+        ...originales.principal,
+        migrations: [{ tag: 'faro-calculo-sqlite-v1', new_sqlite_classes: ['AccesoPublicoDurable'] }],
+      },
+    },
+  ]) {
+    guardarPerfiles(f, alternativa);
+    assert.equal(
+      efectoDe(() => ejecutarVersionesCloudflare(f.solicitud, inesperado)),
+      'configuracion-incompatible:ninguno',
+    );
+  }
+  const sinArtefacto = { ...f.solicitud, operacion: 'estado', artefacto: null };
+  guardarPerfiles(f, { ...instalados, principal: { ...instalados.principal, vars: null } });
+  assert.equal(
+    efectoDe(() => ejecutarVersionesCloudflare(sinArtefacto, inesperado)),
+    'configuracion-incompatible:ninguno',
+  );
+  guardarPerfiles(f, originales);
+  const archivo = join(f.padre, 'cuenta-ajena.json');
+  writeFileSync(archivo, bytes(sinArtefacto), { mode: PRIVADO });
+  const ruta = fileURLToPath(new URL('../../herramientas/cloudflare/versiones.ts', import.meta.url));
+  const r = spawnSync(process.execPath, [ruta, archivo], {
+    env: { CLOUDFLARE_ACCOUNT_ID: ID_NAMESPACE },
+    timeout: PLAZO_MS,
+    encoding: 'utf8',
+  });
+  assert.equal(r.status, 1, r.stderr);
+  assert.equal(r.stdout, '{"version":1,"error":"configuracion-incompatible","efecto":"ninguno"}\n');
+  assert.equal(r.stderr, '');
+});
+
+test('dos observaciones tras perder la subida usan la misma pareja y el rollback promueve el paquete compacto anterior', (t) => {
+  const anterior = fixture(true, 2);
+  const nuevo = fixture(true, 2, 2);
+  t.after(anterior.limpiar);
+  t.after(nuevo.limpiar);
+  guardarPerfiles(anterior, perfilesHistoricos(anterior));
+  guardarPerfiles(nuevo, perfilesHistoricos(nuevo));
+  assert.notEqual(anterior.solicitud.artefacto.huellaPaquete, nuevo.solicitud.artefacto.huellaPaquete);
+  for (const servicio of ['cursos', 'principal'] as const) {
+    const nueva = { ...nuevo.solicitud, servicio };
+    const ordenes: string[] = [];
+    let nombre: unknown;
+    assert.equal(
+      efectoDe(() =>
+        ejecutarVersionesCloudflare(nueva, (orden) => {
+          comprobarArgumentos(orden, ['versions', 'upload', '--no-bundle', '--keep-vars']);
+          ordenes.push('subir');
+          const copia = perfilEnviado(orden);
+          assert.ok(copia.durable_objects && copia.assets);
+          nombre = copia.name;
+          return { status: null };
+        }),
+      ),
+      'wrangler-incierto:incierto',
+    );
+    for (const intento of ['2', '3']) {
+      const comprobada = ejecutarVersionesCloudflare({ ...nueva, operacion: 'versiones' }, (orden) => {
+        ordenes.push(intento);
+        comprobarArgumentos(orden, ['versions', 'list', '--json']);
+        assert.equal(perfilEnviado(orden).name, nombre);
+        return salida(orden, [
+          {
+            id: VERSION,
+            annotations: { 'workers/tag': INTENCION, 'workers/message': nueva.artefacto.sha256Artefacto },
+          },
+        ]);
+      });
+      assert.deepEqual(comprobada.resultado, {
+        versiones: [{ versionId: VERSION, tag: INTENCION, message: nueva.artefacto.sha256Artefacto }],
+      });
+    }
+    assert.deepEqual(ordenes, ['subir', '2', '3']);
+    comprobarRollbackCompacto(anterior, servicio, nombre);
+  }
+});
+
+function comprobarRollbackCompacto(
+  anterior: ReturnType<typeof fixture>,
+  servicio: 'principal' | 'cursos',
+  nombre: unknown,
+): void {
+  const rollback = {
+    ...anterior.solicitud,
+    servicio,
+    operacion: 'desplegar',
+    versionId: ANTERIOR,
+    anteriorDeploymentId: VERSION,
+  };
+  let desplegado = false;
+  const vuelve = ejecutarVersionesCloudflare(rollback, (orden) => {
+    assert.equal(perfilEnviado(orden).name, nombre);
+    if (orden.argumentos[0] === 'deployments') {
+      return salida(orden, desplegado ? deployment(DEPLOYMENT, ANTERIOR) : deployment(VERSION, VERSION));
+    }
+    comprobarArgumentos(orden, ['versions', 'deploy', `${ANTERIOR}@100%`, '--yes']);
+    desplegado = true;
+    return salida(orden, null, { ...evento('version-deploy', DEPLOYMENT), worker_name: nombre });
+  });
+  assert.deepEqual(vuelve.resultado, {
+    deploymentId: DEPLOYMENT,
+    versiones: [{ versionId: ANTERIOR, porcentaje: 100 }],
+  });
+  assert.equal(desplegado, true);
+}
+
+test('la pareja v1 derivada rechaza la migración pendiente de cada Worker sin intentar aplicarla', (t) => {
+  const f = fixture(true, 2);
+  t.after(f.limpiar);
+  guardarPerfiles(f, perfilesHistoricos(f));
+  for (const servicio of ['principal', 'cursos'] as const) {
+    let llamadas = 0;
+    const ejecutar: EjecutorWrangler = (orden) => {
+      llamadas++;
+      comprobarArgumentos(orden, ['versions', 'upload', '--no-bundle', '--keep-vars']);
+      writeFileSync(
+        orden.stderr,
+        'This Worker has a pending Durable Object migration, which cannot be applied by versions upload.',
+      );
+      return { status: 1 };
+    };
+    assert.equal(
+      efectoDe(() => ejecutarVersionesCloudflare({ ...f.solicitud, servicio }, ejecutar)),
+      'configuracion-incompatible:rechazado',
+    );
+    assert.equal(llamadas, 1);
+  }
+});
+
+function entregaOficialDeRanura(f: ReturnType<typeof fixture>, revisionCodigo = REVISION) {
+  const ruta = join(f.artefacto, 'artefacto.json');
+  const original = JSON.parse(readFileSync(ruta, 'utf8'));
+  const contenido = bytes({ ...original, revisionCodigo, destino: 'oficial' });
+  writeFileSync(ruta, contenido);
+  return { artefacto: f.artefacto, sha256: sha(contenido) };
+}
+
+function probarCotejoPerfiles(
+  destino: string,
+  perfiles: PerfilEntorno,
+  comprobar: (destino: string, perfiles: PerfilEntorno) => void,
+): void {
+  comprobar(destino, perfiles);
+  const otraCuenta = 'a'.repeat(ID_CUENTA.length);
+  const ajenos = {
+    principal: { ...perfiles.principal, account_id: otraCuenta },
+    cursos: { ...perfiles.cursos, account_id: otraCuenta },
+  };
+  assert.throws(() => comprobar(destino, ajenos), /perfiles/);
+}
+
+test('la pareja oficial conserva código, datos y dos selectores reproducibles para una sola instalación', async (t) => {
+  const { prepararDosRanuras, verificarDosRanuras, comprobarPerfilesDosRanuras } = await import(
+    '../../herramientas/cloudflare/dos-ranuras.ts'
+  );
+  const a = fixture(true, 2);
+  const b = fixture(true, 2, 2);
+  t.after(() => {
+    a.limpiar();
+    b.limpiar();
+  });
+  const historicos = perfilesHistoricos(a);
+  const perfiles = perfilRuntimeDeInstalacion(historicos);
+  const A = entregaOficialDeRanura(a);
+  const B = entregaOficialDeRanura(b);
+  const destino = join(a.padre, 'pareja');
+  const pareja = prepararDosRanuras({ A, B, perfiles: historicos, destino });
+  assert.deepEqual(verificarDosRanuras(destino, pareja.sha256Pareja), pareja);
+  probarCotejoPerfiles(destino, historicos, comprobarPerfilesDosRanuras);
+  comprobarPerfilesDosRanuras(destino, perfiles);
+  assert.notEqual(pareja.ranuras.A.huellaPaquete, pareja.ranuras.B.huellaPaquete);
+  const principal = JSON.parse(readFileSync(join(destino, 'principal/A/wrangler.json'), 'utf8'));
+  assert.deepEqual(principal.rules.at(-1), { type: 'ESModule', globs: ['**/*.mjs'], fallthrough: true });
+  assert.deepEqual(principal.durable_objects, perfiles.principal.durable_objects);
+  assert.deepEqual(principal.migrations, perfiles.principal.migrations);
+  assert.deepEqual(
+    principal.services.map(({ entrypoint }: { entrypoint: string }) => entrypoint),
+    ['ServicioA', 'ServicioB'],
+  );
+  assert.equal(principal.assets.run_worker_first, true);
+  assert.equal(principal.routes, undefined);
+  assert.equal(existsSync(join(destino, 'cursos/assets/A/assets/index.html')), false);
+  assert.deepEqual(
+    readFileSync(join(destino, 'principal/A/assets/B/assets/index.html')),
+    b.archivos.get('web/index.html'),
+  );
+  const bIntentado = entregaOficialDeRanura(b, REVISION_AJENA);
+  assert.throws(
+    () => prepararDosRanuras({ A, B: bIntentado, perfiles, destino: join(a.padre, 'revisiones-distintas') }),
+    /compartir revisión/,
+  );
+  writeFileSync(join(destino, 'principal/A/worker/selector.mjs'), "export const ranuraActiva = 'B';\n");
+  assert.throws(() => verificarDosRanuras(destino, pareja.sha256Pareja));
+});
+
+function probarErroresSubida(
+  subirRecursoRanuras: typeof import('../../herramientas/cloudflare/subir-ranuras.ts').subirRecursoRanuras,
+  solicitud: Record<string, unknown>,
+): void {
+  let invocaciones = 0;
+  assert.throws(() =>
+    subirRecursoRanuras({ ...solicitud, sha256Pareja: '0'.repeat(REVISION.length + 24) }, () => {
+      invocaciones++;
+      return { status: 0 };
+    }),
+  );
+  assert.equal(invocaciones, 0);
+  assert.throws(
+    () =>
+      subirRecursoRanuras(solicitud, () => {
+        invocaciones++;
+        return { status: 1 };
+      }),
+    (error: unknown) => error instanceof ErrorVersionesCloudflare && error.efecto === 'incierto',
+  );
+  assert.equal(invocaciones, 1);
+}
+
+test('la subida por recurso fija pareja, perfiles y una identidad de inventario por fase', async (t) => {
+  const { prepararDosRanuras } = await import('../../herramientas/cloudflare/dos-ranuras.ts');
+  const { subirRecursoRanuras } = await import('../../herramientas/cloudflare/subir-ranuras.ts');
+  const a = fixture(true, 2);
+  const b = fixture(true, 2, 2);
+  t.after(() => {
+    a.limpiar();
+    b.limpiar();
+  });
+  const perfiles = perfilesHistoricos(a);
+  const destino = join(a.padre, 'pareja-subida');
+  const pareja = prepararDosRanuras({ A: entregaOficialDeRanura(a), B: entregaOficialDeRanura(b), perfiles, destino });
+  const configuracion = join(a.padre, 'perfil-principal-original.json');
+  const configuracionCursos = join(a.padre, 'perfil-cursos-original.json');
+  writeFileSync(configuracion, bytes(perfiles.principal), { mode: PRIVADO });
+  writeFileSync(configuracionCursos, bytes(perfiles.cursos), { mode: PRIVADO });
+  const solicitud = {
+    version: 1,
+    montaje: destino,
+    sha256Pareja: pareja.sha256Pareja,
+    intencionId: INTENCION,
+    configuracion,
+    configuracionCursos,
+    recurso: 'principal/A',
+  };
+  const subidas: string[] = [];
+  for (const recurso of ['principal/A', 'principal/B', 'cursos'] as const) {
+    const resultado = subirRecursoRanuras({ ...solicitud, recurso }, (orden) => {
+      comprobarArgumentos(orden, ['versions', 'upload', '--no-bundle', '--keep-vars', '--tag', INTENCION, '--message']);
+      assert.equal(orden.argumentos[7], pareja.recursos[recurso].sha256Inventario);
+      assert.equal(orden.entorno.CLOUDFLARE_ENV, undefined);
+      subidas.push(recurso);
+      const nombre = recurso === 'cursos' ? perfiles.cursos.name : perfiles.principal.name;
+      return salida(orden, null, { ...evento('version-upload'), worker_name: nombre });
+    });
+    assert.equal(resultado.versionId, VERSION);
+    assert.equal(resultado.sha256Inventario, pareja.recursos[recurso].sha256Inventario);
+  }
+  assert.deepEqual(subidas, ['principal/A', 'principal/B', 'cursos']);
+  assert.notEqual(pareja.recursos['principal/A'].sha256Inventario, pareja.recursos['principal/B'].sha256Inventario);
+  probarErroresSubida(subirRecursoRanuras, solicitud);
+});
+
+test('la lectura del selector consulta el Worker y UUID exactos sin aceptar módulos ambiguos', async (t) => {
+  const { leerSelectorVersion } = await import('../../herramientas/cloudflare/leer-selector-version.ts');
+  const f = fixture(true, 2);
+  t.after(f.limpiar);
+  const tokenAnterior = process.env.CLOUDFLARE_API_TOKEN;
+  process.env.CLOUDFLARE_API_TOKEN = 'token-sintetico';
+  t.after(() => {
+    if (tokenAnterior === undefined) {
+      delete process.env.CLOUDFLARE_API_TOKEN;
+    } else {
+      process.env.CLOUDFLARE_API_TOKEN = tokenAnterior;
+    }
+  });
+  const solicitud = {
+    configuracion: f.solicitud.configuracion,
+    configuracionCursos: f.solicitud.configuracionCursos,
+    versionId: VERSION,
+  };
+  const selector = "export const ranuraActiva = 'B';\n";
+  const modulo = { name: 'selector.mjs', content_base64: Buffer.from(selector).toString('base64') };
+  const urls: string[] = [];
+  let duplicado = false;
+  const pedir: typeof fetch = async (url, opciones) => {
+    const ruta = String(url);
+    urls.push(ruta);
+    assert.equal(opciones?.redirect, 'manual');
+    assert.equal(new Headers(opciones?.headers).get('authorization'), 'Bearer token-sintetico');
+    if (!ruta.includes('/versions/')) {
+      return Response.json({
+        success: true,
+        result: [{ name: f.configuracion.name, id: ID_NAMESPACE }],
+        result_info: { page: 1, total_pages: 1 },
+      });
+    }
+    assert.ok(ruta.includes(`/versions/${VERSION}?include=modules`));
+    return Response.json({ success: true, result: { id: VERSION, modules: duplicado ? [modulo, modulo] : [modulo] } });
+  };
+  const resultado = await leerSelectorVersion(solicitud, pedir);
+  assert.equal(resultado.versionId, VERSION);
+  assert.equal(resultado.selector, selector);
+  assert.equal(resultado.sha256Selector, sha(Buffer.from(selector)));
+  assert.equal(urls.length, 2);
+  duplicado = true;
+  await assert.rejects(() => leerSelectorVersion(solicitud, pedir));
 });

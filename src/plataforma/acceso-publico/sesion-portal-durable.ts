@@ -6,6 +6,19 @@ const RUTAS = new Set(['/portal/registrar', '/portal/disponible', '/portal/activ
 export function esRutaSesionPortal(ruta: string): boolean {
   return RUTAS.has(ruta);
 }
+/** La inscripción de sesión escribe después de poner la alarma de limpieza. */
+export function registrarSesionPortal(
+  almacen: AlmacenSesionPortalSqlite,
+  cubrir: CubrirVencimiento,
+  { huella, caduca }: { readonly huella: string; readonly caduca: number },
+  ahora = Math.floor(Date.now() / MILISEGUNDOS),
+): Promise<{ correcto: true }> {
+  validarRegistroPortal(huella, caduca, ahora);
+  return cubrir(caduca * MILISEGUNDOS, () => {
+    almacen.registrar(huella, caduca, ahora);
+    return { correcto: true };
+  });
+}
 /** Registrar escribe la huella con la alarma del objeto ya puesta a su caducidad, para retirarla aunque nadie vuelva. */
 export async function operarSesionPortal(
   almacen: AlmacenSesionPortalSqlite,
@@ -25,12 +38,7 @@ export async function operarSesionPortal(
     typeof datos.huella === 'string' &&
     typeof datos.caduca === 'number'
   ) {
-    const { huella, caduca } = datos;
-    validarRegistroPortal(huella, caduca, ahora);
-    return cubrir(caduca * MILISEGUNDOS, () => {
-      almacen.registrar(huella, caduca, ahora);
-      return { correcto: true };
-    });
+    return registrarSesionPortal(almacen, cubrir, { huella: datos.huella, caduca: datos.caduca }, ahora);
   }
   if (ruta === '/portal/disponible' && claves === '') {
     return { disponible: almacen.disponible(ahora) };

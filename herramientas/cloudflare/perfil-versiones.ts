@@ -7,6 +7,7 @@ import { leerCronDiario } from '../../src/administracion/configuracion-programad
 import { banderasDeCursos, banderasDelPrincipal } from './compatibilidad.ts';
 import { cerrado, ErrorVersionesCloudflare, exigir, objeto, texto } from './contrato-versiones.ts';
 import { cursosDelPrincipal } from './pareja-de-workers.ts';
+import { comprobarMigraciones, type PerfilEntorno, perfilRuntimeDeInstalacion } from './preparar-despliegue.ts';
 
 export type ServicioCloudflare = 'principal' | 'cursos';
 export const SERVICIOS_CLOUDFLARE: readonly ServicioCloudflare[] = ['principal', 'cursos'];
@@ -63,6 +64,10 @@ const CAMPOS_CURSOS = new Set([
   'workers_dev',
   'preview_urls',
   'rules',
+  'assets',
+  'durable_objects',
+  'migrations',
+  'version_metadata',
   'placement',
   'observability',
 ]);
@@ -77,9 +82,17 @@ function comprobarAssets(valor: unknown): void {
     'configuracion-incompatible',
   );
 }
-function comprobarDurables(valor: unknown): void {
+function comprobarDurables(valor: unknown, servicio: ServicioCloudflare, compacto: boolean): void {
   exigir(cerrado(valor, 'bindings') && Array.isArray(valor.bindings), 'configuracion-incompatible');
-  const esperados = new Map([['REGISTRO_SOCIOS', 'AccesoPublicoDurable']]);
+  const esperados = new Map<string, string>();
+  if (servicio === 'principal') {
+    esperados.set('REGISTRO_SOCIOS', 'AccesoPublicoDurable');
+    if (compacto) {
+      esperados.set('CALCULO_CONSULTAS', 'ConsultasDurable');
+    }
+  } else {
+    esperados.set('CALCULO_CURSOS', 'CursosDurable');
+  }
   exigir(valor.bindings.length === esperados.size, 'configuracion-incompatible');
   for (const binding of valor.bindings) {
     exigir(cerrado(binding, 'name,class_name') && typeof binding.name === 'string', 'configuracion-incompatible');
@@ -140,23 +153,90 @@ function comprobarComun(
   comprobarReglas(valor.rules);
   exigir(banderas(valor.compatibility_flags), 'configuracion-incompatible');
 }
+export function perfilCompacto(valor: Record<string, unknown>, servicio: ServicioCloudflare): boolean {
+  if (servicio === 'cursos') {
+    return valor.assets !== undefined;
+  }
+  const durable = valor.durable_objects;
+  return objeto(durable) && Array.isArray(durable.bindings) && durable.bindings.length === 2;
+}
+function comprobarMigracionDeCalculo(valor: unknown, clase: string): void {
+  exigir(Array.isArray(valor) && valor.length > 0, 'configuracion-incompatible');
+  const final: unknown = valor.at(-1);
+  exigir(
+    cerrado(final, 'tag,new_sqlite_classes') && texto(final.tag, /^[a-z0-9][a-z0-9._-]{0,126}$/),
+    'configuracion-incompatible',
+  );
+  const clases = final.new_sqlite_classes;
+  exigir(Array.isArray(clases), 'configuracion-incompatible');
+  if (clase === 'CursosDurable') {
+    exigir(valor.length === 1 && clases.length === 1 && clases[0] === clase, 'configuracion-incompatible');
+  } else {
+    exigir(
+      (clases.length === 1 && clases[0] === clase) ||
+        (valor.length === 1 && clases.length === 2 && clases[0] === 'AccesoPublicoDurable' && clases[1] === clase),
+      'configuracion-incompatible',
+    );
+  }
+}
+function comprobarVersionMetadata(valor: unknown): void {
+  exigir(cerrado(valor, 'binding') && valor.binding === 'CF_VERSION_METADATA', 'configuracion-incompatible');
+}
 export function configuracionDe(valor: unknown, servicio: ServicioCloudflare): Record<string, unknown> {
   exigir(objeto(valor), 'configuracion-incompatible');
   if (servicio === 'cursos') {
     comprobarComun(valor, CAMPOS_CURSOS, banderasDeCursos);
+    if (perfilCompacto(valor, servicio)) {
+      comprobarAssets(valor.assets);
+      comprobarVersionMetadata(valor.version_metadata);
+      comprobarDurables(valor.durable_objects, servicio, true);
+      comprobarMigracionDeCalculo(valor.migrations, 'CursosDurable');
+    } else {
+      exigir(
+        valor.durable_objects === undefined && valor.migrations === undefined && valor.version_metadata === undefined,
+        'configuracion-incompatible',
+      );
+    }
     return valor;
   }
   comprobarComun(valor, CAMPOS_PRINCIPAL, banderasDelPrincipal);
-  exigir(
-    cerrado(valor.version_metadata, 'binding') && valor.version_metadata.binding === 'CF_VERSION_METADATA',
-    'configuracion-incompatible',
-  );
+  comprobarVersionMetadata(valor.version_metadata);
   comprobarAssets(valor.assets);
-  comprobarDurables(valor.durable_objects);
+  const compacto = perfilCompacto(valor, servicio);
+  comprobarDurables(valor.durable_objects, servicio, compacto);
+  if (compacto) {
+    comprobarMigracionDeCalculo(valor.migrations, 'ConsultasDurable');
+  }
   comprobarProgramacion(valor.triggers);
   return valor;
 }
 /** Las dos configuraciones son la pareja de la misma instalación, con la regla de la publicación a mano. */
 export function comprobarPareja(principal: Record<string, unknown>, cursos: Record<string, unknown>): void {
-  exigir(cursosDelPrincipal(principal, cursos), 'configuracion-incompatible');
+  exigir(
+    principal.account_id === cursos.account_id && cursosDelPrincipal(principal, cursos),
+    'configuracion-incompatible',
+  );
+  const compacto = perfilCompacto(principal, 'principal');
+  exigir(compacto === perfilCompacto(cursos, 'cursos'), 'configuracion-incompatible');
+  if (compacto) {
+    exigir(!Object.hasOwn(principal, 'vars') && !Object.hasOwn(principal, 'secrets'), 'configuracion-incompatible');
+  }
+}
+
+/** Deriva el perfil de una instalación existente. Solo prepara la declaración local de sus recursos. */
+export function perfilParaArtefactoCompacto(perfiles: PerfilEntorno): PerfilEntorno {
+  const { principal } = perfiles;
+  if (perfilCompacto(principal, 'principal')) {
+    return perfiles;
+  }
+  try {
+    const etiquetas = comprobarMigraciones(principal.migrations, principal.name as string);
+    const derivado = perfilRuntimeDeInstalacion(perfiles);
+    const ultima = (derivado.principal.migrations as readonly { tag: string }[]).at(-1);
+    exigir(ultima && !etiquetas.includes(ultima.tag), 'configuracion-incompatible');
+    comprobarPareja(configuracionDe(derivado.principal, 'principal'), configuracionDe(derivado.cursos, 'cursos'));
+    return derivado;
+  } catch {
+    throw new ErrorVersionesCloudflare('configuracion-incompatible');
+  }
 }

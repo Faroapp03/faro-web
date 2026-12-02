@@ -2,9 +2,9 @@ import { configuracionAdministrativaDelEntorno } from '../../administracion/conf
 import { guardiaAdministrativaDelEntorno } from '../acceso-administrativo.ts';
 import { AlmacenPublicoDurable, type EspacioAccesoPublicoDurable } from '../acceso-publico/durable.ts';
 import { AlmacenRecorridoDurable } from '../acceso-publico/recorrido-cliente-durable.ts';
+import { DEL_PORTAL_PRIVADO } from '../cabeceras-portal.ts';
 import { esEnvioDeAvisos } from './canales-portal.ts';
 import { identificadoresLimitePrivado } from './limite-privado.ts';
-import { DEL_PORTAL_PRIVADO } from './sin-sesion.ts';
 
 /**
  * Puerta de la instalación privada de ensayo. La clave nunca llega al Worker de la aplicación. Todo lo que contesta,

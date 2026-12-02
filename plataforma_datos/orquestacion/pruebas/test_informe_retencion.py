@@ -3,7 +3,9 @@
 import json
 import tempfile
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from plataforma_datos.orquestacion import informe_retencion as informe
 
@@ -76,3 +78,107 @@ class PruebaInformeRetencion(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             informe._medir(filas | {("datos/contradiccion.json", huella, 8)})
+
+    def _retorno_archivado(self, version: int) -> tuple[set, dict, dict]:
+        base = {
+            (informe.PREFIJO + informe.almacen_catalogo.CONTROL, "1" * 64, 10),
+            (informe.PREFIJO + "validacion.json", "2" * 64, 20),
+        }
+        identidad = informe._identidad_catalogo(base, informe.PREFIJO)
+        tramo = {
+            "fuente": "claude_academy",
+            "tipo": informe.tramos_de_composicion.VALIDADO,
+            "firma": "f" * 64,
+            "desde": identidad,
+            "hasta": identidad,
+            "corte": "2026-12-01",
+            "inventario": None,
+        }
+        tabla = {"version": 1, "tramos": [tramo]}
+        canon = informe.canonico(tabla)
+        control = {
+            "version": version,
+            "base": identidad,
+            "codigo": "b" * 64,
+            "runId": "123",
+            "guardadoEn": "2026-12-01T04:00:00Z",
+            "tabla": {"sha256": informe._sha(canon), "bytes": len(canon)},
+        }
+        if version == informe.VERSION_CONTROL:
+            control["revisionReserva"] = 114
+        fichas = {
+            "control": self.documento("control.json", control),
+            "tabla": self.documento("tabla.json", tabla),
+            "inventarios": ".",
+        }
+        return base, control, fichas
+
+    def test_control_retorno_v2_y_reserva_alterada(self) -> None:
+        """El lector de disco coteja el control v2, su reserva y la tabla sellada."""
+        base, control, fichas = self._retorno_archivado(2)
+        corte = datetime(2026, 12, 2, tzinfo=UTC)
+        _, datos = informe._retorno(fichas, base, self.raiz, corte)
+        self.assertEqual((datos["revisionReserva"], datos["tramos"]), (114, 1))
+        for invalida in (0, True, -1, "114"):
+            with self.subTest(reserva=invalida), self.assertRaises(ValueError):
+                ficha = self.documento("control-invalido.json", {**control, "revisionReserva": invalida})
+                informe._retorno({**fichas, "control": ficha}, base, self.raiz, corte, permitir_archivado=True)
+        tabla = self.documento("otra-tabla.json", {"version": 1, "tramos": []})
+        with self.assertRaises(ValueError):
+            informe._retorno({**fichas, "tabla": tabla}, base, self.raiz, corte, permitir_archivado=True)
+
+    def test_parcial_omite_controles_sin_ocultar_un_fichero_alterado(self) -> None:
+        """Un control ausente se declara no acreditado; uno suministrado siempre se verifica."""
+        actual = {"generacion": {}, "ultimaValidadaAnterior": None}
+        anterior = {"generacion": {}}
+        referencia = {"baseOperativa": {}, "ultimaValidada": None, "revisionReserva": 114}
+        ficha = self.documento("referencia.json", referencia)
+        plan = {
+            "version": 1,
+            "parcial": True,
+            "corteUtc": "2026-12-02T00:00:00Z",
+            "vigente": {"id": "vigente"},
+            "anterior": {"id": "anterior"},
+            "base": {"referencia": ficha, "manifiesto": {}},
+        }
+        self.enterContext(
+            patch.object(
+                informe,
+                "_publicacion",
+                side_effect=lambda fichas, _directorio: (
+                    (actual, "2026-12-01T23:00:00+00:00", set())
+                    if fichas["id"] == "vigente"
+                    else (anterior, "2026-11-30T23:00:00+00:00", set())
+                ),
+            )
+        )
+        self.enterContext(patch.object(informe, "_generacion", return_value=set()))
+        ruta = self.raiz / self.documento("plan.json", plan)["ruta"]
+        resultado = informe.informar(ruta)
+        self.assertEqual(resultado["lote"]["estado"], "no-acreditado")
+        self.assertEqual(resultado["retorno"]["estado"], "no-acreditado")
+        self.assertEqual(resultado["cobertura"], "parcial")
+        self.assertIsNone(resultado["objetosBorrables"])
+        self.assertNotIn("lote", resultado["raices"])
+        self.assertNotIn("retorno", resultado["raices"])
+
+        _, _, retorno = self._retorno_archivado(2)
+        for nombre, error in (("control.json", ValueError), ("ausente.json", FileNotFoundError)):
+            with self.subTest(nombre=nombre), self.assertRaises(error):
+                control = {"ruta": nombre, "sha256": "0" * 64}
+                self.documento("plan.json", {**plan, "retorno": {**retorno, "control": control}})
+                informe.informar(ruta)
+        for opciones in ({}, {"parcial": False, "lote": None, "retorno": None}):
+            with self.subTest(opciones=opciones), self.assertRaises(ValueError):
+                self.documento("plan.json", {k: v for k, v in plan.items() if k != "parcial"} | opciones)
+                informe.informar(ruta)
+
+    def test_control_historico_no_se_confunde_con_el_actual(self) -> None:
+        """El control anterior conserva su raíz documental y requiere plan parcial."""
+        base, _, fichas = self._retorno_archivado(1)
+        otra = {(ruta, "3" * 64, tamano) for ruta, _, tamano in base}
+        corte = datetime(2026, 12, 2, tzinfo=UTC)
+        with self.assertRaises(ValueError):
+            informe._retorno(fichas, otra, self.raiz, corte)
+        _, datos = informe._retorno(fichas, otra, self.raiz, corte, permitir_archivado=True)
+        self.assertEqual(datos["estado"], "archivado")

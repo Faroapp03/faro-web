@@ -66,7 +66,9 @@ def _candidato(condicion: bool) -> None:
         raise CandidatoNoVerificable(ERROR)
 
 
-def _resolver(consumidor: Consumidor, almacen: AlmacenTrabajos, destino: Path) -> dict[str, Any]:
+def _resolver(
+    consumidor: Consumidor, almacen: AlmacenTrabajos, destino: Path, *, restaurado: bool = False
+) -> dict[str, Any]:
     actual, ejecucion = consumidor.actual, consumidor.configuracion.ejecucion
     trabajo = actual["trabajo"]
     existente = consumidor.trabajo_conservado
@@ -87,9 +89,16 @@ def _resolver(consumidor: Consumidor, almacen: AlmacenTrabajos, destino: Path) -
     _candidato(type(artefacto) is dict and indice["generacion"] is not None)
     # Antes de descargar el artefacto y de cualquier lectura o efecto en Cloudflare con él.
     descriptor = descriptor_de_la_variante(artefacto, ejecucion.variante_cloudflare, almacen)
-    recuperar_artefacto(
-        destino, artefacto["revisionCodigo"], artefacto["huellaPaquete"], artefacto["sha256Artefacto"], almacen
-    )
+    if restaurado:
+        from plataforma_datos.orquestacion.almacen_artefactos import _comprobar, _expectativas
+
+        resumen = _comprobar("comprobar", destino, artefacto["sha256Artefacto"])
+        _expectativas(resumen, artefacto["revisionCodigo"], artefacto["huellaPaquete"])
+        _candidato(resumen["sha256Artefacto"] == artefacto["sha256Artefacto"])
+    else:
+        recuperar_artefacto(
+            destino, artefacto["revisionCodigo"], artefacto["huellaPaquete"], artefacto["sha256Artefacto"], almacen
+        )
     return {
         "sha256Indice": hashlib.sha256(lectura[0]).hexdigest(),
         "sha256ManifiestoWeb": descriptor["sha256ManifiestoDispositivo"],
@@ -121,7 +130,7 @@ def _confirmar(consumidor: Consumidor, adaptador: AdaptadorVersiones) -> None:
     exigir(consumidor.cliente.observar_construccion() == actual["versionId"])
     web_sha = actual["evidencia"]["sha256ManifiestoWeb"]
     consumidor.cliente.comprobar_manifiesto_web(
-        consumidor.configuracion.origen_publico, web_sha, version_id=actual["versionId"]
+        consumidor.configuracion.origen_publico, web_sha, version_id=actual["versionId"], reintentar_version=True
     )
     consumidor.transicion(
         "paso",
@@ -156,13 +165,14 @@ def _reconciliar(consumidor: Consumidor, adaptador: AdaptadorVersiones) -> None:
         _confirmar(consumidor, adaptador)
 
 
-def activar_trabajo(
+def activar_trabajo(  # noqa: PLR0913 - La opción explícita mantiene la API existente.
     configuracion: ConfiguracionActivacion,
     cliente: ClienteMantenimientoGitHub,
     almacen: AlmacenTrabajos,
     *,
     reconciliar: bool = False,
     recuperar: bool = False,
+    dos_ranuras: bool = False,
 ) -> dict[str, Any]:
     """Consume el artefacto exacto con permiso CAS; recuperar cerca intentos anteriores.
 
@@ -177,6 +187,10 @@ def activar_trabajo(
     """
     exigir(not (recuperar and reconciliar))
     modo = "recuperar" if recuperar else "reconciliar" if reconciliar else "activar"
+    if dos_ranuras:
+        from plataforma_datos.orquestacion.ciclo_dos_ranuras import activar_dos_ranuras
+
+        return activar_dos_ranuras(configuracion, cliente, almacen, modo)
     return _consumir(configuracion, cliente, almacen, modo)
 
 
@@ -192,10 +206,19 @@ def _consumir(
     exigir(indice["revisionCodigo"] == ejecucion.revision_codigo and indice["accion"] == ejecucion.accion)
     resultado = json_estricto(recibo)["resultado"]
     consumidor = Consumidor(configuracion, cliente)
+    if resultado == "validado":
+        from plataforma_datos.orquestacion.modo_activacion import fijar_modo
+
+        fijar_modo(consumidor, almacen, doble=False, modo=modo)
     # Antes de nada, el cierre que alguien pidió desde el panel para esta ejecución, si lo hay; el resumen lo dice.
     cierre = cumplir_cierre(consumidor) if modo == "activar" else None
     detalle = {} if cierre is None else {"cierre": cierre}
     if resultado == "sin-pendientes":
+        previa = consumidor.estado["ultimaActivacion"]
+        if reintento_previsto(previa) or es_reintento_de(previa, consumidor.referencia()):
+            from plataforma_datos.orquestacion.modo_activacion import comprobar_reintento_nativo
+
+            comprobar_reintento_nativo(previa["trabajo"], almacen)
         return {**_reintentar(consumidor, almacen, modo), **detalle}
     if resultado != "validado":
         exigir(not recuperar)

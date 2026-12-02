@@ -13,6 +13,7 @@ import { IDENTIDAD_WEB } from '../../src/comun/identidad-web.ts';
 import { AccesoPublicoDurable, type EstadoAccesoPublicoDurable } from '../../src/plataforma/acceso-publico/durable.ts';
 import type { ValorSql } from '../../src/plataforma/acceso-publico/sqlite.ts';
 import { AlmacenVigilanteDurable } from '../../src/plataforma/acceso-publico/vigilante-cliente-durable.ts';
+import { PAQUETE } from '../../src/plataforma/cloudflare/paquete.ts';
 import worker from '../../src/plataforma/cloudflare/worker.ts';
 import { alarmaDurableDePrueba } from '../ayudas/alarma-durable.ts';
 import { catalogoPrivado } from '../ayudas/catalogo-privado.ts';
@@ -127,6 +128,8 @@ function fixture(cambios: Record<string, unknown> = {}) {
       },
     },
     REGISTRO_SOCIOS: espacio,
+    // Esta prueba importa las fuentes sin el manifiesto de activos que inserta el compilador.
+    OBTENER_PAQUETE: async () => PAQUETE,
   };
   return { db, env, rutas, estaticos, disponibilidad };
 }

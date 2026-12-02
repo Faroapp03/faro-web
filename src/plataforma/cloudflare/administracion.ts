@@ -1,4 +1,9 @@
 import { capturarConfiguracionVigilante } from '../../administracion/configuracion-vigilante.ts';
+import {
+  type DocumentoControles,
+  leerDocumentoControles,
+  type PoliticaControles,
+} from '../../administracion/controles.ts';
 import { FalloDisponibilidad } from '../../administracion/diagnostico-disponibilidad.ts';
 import { vigilanteConConfiguracionInvalida } from '../../administracion/http-vigilante.ts';
 import { AlmacenDemandaDurable } from '../acceso-publico/demanda-cliente-durable.ts';
@@ -34,6 +39,7 @@ import { crearAvisoInicioRechazado } from './aviso-inicio-rechazado.ts';
 export interface AdministracionCloudflare {
   readonly responderRecurso: ResponderRecursoAdministrativo;
   readonly obtenerPanel: () => Promise<AdministracionMontada>;
+  readonly leerControlesDeFachada: (senal: AbortSignal) => Promise<DocumentoControles>;
   readonly socios: OpcionesDeSocios;
   /** Solo con el vigilante habilitado: lo evalúa tras la programación diaria y envía el aviso que toque. */
   readonly avisarVigilante?: () => Promise<ResultadoAvisoProgramado>;
@@ -135,6 +141,32 @@ function canalCorreoCloudflare(variables: VariablesDelEntorno, origen: string, e
     correo: canalCorreoDelEntorno(variables, origen, enlace),
   };
 }
+function lectorDeControlesFachada(almacen: AlmacenDemandaDurable, inicial: PoliticaControles) {
+  let preparada = false;
+  return async (senal: AbortSignal): Promise<DocumentoControles> => {
+    senal.throwIfAborted();
+    // prepararPanel valida la autoridad histórica y devuelve su política en la misma transacción.
+    // Solo se recuerda la preparación. Cada petición vuelve a consultar la autoridad.
+    const documento = preparada
+      ? leerDocumentoControles(await almacen.leerControles())
+      : await almacen.prepararPanel(inicial);
+    senal.throwIfAborted();
+    preparada = true;
+    return documento;
+  };
+}
+
+function almacenesAdministrativos(espacio: EspacioAccesoPublicoDurable | undefined) {
+  if (!espacio) {
+    throw new Error('La administración requiere REGISTRO_SOCIOS');
+  }
+  return {
+    almacen: new AlmacenDemandaDurable(espacio),
+    destinoAvisos: new AlmacenAvisosDestinoDurable(espacio),
+    encuesta: new AlmacenEncuestaDurable(espacio),
+  };
+}
+
 /** `enlaceCorreo`: el enlace `send_email` del entorno (`AVISOS_CORREO`); sin él no hay canal de correo. */
 export async function prepararAdministracionCloudflare(
   variables: VariablesDelEntorno,
@@ -150,14 +182,11 @@ export async function prepararAdministracionCloudflare(
   const actualizacion = configuracionActualizacionDiferida(variables, configuracion.origen);
   const programada = configuracionProgramadaDiferida(variables);
   opcionesDelEntorno(variablesDelServicio(variables));
-  if (!espacio) {
-    throw new Error('La administración requiere REGISTRO_SOCIOS');
-  }
-  const almacen = new AlmacenDemandaDurable(espacio);
+  const { almacen, destinoAvisos, encuesta } = almacenesAdministrativos(espacio);
   const estadoVigilante = capturarConfiguracionVigilante(variables);
   const correo = canalCorreoCloudflare(variables, configuracion.origen, enlaceCorreo);
-  const destinoAvisos = new AlmacenAvisosDestinoDurable(espacio);
   const avisos = avisosCloudflare(variables, { vigilante: almacen, destino: destinoAvisos }, estadoVigilante, correo);
+  const inicial = politicaInicialAdministrativa(variables);
   const obtenerPanel = panelDiferido({
     configuracion,
     guardiaAdministrativa,
@@ -168,7 +197,7 @@ export async function prepararAdministracionCloudflare(
     recorrido: almacen,
     instituciones: almacen,
     accesos: almacen,
-    encuesta: new AlmacenEncuestaDurable(espacio),
+    encuesta,
     avisos: conPruebaDeCorreo(destinoAvisos, { canal: correo.correo, panel: correo.panel }),
     trabajos: almacen,
     leerDatosConProcedencia: lectorDatosRecibidos(almacen),
@@ -177,10 +206,11 @@ export async function prepararAdministracionCloudflare(
     demanda: { almacen, configuracion: variables.FARO_ACTUALIZACION_DEMANDA },
     ...actualizacionCloudflare(actualizacion, avisos.avisarInicioRechazado),
     ...(programada ? { programada: { configuracion: programada, almacen } } : {}),
-    inicial: politicaInicialAdministrativa(variables),
+    inicial,
   });
   return {
     obtenerPanel,
+    leerControlesDeFachada: lectorDeControlesFachada(almacen, inicial),
     ...(avisos.avisarVigilante ? { avisarVigilante: avisos.avisarVigilante } : {}),
     socios: { almacen, instituciones: almacen, accesos: almacen },
     responderRecurso: crearServidorWebAdministrativo({ configuracion, guardiaAdministrativa }),

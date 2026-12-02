@@ -512,3 +512,81 @@ test('el plazo de la autoridad corta la lectura del manifiesto', async (t) => {
   await comprobarError(await pendiente, PLAZO);
   await cancelado.promise;
 });
+
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: Una sola traza contrasta frontera, autorización y revocación del permiso.
+test('la prueba OIDC de reserva queda ligada a la autorización durable antes y después del puerto fijo', async () => {
+  const f = await fixture();
+  const leer = f.crear();
+  const token = await f.firmar();
+  const solicitudId = '33333333-3333-4333-8333-333333333333';
+  const revisionReserva = 17;
+  const url = `${URL}?prueba=reserva&solicitudId=${solicitudId}&revisionReserva=${revisionReserva}`;
+  const sha256ManifiestoPaquete = createHash('sha256').update('manifiesto-sintetico').digest('hex');
+  const cifrasHuellaPaquete = 16;
+  const hijas = {
+    huellaPaquete: sha256ManifiestoPaquete.slice(0, cifrasHuellaPaquete),
+    sha256ManifiestoPaquete,
+    sha256Artefacto: createHash('sha256').update('artefacto-sintetico').digest('hex'),
+  };
+  const permiso = { ...hijas, versionIdPrincipal: VERSION_A, versionIdCursos: VERSION_B };
+  const contadores = { autorizar: 0, comprobar: 0 };
+  const acceso = {
+    autorizar: async (
+      solicitud: { solicitudId: string; revisionReserva: number },
+      identidad: { runId: string; runAttempt: string },
+    ) => {
+      contadores.autorizar++;
+      const valido =
+        solicitud.solicitudId === solicitudId &&
+        solicitud.revisionReserva === revisionReserva &&
+        identidad.runId === '789' &&
+        identidad.runAttempt === '1';
+      return valido ? permiso : null;
+    },
+    comprobar: async (solicitud: typeof permiso, senal: AbortSignal) => {
+      contadores.comprobar++;
+      assert.deepEqual(solicitud, permiso);
+      assert.equal(senal.aborted, false);
+      return true;
+    },
+  };
+  const parametros = { acceso };
+  await comprobarError(await leer(peticion('', url), VARIABLES, { id: VERSION_A }, parametros), SIN_AUTENTICAR);
+  await comprobarError(
+    await leer(peticion(token, `${url}&ranura=B`), VARIABLES, { id: VERSION_A }, parametros),
+    AUSENTE,
+  );
+  assert.equal(contadores.autorizar, 0);
+  const CONFLICTO = 409;
+  await comprobarError(
+    await leer(peticion(token, url.replace('17', '18')), VARIABLES, { id: VERSION_A }, parametros),
+    CONFLICTO,
+  );
+  await comprobarError(await leer(peticion(token, url), VARIABLES, { id: VERSION_B }, parametros), CONFLICTO);
+  assert.equal(contadores.comprobar, 0);
+  const respuesta = await leer(peticion(token, url), VARIABLES, { id: VERSION_A }, parametros);
+  assert.equal(respuesta.status, OK);
+  assert.deepEqual(await respuesta.json(), { version: 1, versionId: VERSION_A, versionIdCursos: VERSION_B, ...hijas });
+  assert.equal(contadores.comprobar, 1);
+  let fueCotejada = false;
+  await comprobarError(
+    await leer(
+      peticion(token, url),
+      VARIABLES,
+      { id: VERSION_A },
+      {
+        acceso: {
+          ...acceso,
+          autorizar: async () => {
+            if (fueCotejada) {
+              return null;
+            }
+            fueCotejada = true;
+            return permiso;
+          },
+        },
+      },
+    ),
+    CONFLICTO,
+  );
+});

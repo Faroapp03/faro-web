@@ -450,6 +450,18 @@ class ActivacionTest(unittest.TestCase):
         self.assertEqual(self.cliente.estado["ultimaActivacion"]["error"], "candidato_no_verificable")
         self.assertEqual(self.efectos, [])
 
+    def test_entrada_nativa_no_adopta_una_ejecucion_marcada_doble(self) -> None:
+        """Una variación del modo entre intentos no inicia ninguna operación del proveedor."""
+        from plataforma_datos.orquestacion.consumidor_activacion import Consumidor
+        from plataforma_datos.orquestacion.modo_activacion import fijar_modo
+
+        consumidor = Consumidor(self.config, self.cliente)
+        fijar_modo(consumidor, self.almacen, doble=True, modo="activar")
+        with self.assertRaises(modulo.ErrorActivacion):
+            self.ejecutar()
+        self.assertEqual(self.efectos, [])
+        self.assertIsNone(self.cliente.estado["ultimaActivacion"])
+
     def test_recorrido_completo_artefacto_real_sin_reavanzar_base(self) -> None:
         """Toda mutación espera su fase y la publicación espera las tres observaciones."""
         resultado = self.ejecutar()
@@ -459,10 +471,13 @@ class ActivacionTest(unittest.TestCase):
             self.cliente.pasos, ["reservar", "preparar", "subiendo", "subida", "promoviendo", "confirmada"]
         )
         self.cliente.comprobar_manifiesto_web.assert_called_once_with(
-            "https://publico.example", self.web_sha, version_id=NUEVA
+            "https://publico.example", self.web_sha, version_id=NUEVA, reintentar_version=True
         )
         self.assertEqual(self.almacen.objetos[REFERENCIA], self.base_conservada)
-        self.assertFalse(any(evento[0] in ("control", "guardar") for evento in self.almacen.eventos))
+        escrituras = [evento for evento in self.almacen.eventos if evento[0] in ("control", "guardar")]
+        self.assertEqual(len(escrituras), 1)
+        self.assertEqual(escrituras[0][0], "control")
+        self.assertTrue(escrituras[0][1].startswith("modo-activacion/v1/"))
         self.assertEqual(self.ejecutar()["fase"], "confirmada")
         self.assertEqual(self.efectos, ["subir", "desplegar"])
 

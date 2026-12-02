@@ -114,6 +114,104 @@ class DosServiciosTest(unittest.TestCase):
         """
         return self.cliente.estado["ultimaActivacion"]["fase"]
 
+    def test_cursos_doble_reutiliza_fases_nativas_antes_de_la_fachada(self) -> None:
+        """El montaje doble usa las transiciones nativas de Cursos sin promover el principal."""
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        from plataforma_datos.orquestacion.activacion_cursos_ranuras import publicar_cursos_doble
+        from plataforma_datos.orquestacion.almacen_trabajos import recuperar_trabajo
+        from plataforma_datos.orquestacion.consumidor_activacion import Consumidor
+
+        consumidor = Consumidor(self.config, self.cliente)
+        consumidor.trabajo_conservado = recuperar_trabajo(SOLICITUD, 1, "123", self.almacen)
+        consumidor.transicion("reservar")
+        adaptador = modulo.AdaptadorVersiones(self.config, self.trabajos)
+        destino = self.trabajos / "cursos-doble"
+        evidencia = modulo._resolver(consumidor, self.almacen, destino)
+        adaptador.artefacto = {"ruta": str(destino), **evidencia["artefacto"]}
+        modulo._preparar(consumidor, adaptador, evidencia)
+        ancla = {"cursos": self.servido["cursos"]}
+        doble = SimpleNamespace(
+            base=adaptador,
+            comprobar_anterior=Mock(),
+            subir_cursos=lambda: adaptador.operar("subir", servicio="cursos")["versionId"],
+        )
+        publicar_cursos_doble(consumidor, doble, ancla)
+        self.assertEqual(consumidor.actual["fase"], "cursos-confirmado")
+        self.assertEqual(self.efectos, ["subir-cursos", "desplegar-cursos"])
+        self.assertEqual(self.servido["principal"]["versionId"], ANTERIOR)
+        doble.comprobar_anterior.assert_called_once_with(ancla, ancla["cursos"])
+
+    def test_cursos_doble_reconcilia_subida_perdida_sin_repetirla(self) -> None:
+        """Tras perder el acuse solo se acepta una versión identificada por la intención y el inventario."""
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        from plataforma_datos.orquestacion.activacion_cursos_ranuras import publicar_cursos_doble
+        from plataforma_datos.orquestacion.almacen_trabajos import recuperar_trabajo
+        from plataforma_datos.orquestacion.consumidor_activacion import Consumidor
+
+        consumidor = Consumidor(self.config, self.cliente)
+        consumidor.trabajo_conservado = recuperar_trabajo(SOLICITUD, 1, "123", self.almacen)
+        consumidor.transicion("reservar")
+        adaptador = modulo.AdaptadorVersiones(self.config, self.trabajos)
+        destino = self.trabajos / "cursos-doble"
+        evidencia = modulo._resolver(consumidor, self.almacen, destino)
+        adaptador.artefacto = {"ruta": str(destino), **evidencia["artefacto"]}
+        modulo._preparar(consumidor, adaptador, evidencia)
+        ancla = {"cursos": self.servido["cursos"]}
+        doble = SimpleNamespace(
+            base=adaptador,
+            comprobar_anterior=Mock(),
+            subir_cursos=lambda: adaptador.operar("subir", servicio="cursos")["versionId"],
+            buscar_cursos=lambda: [
+                v["versionId"]
+                for v in self.subidas["cursos"]
+                if v["tag"] == SOLICITUD and v["message"] == self.artefacto["sha256Artefacto"]
+            ],
+        )
+        self.perder_efecto = ("subir", "cursos")
+        with self.assertRaises(OSError):
+            publicar_cursos_doble(consumidor, doble, ancla)
+        self.assertEqual(consumidor.actual["fase"], "subiendo-cursos")
+        self.perder_efecto = None
+        publicar_cursos_doble(consumidor, doble, ancla)
+        self.assertEqual(consumidor.actual["fase"], "cursos-confirmado")
+        self.assertEqual(self.efectos, ["subir-cursos", "desplegar-cursos"])
+
+    def test_cursos_doble_reconcilia_despliegue_perdido_sin_repetirlo(self) -> None:
+        """Tras perder el despliegue, solo lo confirma al observar la versión realmente servida."""
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        from plataforma_datos.orquestacion.activacion_cursos_ranuras import publicar_cursos_doble
+        from plataforma_datos.orquestacion.almacen_trabajos import recuperar_trabajo
+        from plataforma_datos.orquestacion.consumidor_activacion import Consumidor
+
+        consumidor = Consumidor(self.config, self.cliente)
+        consumidor.trabajo_conservado = recuperar_trabajo(SOLICITUD, 1, "123", self.almacen)
+        consumidor.transicion("reservar")
+        adaptador = modulo.AdaptadorVersiones(self.config, self.trabajos)
+        destino = self.trabajos / "cursos-doble"
+        evidencia = modulo._resolver(consumidor, self.almacen, destino)
+        adaptador.artefacto = {"ruta": str(destino), **evidencia["artefacto"]}
+        modulo._preparar(consumidor, adaptador, evidencia)
+        ancla = {"cursos": self.servido["cursos"]}
+        doble = SimpleNamespace(
+            base=adaptador,
+            comprobar_anterior=Mock(),
+            subir_cursos=lambda: adaptador.operar("subir", servicio="cursos")["versionId"],
+        )
+        self.perder_efecto = ("desplegar", "cursos")
+        with self.assertRaises(OSError):
+            publicar_cursos_doble(consumidor, doble, ancla)
+        self.assertEqual(consumidor.actual["fase"], "promoviendo-cursos")
+        self.perder_efecto = None
+        publicar_cursos_doble(consumidor, doble, ancla)
+        self.assertEqual(consumidor.actual["fase"], "cursos-confirmado")
+        self.assertEqual(self.efectos, ["subir-cursos", "desplegar-cursos"])
+
     def test_recorrido_completo_publica_primero_cursos_y_confirma_los_dos(self) -> None:
         """Cada Worker se sube y se despliega una sola vez, Cursos antes, y la evidencia guarda los dos anteriores."""
         resultado = self.ejecutar()
@@ -309,6 +407,25 @@ class DosServiciosTest(unittest.TestCase):
         self.assertEqual(self.fase(), "rechazada")
         self.assertEqual(self.cliente.estado["ultimaActivacion"]["error"], "despliegue_no_admitido")
         self.assertEqual(self.efectos, [])
+
+    def test_plan_ancla_activacion_real_previa_sin_activar_nada(self) -> None:
+        """El plan consume la evidencia del flujo real y rechaza otro despliegue o UUID de selector."""
+        from plataforma_datos.orquestacion.planificacion_ranuras import anclar_anterior, planificar
+
+        self.assertEqual(self.ejecutar()["fase"], "confirmada")
+        estado = lectura_activacion.leer_estado({"activacion": self.cliente.estado})
+        previo = estado["ultimaActivacion"]
+        principal = {"deploymentId": DEPLOYMENT, "versiones": [{"versionId": NUEVA, "porcentaje": 100}]}
+        cursos = {"deploymentId": DEPLOYMENT_CURSOS, "versiones": [{"versionId": NUEVA_CURSOS, "porcentaje": 100}]}
+        selector = b"export const ranuraActiva = 'A';\n"
+        ancla = anclar_anterior(previo, principal, cursos, NUEVA, selector)
+        self.assertEqual(ancla["artefacto"], self.artefacto)
+        nuevo = {**self.artefacto, "sha256Artefacto": "4" * 64}
+        antes = list(self.efectos)
+        self.assertEqual(planificar(ancla, principal, nuevo)["reserva"], "B")
+        self.assertEqual(self.efectos, antes)
+        with self.assertRaises(modulo.ErrorActivacion):
+            anclar_anterior(previo, principal, cursos, NUEVA_CURSOS, selector)
 
     def test_lectura_de_las_dos_formas_y_sus_invariantes(self) -> None:
         """La forma de un servicio se sigue leyendo; las fases de Cursos solo existen en la de dos servicios."""

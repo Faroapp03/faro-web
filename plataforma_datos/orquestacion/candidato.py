@@ -257,6 +257,7 @@ def _crear_recibo(  # noqa: PLR0913 - El recibo recibe las mismas opciones explÃ
     *,
     entradas_recuperadas: Path | None = None,
     punto_de_corte_entradas: Path | None = None,
+    historica: bool = False,
 ) -> dict[str, Any]:
     """Reserva el temporal antes de ejecutar y publica bytes completos sin sobrescribir.
 
@@ -276,6 +277,7 @@ def _crear_recibo(  # noqa: PLR0913 - El recibo recibe las mismas opciones explÃ
                 accion,
                 revisar_paquete_pendiente=revisar_paquete_pendiente,
                 fuentes=fuentes,
+                sin_descargar=tuple(FUENTES) if historica else (),
                 entradas_recuperadas=entradas_recuperadas,
                 punto_de_corte_entradas=punto_de_corte_entradas,
             )
@@ -303,6 +305,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("raiz", type=Path)
     parser.add_argument("--recibo", type=Path, required=True)
     parser.add_argument("--revisar-paquete-pendiente", action="store_true")
+    parser.add_argument("--revalidar-historica", action="store_true")
     parser.add_argument("--entradas-recuperadas", type=Path)
     parser.add_argument("--guardar-entradas", action="store_true")
     parser.add_argument(
@@ -314,6 +317,11 @@ def main(argv: list[str] | None = None) -> int:
     argumentos = parser.parse_args(argv)
     try:
         _exigir(not argumentos.recibo.resolve().is_relative_to(argumentos.raiz.resolve()))
+        if argumentos.revalidar_historica:
+            _exigir(argumentos.accion == "comprobar-programada" and argumentos.revisar_paquete_pendiente)
+            _exigir(
+                not argumentos.en_paralelo and not argumentos.entradas_recuperadas and not argumentos.guardar_entradas
+            )
         _exigir(not argumentos.recibo.exists() and not argumentos.recibo.is_symlink())
         if argumentos.entradas_recuperadas is not None:
             # Valen tambiÃ©n en paralelo. El supervisor las retoma solo en las acciones que respetan la cadencia de
@@ -330,6 +338,7 @@ def main(argv: list[str] | None = None) -> int:
             ModoDeLasFuentes(argumentos.en_paralelo, tuple(argumentos.fuente_en_serie)),
             entradas_recuperadas=argumentos.entradas_recuperadas,
             punto_de_corte_entradas=punto_de_corte,
+            historica=argumentos.revalidar_historica,
         )
     except (OSError, ValueError):
         print("No se pudo preparar el recibo del candidato.", file=sys.stderr)

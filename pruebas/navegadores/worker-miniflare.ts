@@ -5,9 +5,13 @@
 // Miniflare da un id aleatorio en cada arranque y la etiqueta vacía: no es la versión desplegada, y
 // /mantenimiento/construccion sigue exigiendo el token OIDC de GitHub, que aquí no existe.
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { leerDescriptorArtefactoCloudflare } from '../../herramientas/cloudflare/artefacto.ts';
+import { montarAssetsDeEntrega } from '../../herramientas/cloudflare/assets-de-entrega.ts';
 import { BANDERAS_DE_CURSOS, BANDERAS_DEL_PRINCIPAL } from '../../herramientas/cloudflare/compatibilidad.ts';
 
 /** Los nombres de las instalaciones de ensayo (wrangler.ensayo.jsonc y wrangler.ensayo-cursos.jsonc). */
@@ -42,14 +46,14 @@ interface Modulo {
  * @param carpeta - La carpeta del Worker construido (`worker` o `worker-cursos`).
  * @returns Los módulos, el script primero y los datos en orden.
  */
-export function modulosDelWorker(carpeta: string): readonly Modulo[] {
+export function modulosDelWorker(carpeta: string, sinDatos = false): readonly Modulo[] {
   const script = join(carpeta, 'worker.mjs');
   assert.ok(existsSync(script), `Falta el script del Worker en ${basename(carpeta)}/worker.mjs`);
   const datos = readdirSync(carpeta, { recursive: true, withFileTypes: true })
     .filter((entrada) => entrada.isFile() && entrada.name.endsWith('.json') && basename(entrada.parentPath) === 'datos')
     .map((entrada) => join(entrada.parentPath, entrada.name))
     .sort();
-  assert.ok(datos.length, `El Worker de ${basename(carpeta)} debe contener módulos de datos`);
+  assert.ok(sinDatos || datos.length, `El Worker de ${basename(carpeta)} debe contener módulos de datos`);
   return [{ type: 'ESModule', path: script }, ...datos.map((path): Modulo => ({ type: 'Data', path }))];
 }
 
@@ -62,7 +66,18 @@ export function modulosDelWorker(carpeta: string): readonly Modulo[] {
  * @param opciones - Los bindings sintéticos y la persistencia.
  * @returns Las opciones v4, el Worker principal primero (el que recibe `dispatchFetch`).
  */
-export function opcionesDelWorkerConstruido(directorio: string, opciones: OpcionesDelWorkerConstruido) {
+type ActivosCompactos = { readonly principal: string; readonly cursos: string; readonly oficial: boolean };
+const ASSETS_TRAS_WORKER = {
+  binding: 'ASSETS',
+  run_worker_first: true,
+  routerConfig: { has_user_worker: true },
+  assetConfig: { html_handling: 'none', not_found_handling: 'none' },
+};
+export function opcionesDelWorkerConstruido(
+  directorio: string,
+  opciones: OpcionesDelWorkerConstruido,
+  compacto?: ActivosCompactos,
+) {
   const worker = join(directorio, 'worker');
   const cursos = join(directorio, 'worker-cursos');
   const conCursos = existsSync(cursos);
@@ -75,14 +90,11 @@ export function opcionesDelWorkerConstruido(directorio: string, opciones: Opcion
         name: NOMBRE_DEL_WORKER,
         modules: modulosDelWorker(worker),
         modulesRoot: worker,
-        assets: {
-          directory: join(directorio, 'web'),
-          binding: 'ASSETS',
-          run_worker_first: true,
-          routerConfig: { has_user_worker: true },
-          assetConfig: { html_handling: 'none', not_found_handling: 'none' },
+        assets: { ...ASSETS_TRAS_WORKER, directory: compacto?.principal ?? join(directorio, 'web') },
+        durableObjects: {
+          REGISTRO_SOCIOS: { className: 'AccesoPublicoDurable', useSQLite: true },
+          ...(compacto?.oficial ? { CALCULO_CONSULTAS: { className: 'ConsultasDurable', useSQLite: true } } : {}),
         },
-        durableObjects: { REGISTRO_SOCIOS: { className: 'AccesoPublicoDurable', useSQLite: true } },
         versionMetadata: 'CF_VERSION_METADATA',
         bindings: { ...opciones.bindings },
         ...(conCursos ? { serviceBindings: { CURSOS: NOMBRE_DEL_WORKER_DE_CURSOS } } : {}),
@@ -93,8 +105,15 @@ export function opcionesDelWorkerConstruido(directorio: string, opciones: Opcion
               ...comunes,
               compatibilityFlags: BANDERAS_DE_COMPATIBILIDAD.cursos,
               name: NOMBRE_DEL_WORKER_DE_CURSOS,
-              modules: modulosDelWorker(cursos),
+              modules: modulosDelWorker(cursos, compacto !== undefined),
               modulesRoot: cursos,
+              ...(compacto
+                ? {
+                    assets: { ...ASSETS_TRAS_WORKER, directory: compacto.cursos },
+                    durableObjects: { CALCULO_CURSOS: { className: 'CursosDurable', useSQLite: true } },
+                    versionMetadata: 'CF_VERSION_METADATA',
+                  }
+                : {}),
             },
           ]
         : []),
@@ -114,5 +133,43 @@ export function opcionesDelWorkerConstruido(directorio: string, opciones: Opcion
  */
 export function abrirWorkerConstruido(directorio: string, opciones: OpcionesDelWorkerConstruido): WorkerLocal {
   const { Miniflare, convertV4MiniflareOptions } = createRequire(import.meta.url)('miniflare');
-  return new Miniflare(convertV4MiniflareOptions(opcionesDelWorkerConstruido(directorio, opciones)));
+  const ruta = join(directorio, 'artefacto.json');
+  const descriptor = existsSync(ruta)
+    ? leerDescriptorArtefactoCloudflare(ruta, createHash('sha256').update(readFileSync(ruta)).digest('hex'))
+    : undefined;
+  if (descriptor?.version !== 2) {
+    return new Miniflare(convertV4MiniflareOptions(opcionesDelWorkerConstruido(directorio, opciones)));
+  }
+  const temporal = mkdtempSync(join(tmpdir(), 'workerd-assets-'));
+  const limpiar = () => rmSync(temporal, { recursive: true, force: true });
+  try {
+    const montar = (servicio: 'principal' | 'cursos') => {
+      const carpeta = join(temporal, servicio);
+      mkdirSync(carpeta);
+      const assets = montarAssetsDeEntrega(directorio, carpeta, servicio, descriptor);
+      assert.ok(assets);
+      return assets;
+    };
+    const compacto = {
+      principal: montar('principal'),
+      cursos: montar('cursos'),
+      oficial: descriptor.destino === 'oficial',
+    };
+    const worker: WorkerLocal = new Miniflare(
+      convertV4MiniflareOptions(opcionesDelWorkerConstruido(directorio, opciones, compacto)),
+    );
+    return {
+      dispatchFetch: (url, init) => worker.dispatchFetch(url, init),
+      async dispose() {
+        try {
+          await worker.dispose();
+        } finally {
+          limpiar();
+        }
+      },
+    };
+  } catch (error) {
+    limpiar();
+    throw error;
+  }
 }

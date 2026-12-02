@@ -4,6 +4,7 @@ import type { OfertaDeFormacion } from '../../motores/cursos/src/index.ts';
 import type { UsoConectividad } from '../administracion/accesos.ts';
 import type { DatosGlobales } from '../datos-globales/datos.ts';
 import type { Datos, PoliticaReferencias } from '../dominio/tipos-paquete.ts';
+import type { ObtenerDatosGlobales } from '../plataforma/datos-globales.ts';
 import type { PuertaDelMotor } from '../plataforma/motor-de-cursos.ts';
 import type { Firmador } from '../seguridad/firma.ts';
 import { claveDeRed, type Limitadores } from '../seguridad/limitador.ts';
@@ -22,6 +23,8 @@ export interface ContextoApi {
   readonly registrarAcceso: (uso: UsoConectividad) => Promise<void>;
   readonly datos: Datos;
   readonly datosGlobales?: DatosGlobales | null;
+  readonly obtenerDatosGlobales?: ObtenerDatosGlobales;
+  readonly obtenerPaquete?: (senal?: AbortSignal) => Promise<Datos>;
   readonly motorDeCursos: PuertaDelMotor;
   readonly firmador: Firmador;
   readonly politica: PoliticaReferencias;

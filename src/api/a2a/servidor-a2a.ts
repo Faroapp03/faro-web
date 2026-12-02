@@ -13,6 +13,7 @@ import { esConsultaOperativa } from '../campos-operativos.ts';
 import type { ContextoApi } from '../contexto-api.ts';
 import { TIPO_JSON } from '../errores.ts';
 import { cabecerasApi, respuestaPreflight } from '../http.ts';
+import { ambitoDeConsulta } from '../mcp/consultas.ts';
 import type { Respondido } from '../mcp/despacho.ts';
 import { fechaParaHerramienta, HERRAMIENTA_DE_BUSQUEDA, llamarHerramientaConElMotor } from '../mcp/herramientas.ts';
 import { CODIGO, ErrorMcp, errorRpc, type IdPeticion, leerMensaje, respuestaRpc } from '../mcp/protocolo.ts';
@@ -92,13 +93,7 @@ async function enviarMensaje(
 ) {
   const mensaje = solicitud.parametros.message;
   const pedido = pedidoDe(mensaje);
-  const ambito = {
-    datos: contexto.datos,
-    ...(contexto.datosGlobales !== undefined ? { datosGlobales: contexto.datosGlobales } : {}),
-    politica: contexto.politica,
-    hoy: fechaParaHerramienta(servidor, pedido.name),
-    puertaDeCursos: contexto.motorDeCursos,
-  };
+  const ambito = ambitoDeConsulta(contexto, fechaParaHerramienta(servidor, pedido.name), solicitud.peticion.signal);
   const uso = { canal: 'a2a', habilidad: esConsultaOperativa(pedido.name) ? pedido.name : 'no_identificada' } as const;
   const resultado = await conRegistroOperativo(contexto, solicitud.peticion, uso, () =>
     llamarHerramientaConElMotor(ambito, pedido),

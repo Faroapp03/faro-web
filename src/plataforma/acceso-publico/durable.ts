@@ -136,9 +136,10 @@ import {
 } from './activacion-almacen.ts';
 import { esRutaActivacionDurable, operarActivacionDurable } from './activacion-durable.ts';
 import { esRutaAutoridadPanel, operarAutoridadPanel } from './autoridad-panel-durable.ts';
-import { AlmacenSesionAvisosSqlite, responderPanelConSesionDurable } from './avisos-destino-durable.ts';
+import { responderPanelConSesionDurable } from './avisos-destino-durable.ts';
 import { accesosDiferidos, institucionesDiferidas } from './capacidades-diferidas.ts';
 import { leerTransicionCierreDurable, RUTA_CIERRE_SIN_RECIBO_DURABLE } from './cierre-sin-recibo-durable.ts';
+import { RUTA_CONSULTA_PORTAL, responderConsultaPortal } from './consulta-portal-durable.ts';
 import { type AlmacenDatosDelPanel, leerDatosDelPanelDurable, RUTA_DATOS_PANEL } from './datos-panel-durable.ts';
 import type { ObservacionDelPanel } from './datos-trabajo-sqlite.ts';
 import {
@@ -158,6 +159,12 @@ import {
   leerRespuestaPrivada,
 } from './durable-mensajes.ts';
 import {
+  NOMBRE_DEL_REGISTRO,
+  ORIGEN_DEL_REGISTRO,
+  RUTA_ENTRADA_DURABLE,
+  responderEntradaPortalDurable,
+} from './entrada-portal-durable.ts';
+import {
   esRutaInstitucionesDurable,
   MAX_RESPUESTA_INSTITUCIONES,
   operarInstitucionesDurable,
@@ -169,10 +176,12 @@ import {
   programadorDelObjetoDurable,
 } from './mantenimiento-durable.ts';
 import { registrarFalloDurable, reservarProgramadaDurable } from './programacion-almacen.ts';
+import { leerRanurasDurable, pasoRanurasDurable, reservarRanurasDurable } from './ranuras-almacen.ts';
 import { responderOperacionPrivada } from './respuesta-durable.ts';
 import { operarSesionDurable } from './sesion-durable.ts';
 import { esRutaSesionPortal, operarSesionPortal } from './sesion-portal-durable.ts';
 import { AlmacenSesionPortalSqlite } from './sesion-portal-sqlite.ts';
+import { AlmacenSesionRanurasSqlite } from './sesion-ranuras-sqlite.ts';
 import { AlmacenPublicoSqlite, esJtiPublico, type FilaSql, type SqlAccesoPublico, type ValorSql } from './sqlite.ts';
 import {
   esRutaTrabajosDurable,
@@ -197,8 +206,6 @@ import {
 
 export { AlmacenPublicoNoDisponible } from './durable-mensajes.ts';
 
-const URL_PRIVADA = 'https://registro-socios.invalid';
-const NOMBRE = 'registro-publico-v1';
 export interface EstadoAccesoPublicoDurable {
   readonly storage: Partial<AlarmasRegistroDurable> & {
     readonly sql: { exec(sql: string, ...valores: ValorSql[]): { toArray(): FilaSql[] } };
@@ -229,6 +236,14 @@ function politicaValida(entrada: unknown): PoliticaControles | undefined {
     return undefined;
   }
 }
+function peticionRegistroValida(peticion: Request, url: URL): boolean {
+  return (
+    url.origin === ORIGEN_DEL_REGISTRO &&
+    url.href === `${ORIGEN_DEL_REGISTRO}${url.pathname}` &&
+    peticion.method === 'POST'
+  );
+}
+
 function responder(valor: unknown, status: number = ESTADO_HTTP.correcto): Response {
   return new Response(JSON.stringify(valor), {
     status,
@@ -246,7 +261,7 @@ export function sqlDelObjetoDurable(storage: EstadoAccesoPublicoDurable['storage
 /** SQLite DO real en producción; el ensayo local sustituye exclusivamente el motor SQL, sin simular su despliegue. */
 export class AccesoPublicoDurable {
   private readonly almacen: AlmacenPublicoSqlite;
-  private readonly sesion: AlmacenSesionAvisosSqlite;
+  private readonly sesion: AlmacenSesionRanurasSqlite;
   private readonly sesionPortal: AlmacenSesionPortalSqlite;
   private readonly variablesVigilante: VariablesDelEntorno;
   private readonly mantenimiento: ProgramadorAlarmaDurable;
@@ -258,9 +273,11 @@ export class AccesoPublicoDurable {
     this.almacen = new AlmacenPublicoSqlite(sql, {
       maxClientes: LIMITES_CONECTIVIDAD.instituciones,
     });
-    this.sesion = new AlmacenSesionAvisosSqlite(sql, {
-      cubrir: (fecha, escribir) => this.mantenimiento.cubrir(fecha, escribir),
-    });
+    this.sesion = new AlmacenSesionRanurasSqlite(
+      sql,
+      { cubrir: (fecha, escribir) => this.mantenimiento.cubrir(fecha, escribir) },
+      { pin: _entorno.FARO_PUENTE_CODIGO, metadata: _entorno.CF_VERSION_METADATA },
+    );
     this.sesionPortal = new AlmacenSesionPortalSqlite(sql);
     this.mantenimiento = programadorDelObjetoDurable(estado.storage, sql, this.sesion, this.sesionPortal);
     this.instituciones = institucionesDiferidas(this.sesion);
@@ -273,8 +290,18 @@ export class AccesoPublicoDurable {
   }
   async fetch(peticion: Request): Promise<Response> {
     const url = new URL(peticion.url);
-    if (url.origin !== URL_PRIVADA || url.href !== `${URL_PRIVADA}${url.pathname}` || peticion.method !== 'POST') {
+    if (!peticionRegistroValida(peticion, url)) {
       return responder({ error: 'solicitud_invalida' }, ESTADO_HTTP.solicitudIncorrecta);
+    }
+    if (url.pathname === RUTA_CONSULTA_PORTAL) {
+      return responderConsultaPortal(peticion, this.variablesVigilante, this.sesionPortal);
+    }
+    if (url.pathname === RUTA_ENTRADA_DURABLE) {
+      return responderEntradaPortalDurable(peticion, this.variablesVigilante, {
+        limite: this.sesion,
+        sesiones: this.sesionPortal,
+        mantenimiento: this.mantenimiento,
+      });
     }
     let cuerpo: unknown;
     try {
@@ -442,9 +469,9 @@ export class AlmacenPublicoDurable
       }
       causa = 'transporte-registro';
       return await conPlazo(plazoDeLaRuta(ruta, this.tiempoLimiteMs), async (signal) => {
-        const remoto = this.espacio.get(this.espacio.idFromName(NOMBRE));
+        const remoto = this.espacio.get(this.espacio.idFromName(NOMBRE_DEL_REGISTRO));
         const respuesta = await remoto.fetch(
-          new Request(`${URL_PRIVADA}${ruta}`, {
+          new Request(`${ORIGEN_DEL_REGISTRO}${ruta}`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: texto,
@@ -735,6 +762,27 @@ export class AlmacenPublicoDurable
   }
   async leerActivacionPrivada(): Promise<EstadoActivacionPrivado> {
     return this.enviar('/activacion/leer', {}, leerEstadoActivacionPrivado);
+  }
+  async reservarRanuras(
+    solicitud: Parameters<typeof reservarRanurasDurable>[1],
+    identidad: IdentidadEjecucionGitHub,
+    ancla: unknown,
+  ) {
+    return reservarRanurasDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), solicitud, identidad, ancla);
+  }
+  async leerRanuras(solicitud: ReferenciaTrabajo, identidad: IdentidadEjecucionGitHub) {
+    return leerRanurasDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), solicitud, identidad);
+  }
+  async pasoRanuras(
+    solicitud: ReferenciaTrabajo,
+    identidad: IdentidadEjecucionGitHub,
+    paso: unknown,
+    revision: number,
+  ) {
+    return pasoRanurasDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), solicitud, identidad, {
+      paso,
+      revision,
+    });
   }
   async reservarActivacion(...argumentos: ArgumentosReserva) {
     return reservarActivacionEnDurable((ruta, cuerpo, leer) => this.enviar(ruta, cuerpo, leer), ...argumentos);

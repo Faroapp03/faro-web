@@ -12,10 +12,12 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { connect } from 'node:http2';
 import { after, test } from 'node:test';
 import { ESTADO_HTTP } from '../../src/comun/estados-http.ts';
+import { terminarGrupos } from '../ayudas/procesos-de-prueba.ts';
 import { CONDICIONES, identidadDe } from './presupuesto-condiciones.mjs';
 import { escenarioMedido } from './presupuesto-ejecucion.mjs';
 import { medir } from './presupuesto-medida.mjs';
@@ -402,18 +404,25 @@ test('matarArbol termina un huérfano conocido y también sus descendientes', as
  * pasan de `VIVOS_DEL_LANZADOR`: los hijos que lance después de una toma de `ps` no constan en ella.
  */
 const VIVOS_DEL_LANZADOR = 20;
+const INTERVALO_DE_LANZAMIENTO_MS = 10;
+const VIDA_DEL_LANZADOR_MS = 6_000;
 const LANZADOR = `
 const { spawn } = require('node:child_process');
 const { writeSync } = require('node:fs');
 const vivos = [];
+const fin = performance.now() + ${VIDA_DEL_LANZADOR_MS};
 function lanzar() {
+  if (performance.now() >= fin) {
+    writeSync(1, 'PLAZO_VENCIDO\\n');
+    process.exit(1);
+  }
   const hijo = spawn('/bin/sleep', ['60'], { stdio: 'ignore' });
   writeSync(1, hijo.pid + '\\n');
   vivos.push(hijo);
   if (vivos.length > ${VIVOS_DEL_LANZADOR}) {
     vivos.shift().kill('SIGKILL');
   }
-  setImmediate(lanzar);
+  setTimeout(lanzar, ${INTERVALO_DE_LANZAMIENTO_MS});
 }
 lanzar();
 `;
@@ -426,25 +435,46 @@ ${ESPERA_SIN_FIN}
 /** Los hijos que el lanzador ha dicho antes de llamar a matarArbol(). */
 const LANZADOS_ANTES = 50;
 
-test('matarArbol no deja escapar a los hijos que lanza un proceso del árbol mientras lo recorre', async () => {
-  const raiz = spawn(process.execPath, ['-e', RAIZ_DEL_LANZADOR], { stdio: ['ignore', 'pipe', 'ignore'] });
+async function comprobarCierreDelArbol(terminar) {
+  const raiz = spawn(process.execPath, ['-e', RAIZ_DEL_LANZADOR], {
+    detached: true,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  assert.ok(raiz.pid);
   let texto = '';
   raiz.stdout.on('data', (trozo) => {
     texto += trozo;
   });
-  const cerrada = new Promise((ok) => raiz.stdout.once('end', ok));
   const lanzados = () => texto.split('\n').filter(Boolean).map(Number);
+  let cerrado = false;
   try {
     assert.ok(await hastaQue(() => lanzados().length >= LANZADOS_ANTES, ESPERA_MS), 'El lanzador ya lanza hijos');
-    matarArbol(raiz.pid);
+    terminar(raiz.pid);
     // Sin la raíz ni el lanzador, la salida se cierra: ya consta cada PID que el lanzador llegó a escribir.
     raiz.kill('SIGKILL');
-    await cerrada;
-    assert.ok(await hastaQue(() => !lanzados().some(vivo), ESPERA_MS), 'Ningún hijo del lanzador sigue vivo');
-  } finally {
-    for (const pid of lanzados().filter(vivo)) {
-      process.kill(pid, 'SIGKILL');
+    if (!raiz.stdout.readableEnded) {
+      await once(raiz.stdout, 'end', { signal: AbortSignal.timeout(ESPERA_MS) });
     }
-    raiz.kill('SIGKILL');
+    assert.ok(!texto.includes('PLAZO_VENCIDO'), 'El lanzador seguía activo cuando se recogió el árbol');
+    assert.ok(await hastaQue(() => !lanzados().some(vivo), ESPERA_MS), 'Ningún hijo del lanzador sigue vivo');
+    cerrado = true;
+  } finally {
+    // Solo se recoge el grupo como respaldo si el ensayo no pudo confirmar el cierre.
+    if (!cerrado) {
+      assert.deepEqual(await terminarGrupos([raiz.pid]), [], 'El grupo de la prueba queda cerrado');
+    }
   }
+}
+
+test('matarArbol no deja escapar a los hijos que lanza un proceso del árbol mientras lo recorre', () =>
+  comprobarCierreDelArbol(matarArbol));
+
+test('un fallo al observar el árbol conserva el error y recoge el grupo del lanzador', async () => {
+  const fallo = new Error('Tabla de procesos no disponible para esta prueba');
+  await assert.rejects(
+    comprobarCierreDelArbol(() => {
+      throw fallo;
+    }),
+    (error) => error === fallo,
+  );
 });

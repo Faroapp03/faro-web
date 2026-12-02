@@ -301,9 +301,42 @@ class EjecutarMantenimientoTest(unittest.TestCase):
                 )
             self.assertEqual(codigo, 0)
             self.assertEqual(activar.call_args.kwargs["reconciliar"], accion == "reconciliar")
+            self.assertFalse(activar.call_args.kwargs["dos_ranuras"])
             self.assertEqual(activar.call_args.args[0].ejecucion.run_id, "123")
             self.assertEqual(activar.call_args.args[0].configuracion_cloudflare_cursos, cursos)
             motor.assert_not_called()
+
+    def test_cli_modo_doble_es_explicito(self) -> None:
+        """El selector de la CLI solo habilita la vía doble cuando aparece expresamente."""
+        configuracion = self.raiz / "entidad.json"
+        cursos = self.raiz / "cursos.json"
+        configuracion.write_text("{}")
+        cursos.write_text("{}")
+        with (
+            patch.dict(os.environ, self.entorno, clear=True),
+            patch.object(cli, "_checkout_limpio"),
+            patch.object(cli, "configuracion_privada", return_value=Mock()),
+            patch.object(cli, "AlmacenS3"),
+            patch.object(cli, "ClienteMantenimientoGitHub"),
+            patch.object(cli, "activar_trabajo", return_value={"fase": "confirmada"}) as activar,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            codigo = cli.main(
+                [
+                    "activar",
+                    str(self.checkout),
+                    str(self.trabajo),
+                    "--configuracion-cloudflare",
+                    str(configuracion),
+                    "--configuracion-cloudflare-cursos",
+                    str(cursos),
+                    "--origen-publico",
+                    "https://publico.test",
+                    "--dos-ranuras",
+                ]
+            )
+        self.assertEqual(codigo, 0)
+        self.assertTrue(activar.call_args.kwargs["dos_ranuras"])
 
     def test_la_salida_publica_del_ciclo_solo_lleva_campos_cerrados(self) -> None:
         """Lo que imprime el supervisor llega al registro público del job: ni la identidad de la ejecución ni su valor.

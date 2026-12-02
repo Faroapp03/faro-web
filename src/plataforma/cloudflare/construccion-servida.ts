@@ -1,5 +1,12 @@
 /** Identidad y huella de la versión que atiende la petición; son lecturas sin efectos. */
 
+import {
+  type AutorizarComprobacionReserva,
+  ID_COMPROBACION,
+  mismaAutorizacionReserva,
+  type PuertoComprobacionReserva,
+  type SolicitudComprobacionReserva,
+} from '../../administracion/comprobacion-reserva.ts';
 import { configuracionAdministrativaDelEntorno } from '../../administracion/configuracion.ts';
 import { configuracionActualizacionDelEntorno } from '../../administracion/configuracion-actualizacion.ts';
 import {
@@ -7,11 +14,16 @@ import {
   FalloDisponibilidad,
   registrar503,
 } from '../../administracion/diagnostico-disponibilidad.ts';
-import { type ConfianzaOidcGitHub, crearVerificadorOidcGitHub } from '../../administracion/oidc-github.ts';
+import {
+  type ConfianzaOidcGitHub,
+  crearVerificadorOidcGitHub,
+  type IdentidadEjecucionGitHub,
+} from '../../administracion/oidc-github.ts';
 import {
   PLAZO_PRUEBA_MANIFIESTO_MS,
   PLAZO_RECEPTOR_MANTENIMIENTO_MS,
 } from '../../administracion/plazos-mantenimiento.ts';
+import { type PuertoComprobacionPuente, pinPuenteDeLaVersion } from '../../administracion/puente-codigo.ts';
 import { PlazoAgotado } from '../../api/errores.ts';
 import { dentroDelPlazo } from '../../api/plazo.ts';
 import type { VariablesDelEntorno } from '../../comun/entorno.ts';
@@ -22,6 +34,17 @@ import type { AlmacenDeArchivos } from './activos-publicos.ts';
 
 export const RUTA_CONSTRUCCION_SERVIDA = '/mantenimiento/construccion';
 const CONSULTA_MANIFIESTO = '?prueba=manifiesto';
+const CONSULTA_PUENTE = '?prueba=puente';
+const CONSULTA_RESERVA = /^\?prueba=reserva&solicitudId=([a-f0-9-]{36})&revisionReserva=([1-9][0-9]{0,15})$/u;
+export interface AccesoComprobacionReserva {
+  readonly autorizar: AutorizarComprobacionReserva;
+  readonly comprobar: PuertoComprobacionReserva;
+}
+interface RecursosDeConstruccion {
+  readonly assets?: AlmacenDeArchivos;
+  readonly acceso?: AccesoComprobacionReserva;
+  readonly comprobarPuente?: PuertoComprobacionPuente;
+}
 const RUTA_MANIFIESTO = '/firmas/manifiesto.json';
 const MAX_MANIFIESTO_BYTES = 8_388_608; // 8 MiB, igual que el cotejo público del cliente.
 const BASE_HEXADECIMAL = 16;
@@ -57,6 +80,14 @@ class RechazoLectura extends FalloDisponibilidad {
     this.estado = estado;
   }
 }
+function solicitudDeReserva(peticion: Request, ruta: string): SolicitudComprobacionReserva | null {
+  const partes = peticion.url.startsWith(ruta) ? CONSULTA_RESERVA.exec(peticion.url.slice(ruta.length)) : null;
+  const solicitudId = partes?.[1];
+  const revisionReserva = Number(partes?.[2]);
+  return solicitudId && ID_COMPROBACION.test(solicitudId) && Number.isSafeInteger(revisionReserva)
+    ? { solicitudId, revisionReserva }
+    : null;
+}
 function frontera(peticion: Request, variables: VariablesDelEntorno) {
   if (variables.FARO_ADMINISTRACION === undefined || variables.FARO_ADMINISTRACION === 'no') {
     throw new RechazoLectura(ESTADO_HTTP.noEncontrado, 'ruta_no_encontrada');
@@ -67,7 +98,9 @@ function frontera(peticion: Request, variables: VariablesDelEntorno) {
   }
   const url = `${configuracion.origen}${RUTA_CONSTRUCCION_SERVIDA}`;
   const pideManifiesto = peticion.url === url + CONSULTA_MANIFIESTO;
-  if (peticion.url !== url && !pideManifiesto) {
+  const reserva = solicitudDeReserva(peticion, url);
+  const pidePuente = peticion.url === url + CONSULTA_PUENTE;
+  if (peticion.url !== url && !pideManifiesto && !pidePuente && !reserva) {
     throw new RechazoLectura(ESTADO_HTTP.noEncontrado, 'ruta_no_encontrada');
   }
   if (peticion.method !== 'GET') {
@@ -85,7 +118,14 @@ function frontera(peticion: Request, variables: VariablesDelEntorno) {
   if (!actualizacion) {
     throw new RechazoLectura(ESTADO_HTTP.noDisponible, 'no_disponible', 'capacidad-no-montada');
   }
-  return { origen: configuracion.origen, confianza: actualizacion.confianza, token, pideManifiesto };
+  return {
+    origen: configuracion.origen,
+    confianza: actualizacion.confianza,
+    token,
+    pideManifiesto,
+    pidePuente,
+    reserva,
+  };
 }
 function versionId(metadata: unknown): string {
   if (
@@ -182,14 +222,78 @@ function respuestaDelError(causa: unknown, peticion: Request): Response {
 }
 type Verificador = ReturnType<typeof crearVerificadorOidcGitHub>;
 type VerificadorDe = (origen: string, confianza: ConfianzaOidcGitHub) => Verificador;
+async function comprobarReservaAutorizada(
+  contexto: {
+    readonly solicitud: SolicitudComprobacionReserva;
+    readonly identidad: IdentidadEjecucionGitHub;
+    readonly versionId: string;
+  },
+  acceso: AccesoComprobacionReserva | undefined,
+  senal: AbortSignal,
+): Promise<Response> {
+  if (!acceso) {
+    return error(ESTADO_HTTP.noEncontrado, 'ruta_no_encontrada');
+  }
+  const { solicitud, identidad, versionId } = contexto;
+  const autorizacion = await acceso.autorizar(solicitud, identidad);
+  senal.throwIfAborted();
+  if (!autorizacion || autorizacion.versionIdPrincipal !== versionId) {
+    return error(ESTADO_HTTP.conflicto, 'reserva_no_autorizada');
+  }
+  if (!(await acceso.comprobar(autorizacion, senal))) {
+    return error(ESTADO_HTTP.noDisponible, 'reserva_no_disponible');
+  }
+  senal.throwIfAborted();
+  if (!mismaAutorizacionReserva(await acceso.autorizar(solicitud, identidad), autorizacion)) {
+    return error(ESTADO_HTTP.conflicto, 'reserva_no_autorizada');
+  }
+  senal.throwIfAborted();
+  const { versionIdCursos, huellaPaquete, sha256ManifiestoPaquete, sha256Artefacto } = autorizacion;
+  return respuesta(ESTADO_HTTP.correcto, {
+    version: 1,
+    versionId,
+    versionIdCursos,
+    huellaPaquete,
+    sha256ManifiestoPaquete,
+    sha256Artefacto,
+  });
+}
+async function responderPuente(
+  pinCrudo: unknown,
+  contexto: { identidad: IdentidadEjecucionGitHub; versionId: string },
+  comprobar: PuertoComprobacionPuente | undefined,
+  senal: AbortSignal,
+): Promise<Response> {
+  const { identidad, versionId } = contexto;
+  const pin = pinPuenteDeLaVersion(pinCrudo);
+  if (!comprobar || !pin || pin.ranuras[pin.ranura].revisionCodigo !== identidad.sha) {
+    return error(ESTADO_HTTP.noEncontrado, 'ruta_no_encontrada');
+  }
+  if (!(await comprobar(pin, versionId, senal))) {
+    return error(ESTADO_HTTP.noDisponible, 'no_disponible');
+  }
+  senal.throwIfAborted();
+  return respuesta(ESTADO_HTTP.correcto, { ...pin, versionId });
+}
+
 async function responderLectura(
   peticion: Request,
   variables: VariablesDelEntorno,
-  { metadata, assets }: { metadata: unknown; assets: AlmacenDeArchivos | undefined },
+  {
+    metadata,
+    assets,
+    acceso,
+    comprobarPuente,
+  }: {
+    metadata: unknown;
+    assets: AlmacenDeArchivos | undefined;
+    acceso: AccesoComprobacionReserva | undefined;
+    comprobarPuente: PuertoComprobacionPuente | undefined;
+  },
   verificadorDe: VerificadorDe,
 ): Promise<Response> {
   try {
-    const { origen, confianza, token, pideManifiesto } = frontera(peticion, variables);
+    const { origen, confianza, token, pideManifiesto, pidePuente, reserva } = frontera(peticion, variables);
     const verificar = verificadorDe(origen, confianza);
     return await dentroDelPlazo(
       async (senal) => {
@@ -199,6 +303,21 @@ async function responderLectura(
           throw new RechazoLectura(ESTADO_HTTP.noAutenticado, 'no_autorizado');
         }
         const construccion = { version: 1, versionId: versionId(metadata) };
+        if (reserva) {
+          return comprobarReservaAutorizada(
+            { solicitud: reserva, identidad, versionId: construccion.versionId },
+            acceso,
+            senal,
+          );
+        }
+        if (pidePuente) {
+          return responderPuente(
+            variables.FARO_PUENTE_CODIGO,
+            { identidad, versionId: construccion.versionId },
+            comprobarPuente,
+            senal,
+          );
+        }
         if (!pideManifiesto) {
           return respuesta(ESTADO_HTTP.correcto, construccion);
         }
@@ -208,7 +327,7 @@ async function responderLectura(
         const sha256ManifiestoWeb = await huellaDelManifiesto(origen, assets, senal);
         return respuesta(ESTADO_HTTP.correcto, { ...construccion, sha256ManifiestoWeb });
       },
-      pideManifiesto ? PLAZO_PRUEBA_MANIFIESTO_MS : PLAZO_RECEPTOR_MANTENIMIENTO_MS,
+      pideManifiesto || pidePuente || reserva ? PLAZO_PRUEBA_MANIFIESTO_MS : PLAZO_RECEPTOR_MANTENIMIENTO_MS,
       peticion.signal,
     );
   } catch (causa) {
@@ -233,7 +352,7 @@ export function crearLectorConstruccionServida({
   peticion: Request,
   variables: VariablesDelEntorno,
   metadata: unknown,
-  assets?: AlmacenDeArchivos,
+  recursos?: AlmacenDeArchivos | RecursosDeConstruccion,
 ) => Promise<Response> {
   let cache: { clave: string; verificar: Verificador } | undefined;
   const verificadorDe: VerificadorDe = (origen, confianza) => {
@@ -243,6 +362,9 @@ export function crearLectorConstruccionServida({
     }
     return cache.verificar;
   };
-  return (peticion, variables, metadata, assets) =>
-    responderLectura(peticion, variables, { metadata, assets }, verificadorDe);
+  return (peticion, variables, metadata, recursos) => {
+    const { assets, acceso, comprobarPuente } =
+      recursos && 'fetch' in recursos ? { assets: recursos } : (recursos ?? {});
+    return responderLectura(peticion, variables, { metadata, assets, acceso, comprobarPuente }, verificadorDe);
+  };
 }

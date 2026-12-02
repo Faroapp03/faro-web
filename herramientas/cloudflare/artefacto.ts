@@ -14,6 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { paqueteDeManifiesto } from '../../src/plataforma/node/paquete-publicado.ts';
 import { RUTAS } from '../../src/plataforma/node/rutas.ts';
 import { versionDelPaquete } from '../../src/plataforma/paquete-publicado.ts';
@@ -22,6 +23,7 @@ import { leerManifiesto } from '../../web/scripts/firmas/manifiesto-firmado.js';
 import { orden } from '../comun/opciones.ts';
 import { comprobarFirmaPublicada, FirmaImposible } from '../firmas/firmar-manifiesto.ts';
 import { vaEnElManifiesto } from '../web/manifiesto-del-dispositivo.ts';
+import { MAX_BLOQUE_RUNTIME, MAX_GZIP_WORKER_RUNTIME, verificarActivosRuntime } from './activos-de-runtime.ts';
 import type { ConstruccionCloudflare, WebConstruida } from './comprobar-construccion.ts';
 
 const DESCRIPTOR = 'artefacto.json';
@@ -54,7 +56,7 @@ interface Archivo {
   readonly sha256: string;
 }
 export interface DescriptorArtefactoCloudflare {
-  readonly version: 1;
+  readonly version: 1 | 2;
   readonly destino?: 'privado' | 'oficial';
   readonly revisionCodigo: string;
   readonly huellaPaquete: string;
@@ -90,6 +92,9 @@ function rutaValida(ruta: unknown): asserts ruta is string {
   exigir(
     /^worker(-cursos)?\/worker\.mjs$/.test(ruta) ||
       /^worker(-cursos)?\/datos\/[a-z0-9-]+\.json$/.test(ruta) ||
+      /^runtime\/(?:principal|cursos)\/(?:manifiesto\.json|_faro-paquete-interno\/[a-f0-9]{16}\/paquete-[0-7]\.bin)$/.test(
+        ruta,
+      ) ||
       ruta.startsWith('web/'),
   );
 }
@@ -119,7 +124,7 @@ function descriptorDe(bytes: Uint8Array): DescriptorArtefactoCloudflare {
     `${conDestino ? 'destino,' : ''}version,revisionCodigo,huellaPaquete,sha256ManifiestoPaquete,sha256ManifiestoDispositivo,archivos`,
   );
   exigir(!conDestino || o.destino === 'privado' || o.destino === 'oficial');
-  exigir(o.version === 1 && typeof o.revisionCodigo === 'string' && HEX40.test(o.revisionCodigo));
+  exigir((o.version === 1 || o.version === 2) && typeof o.revisionCodigo === 'string' && HEX40.test(o.revisionCodigo));
   exigir(typeof o.huellaPaquete === 'string' && HEX16.test(o.huellaPaquete));
   exigir(typeof o.sha256ManifiestoPaquete === 'string' && HEX64.test(o.sha256ManifiestoPaquete));
   exigir(typeof o.sha256ManifiestoDispositivo === 'string' && HEX64.test(o.sha256ManifiestoDispositivo));
@@ -127,7 +132,8 @@ function descriptorDe(bytes: Uint8Array): DescriptorArtefactoCloudflare {
   exigir(Array.isArray(o.archivos) && o.archivos.length > 0 && o.archivos.length <= MAX_ARCHIVOS);
   let anterior = '',
     total = 0,
-    assets = 0;
+    assets = 0,
+    bloquesPrincipal = 0;
   const porWorker = new Map<string, number>();
   const alias = new Set<string>();
   for (const entrada of o.archivos) {
@@ -138,12 +144,17 @@ function descriptorDe(bytes: Uint8Array): DescriptorArtefactoCloudflare {
     if (a.ruta.startsWith('web/')) {
       exigir(a.bytes <= MAX_ASSET);
       assets++;
+    } else if (a.ruta.startsWith('runtime/')) {
+      exigir(o.version === 2 && a.bytes <= MAX_BLOQUE_RUNTIME);
+      if (a.ruta.startsWith('runtime/principal/_faro-paquete-interno/')) {
+        bloquesPrincipal++;
+      }
     } else {
       sumarAlWorker(porWorker, a.ruta, a.bytes);
     }
     total += a.bytes;
   }
-  exigir(total <= MAX_TOTAL && assets <= MAX_ASSETS);
+  exigir(total <= MAX_TOTAL && assets + bloquesPrincipal <= MAX_ASSETS);
   return o as unknown as DescriptorArtefactoCloudflare;
 }
 /** Valida identidad externa, esquema y rutas sin abrir ni necesitar los archivos del inventario. */
@@ -189,6 +200,7 @@ function inventario(raiz: string): { archivos: string[]; directorios: string[] }
 function mismos(a: readonly string[], b: readonly string[]): void {
   exigir(a.length === b.length && a.every((valor, i) => valor === b[i]));
 }
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Une ambos formatos con el mismo inventario web y la misma firma.
 function comprobarManifiestos(raiz: string, d: DescriptorArtefactoCloudflare, raices: Raices | null): void {
   const paquete = `web/paquete/${d.huellaPaquete}/`;
   const bytesPaquete = leer(join(raiz, paquete, 'manifiesto.json'), MAX_ASSET);
@@ -218,17 +230,45 @@ function comprobarManifiestos(raiz: string, d: DescriptorArtefactoCloudflare, ra
   for (const archivo of nombrados) {
     exigir(dispositivo.get(archivo.ruta.slice('web/'.length)) === archivo.sha256);
   }
-  // El Worker principal y, si va, el de Cursos (lo exporta exportarArtefactoCloudflare): cada uno con su código y sus
-  // módulos de datos, que son los del paquete.
-  const conCursos = d.archivos.some((a) => a.ruta.startsWith('worker-cursos/'));
-  for (const worker of conCursos ? ['worker', 'worker-cursos'] : ['worker']) {
-    const datos = d.archivos.filter((a) => a.ruta.startsWith(`${worker}/datos/`));
-    exigir(archivos.has(`${worker}/worker.mjs`) && datos.length > 0);
-    for (const dato of datos) {
-      exigir(archivos.get(paquete + dato.ruta.slice(`${worker}/datos/`.length))?.sha256 === dato.sha256);
+  if (d.version === 2) {
+    comprobarRuntime(raiz, d, contenido);
+  } else {
+    const conCursos = d.archivos.some((a) => a.ruta.startsWith('worker-cursos/'));
+    for (const worker of conCursos ? ['worker', 'worker-cursos'] : ['worker']) {
+      const datos = d.archivos.filter((a) => a.ruta.startsWith(`${worker}/datos/`));
+      exigir(archivos.has(`${worker}/worker.mjs`) && datos.length > 0);
+      for (const dato of datos) {
+        exigir(archivos.get(paquete + dato.ruta.slice(`${worker}/datos/`.length))?.sha256 === dato.sha256);
+      }
     }
   }
   comprobarFirmas(raiz, d, bytesDispositivo, raices);
+}
+function comprobarRuntime(
+  raiz: string,
+  d: DescriptorArtefactoCloudflare,
+  canonico: Readonly<Record<string, { sha256: string }>>,
+): void {
+  exigir(!d.archivos.some((a) => a.ruta.startsWith('web/_faro-paquete-interno/')));
+  const rutas = d.archivos.filter(({ ruta }) => ruta.startsWith('runtime/')).map(({ ruta }) => ruta);
+  verificarActivosRuntime(d.huellaPaquete, canonico, rutas, (ruta, maximo) => leer(join(raiz, ruta), maximo));
+  for (const worker of ['worker', 'worker-cursos']) {
+    const modulos = d.archivos.filter(({ ruta }) => ruta.startsWith(`${worker}/`));
+    const codigo = modulos.find(({ ruta }) => ruta === `${worker}/worker.mjs`);
+    exigir(codigo);
+    const datos = modulos.filter((a) => a !== codigo);
+    if (worker === 'worker') {
+      exigir(
+        datos.length === 1 &&
+          datos[0]?.ruta === 'worker/datos/nombres.json' &&
+          datos[0]?.sha256 === canonico['nombres.json']?.sha256,
+      );
+    } else {
+      exigir(datos.length === 0);
+    }
+    const bytes = Buffer.concat([codigo, ...datos].map(({ ruta }) => leer(join(raiz, ruta), MAX_WORKER)));
+    exigir(gzipSync(bytes).length <= MAX_GZIP_WORKER_RUNTIME);
+  }
 }
 /**
  * Sin raíz de firmas, una firma sobra. Con raíz, el artefacto lleva la del manifiesto, y tiene que valer hoy con la
@@ -289,7 +329,10 @@ export function comprobarArtefactoCloudflare(
     for (let i = 1; i < partes.length; i++) {
       directorios.add(partes.slice(0, i).join('/'));
     }
-    const contenido = leer(join(raiz, a.ruta), a.ruta.startsWith('web/') ? MAX_ASSET : MAX_WORKER);
+    const contenido = leer(
+      join(raiz, a.ruta),
+      a.ruta.startsWith('web/') || a.ruta.startsWith('runtime/') ? MAX_ASSET : MAX_WORKER,
+    );
     exigir(contenido.byteLength === a.bytes && sha(contenido) === a.sha256);
   }
   mismos(actual.directorios, [...directorios].sort());
@@ -336,9 +379,10 @@ function copiarFuentes(fuentes: ReadonlyMap<string, string>, temporal: string): 
   const porWorker = new Map<string, number>();
   for (const [ruta, fuente] of [...fuentes].sort(([a], [b]) => (a < b ? -1 : Number(a > b)))) {
     rutaValida(ruta);
-    const bytes = leer(fuente, ruta.startsWith('web/') ? MAX_ASSET : MAX_WORKER);
+    const esScript = ruta.startsWith('worker/') || ruta.startsWith('worker-cursos/');
+    const bytes = leer(fuente, esScript ? MAX_WORKER : MAX_ASSET);
     total += bytes.byteLength;
-    if (!ruta.startsWith('web/')) {
+    if (esScript) {
       sumarAlWorker(porWorker, ruta, bytes.byteLength);
     }
     exigir(total <= MAX_TOTAL);
@@ -375,7 +419,7 @@ export async function exportarArtefactoCloudflare(
         exigir(fuentes.size <= MAX_ARCHIVOS && rutasAssets.length <= MAX_ASSETS);
         const archivos = copiarFuentes(fuentes, temporal);
         const d: DescriptorArtefactoCloudflare = {
-          version: 1,
+          version: 2,
           destino: destinoCloudflare,
           revisionCodigo,
           huellaPaquete: version,
@@ -410,6 +454,9 @@ function fuentesDeLosWorkers(
   fuentes.set('worker-cursos/worker.mjs', join(construccion, carpetaCursos, 'worker.mjs'));
   for (const dato of resultado.cursos.datos) {
     fuentes.set(`worker-cursos/${dato.ruta}`, join(construccion, carpetaCursos, dato.ruta));
+  }
+  for (const ruta of resultado.rutasRuntime) {
+    fuentes.set(ruta, join(construccion, ruta));
   }
   return fuentes;
 }

@@ -22,6 +22,7 @@ import {
   respuestaPreflight,
 } from '../http.ts';
 import { conRegistroOperativo } from '../registro-operativo.ts';
+import { ambitoDeConsulta } from './consultas.ts';
 import { despachar, type Respondido } from './despacho.ts';
 import type { FirmadorMcp } from './firma-de-respuesta.ts';
 import { fechaParaHerramienta } from './herramientas.ts';
@@ -240,13 +241,11 @@ export async function atenderMcp(
     return respuesta;
   }
   const { estado, cuerpo, cabeceras } = await atenderJsonRpc(contexto, servidor, peticion, (mensaje) => {
-    const ambito = {
-      datos: contexto.datos,
-      ...(contexto.datosGlobales !== undefined ? { datosGlobales: contexto.datosGlobales } : {}),
-      politica: contexto.politica,
-      hoy: fechaParaHerramienta(servidor, mensaje.metodo === 'tools/call' ? mensaje.parametros.name : undefined),
-      puertaDeCursos: contexto.motorDeCursos,
-    };
+    const ambito = ambitoDeConsulta(
+      contexto,
+      fechaParaHerramienta(servidor, mensaje.metodo === 'tools/call' ? mensaje.parametros.name : undefined),
+      peticion.signal,
+    );
     const resolver = () => despachar(ambito, peticion.headers, mensaje, servidor.firmador);
     if (mensaje.metodo !== 'tools/call') {
       return resolver();

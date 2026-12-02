@@ -155,6 +155,9 @@ def _parser() -> argparse.ArgumentParser:
             accion.add_argument("--configuracion-cloudflare", type=Path, required=True)
             accion.add_argument("--configuracion-cloudflare-cursos", type=Path, required=True)
             accion.add_argument("--origen-publico", required=True)
+            accion.add_argument(
+                "--dos-ranuras", action="store_true", help="Activación diaria con pareja A/B ya provisionada."
+            )
     diagnostico_local = acciones.add_parser(
         "diagnosticar-rechazo", help="Comprobar el candidato del rechazo ya cerrado."
     )
@@ -285,6 +288,7 @@ def _operar(
             almacen,
             reconciliar=argumentos.accion == "reconciliar",
             recuperar=argumentos.accion == "recuperar",
+            dos_ranuras=argumentos.dos_ranuras,
         )
     return ejecutar_trabajo(configuracion, cliente, almacen, reanudar=argumentos.accion == "reanudar")
 

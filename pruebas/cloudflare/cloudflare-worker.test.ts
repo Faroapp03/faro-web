@@ -5,6 +5,8 @@ import { CABECERA_CONTRATO, CONTRATO_API } from '../../src/api/metadatos-http.ts
 import { esObjeto } from '../../src/comun/json.ts';
 import { CABECERAS_WEB, POLITICA_DE_LA_API, VALOR_HSTS } from '../../src/plataforma/cabeceras-web.ts';
 import worker from '../../src/plataforma/cloudflare/worker.ts';
+import { cargarDatos } from '../../src/plataforma/node/datos.ts';
+import { RUTAS } from '../../src/plataforma/node/rutas.ts';
 
 const CORRECTO = 200;
 const PROHIBIDO = 403;
@@ -14,6 +16,7 @@ const BYTES_SECRETO = 48;
 function entorno(cambios: Record<string, unknown> = {}) {
   return {
     ASSETS: { fetch: async () => new Response('archivo de la web', { status: 404 }) },
+    OBTENER_PAQUETE: async () => cargarDatos(RUTAS.paquete),
     FARO_SECRETO_FIRMA: 's'.repeat(BYTES_SECRETO),
     FARO_ADMINISTRACION: 'no',
     FARO_MCP: 'no',

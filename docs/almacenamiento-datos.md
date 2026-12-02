@@ -108,7 +108,7 @@ se devuelve un código distinto de cero y no se confirma una generación utiliza
   instalación existente.
 
 El contrato admite hasta 100.000 archivos, 4 GiB por archivo, 16 GiB en total y un manifiesto de
-8 MiB. No se comprimen los datos en otro contenedor ni se acepta un inventario distinto del definido
+64 MiB. No se comprimen los datos en otro contenedor ni se acepta un inventario distinto del definido
 por la generación. Las conexiones y transferencias tienen límites y no siguen redirecciones hacia
 otros destinos; los errores públicos no incluyen los diagnósticos privados del proveedor.
 Cada objeto dispone de 300 segundos para preparar, firmar y enviar su escritura, y otros 300 para

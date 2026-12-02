@@ -591,6 +591,58 @@ class PruebaClienteMantenimiento(unittest.TestCase):
             self.instancia.activacion("shell", {})
         self.assertEqual(len(self.peticiones), 10)
 
+    def test_cliente_ranuras_confirma_sonda_y_no_repite_ante_respuesta_incorrecta(self) -> None:
+        """La sonda OIDC usa ruta fija y compara ambas versiones y todas las huellas."""
+        from plataforma_datos.orquestacion.cliente_ranuras import ClienteRanuras
+
+        servicio = ClienteRanuras(self.instancia)
+        referencia = {"solicitudId": ID, "revisionReserva": 1}
+        esperado = {
+            "versionId": VERSION_ID,
+            "versionIdCursos": VERSION_ID,
+            "huellaPaquete": "a" * 16,
+            "sha256ManifiestoPaquete": "a" * 64,
+            "sha256Artefacto": "b" * 64,
+        }
+        self.pasos = [(200, documento({"value": JWT_UNO}), {}), (200, documento({"version": 1, **esperado}), {})]
+        self.assertEqual(servicio.comprobar_reserva(referencia, esperado), {"version": 1, **esperado})
+        self.assertEqual(
+            self.peticiones[-1]["url"],
+            f"/mantenimiento/construccion?prueba=reserva&solicitudId={ID}&revisionReserva=1",
+        )
+        self.pasos = [
+            (200, documento({"value": JWT_UNO}), {}),
+            (200, documento({"version": 1, **esperado, "huellaPaquete": "b" * 16}), {}),
+        ]
+        self.peticiones.clear()
+        with self.assertRaises(cliente.ErrorMantenimiento):
+            servicio.comprobar_reserva(referencia, esperado)
+        self.assertEqual(len(self.peticiones), 2)
+
+    def test_cliente_ranuras_exige_paso_y_revision_confirmados(self) -> None:
+        """Un acuse repetido no se convierte en aplicado y el paso devuelto debe ser exacto."""
+        from plataforma_datos.orquestacion.cliente_ranuras import ClienteRanuras
+
+        servicio = ClienteRanuras(self.instancia)
+        referencia = {"solicitudId": ID, "revisionReserva": 1, "runId": "123"}
+        paso = {"tipo": "subiendo-intermedio"}
+        progreso = {
+            "version": 1,
+            "revision": 1,
+            "fase": paso["tipo"],
+            "versionIntermedia": None,
+            "deploymentIntermedio": None,
+            "ultimoPaso": paso,
+        }
+        self.pasos = [
+            (200, documento({"value": JWT_UNO}), {}),
+            (200, documento({"estado": "repetido", "progreso": progreso}), {}),
+        ]
+        self.assertEqual(servicio.paso(referencia, 0, paso)["estado"], "repetido")
+        self.assertEqual(len(self.peticiones), 2)
+        enviado = json.loads(self.peticiones[-1]["body"])
+        self.assertEqual(enviado["solicitud"], {"solicitudId": ID, "revisionReserva": 1})
+
     def test_activacion_ambigua_excesiva_y_redirect_no_reintentan(self) -> None:
         """Una respuesta no confirmada no concede permiso ni duplica la petición."""
         for paso in (
@@ -700,6 +752,157 @@ class PruebaClienteMantenimiento(unittest.TestCase):
                 self.instancia.comprobar_manifiesto_web(ORIGEN, huella, version_id=VERSION_ID)
             self.assertEqual(len(self.peticiones), 3)
             self.assertTrue(all(cuerpo.closed for cuerpo in self.cuerpos))
+
+    def test_version_ajena_se_reobserva_y_repite_solo_con_permiso(self) -> None:
+        """Una prueba desfasada solo se repite tras observar de nuevo la versión esperada."""
+        from plataforma_datos.orquestacion import diario_mantenimiento as diario
+
+        huella = "a" * 64
+        antigua = {"version": 1, "versionId": ID, "sha256ManifiestoWeb": "b" * 64}
+        esperada = {"version": 1, "versionId": VERSION_ID, "sha256ManifiestoWeb": huella}
+        construccion = {"version": 1, "versionId": VERSION_ID}
+        self.pasos = [
+            (403, b"", {"x-faro-portal": "privado"}),
+            (200, documento({"value": JWT_UNO}), {}),
+            (200, documento(antigua), {}),
+            (200, documento({"value": JWT_UNO}), {}),
+            (200, documento(construccion), {}),
+            (200, documento({"value": JWT_DOS}), {}),
+            (200, documento(esperada), {}),
+        ]
+        with tempfile.TemporaryDirectory() as nombre:
+            registro = Path(nombre) / "diario.jsonl"
+            with diario.abrir(registro, {}, consola=False):
+                self.instancia.comprobar_manifiesto_web(ORIGEN, huella, version_id=VERSION_ID, reintentar_version=True)
+            texto = registro.read_text()
+            eventos = [json.loads(linea) for linea in texto.splitlines()]
+        self.assertEqual(len(self.peticiones), 7)
+        self.assertTrue(all(peticion["metodo"] == "GET" for peticion in self.peticiones))
+        self.assertTrue(any(e.get("categoria") == "version-distinta" and e["estado"] == "reintento" for e in eventos))
+        for secreto in (JWT_UNO, JWT_DOS, VERSION_ID, ID, huella, "b" * 64, ORIGEN):
+            self.assertNotIn(secreto, texto)
+
+    def test_huella_distinta_en_version_esperada_no_reintenta(self) -> None:
+        """La evidencia de integridad contradictoria nunca se suaviza con otro GET."""
+        from plataforma_datos.orquestacion import diario_mantenimiento as diario
+
+        prueba = {"version": 1, "versionId": VERSION_ID, "sha256ManifiestoWeb": "b" * 64}
+        self.pasos = [
+            (403, b"", {"x-faro-portal": "privado"}),
+            (200, documento({"value": JWT_UNO}), {}),
+            (200, documento(prueba), {}),
+        ]
+        with tempfile.TemporaryDirectory() as nombre:
+            registro = Path(nombre) / "diario.jsonl"
+            with diario.abrir(registro, {}, consola=False), self.assertRaises(cliente.ErrorMantenimiento):
+                self.instancia.comprobar_manifiesto_web(
+                    ORIGEN, "a" * 64, version_id=VERSION_ID, reintentar_version=True
+                )
+            eventos = [json.loads(linea) for linea in registro.read_text().splitlines()]
+        self.assertEqual(len(self.peticiones), 3)
+        self.assertTrue(any(e.get("categoria") == "huella-distinta" for e in eventos))
+        self.assertFalse(any(e.get("estado") == "reintento" for e in eventos))
+
+    def test_version_servida_ajena_impide_la_segunda_prueba(self) -> None:
+        """La reobservación debe confirmar la versión deseada antes del segundo cotejo."""
+        antigua = {"version": 1, "versionId": ID, "sha256ManifiestoWeb": "b" * 64}
+        self.pasos = [
+            (403, b"", {"x-faro-portal": "privado"}),
+            (200, documento({"value": JWT_UNO}), {}),
+            (200, documento(antigua), {}),
+            (200, documento({"value": JWT_DOS}), {}),
+            (200, documento({"version": 1, "versionId": ID}), {}),
+        ]
+        with self.assertRaises(cliente.ErrorMantenimiento):
+            self.instancia.comprobar_manifiesto_web(ORIGEN, "a" * 64, version_id=VERSION_ID, reintentar_version=True)
+        self.assertEqual(len(self.peticiones), 5)
+
+    def test_otra_version_por_segunda_vez_no_produce_tercera_lectura(self) -> None:
+        """El permiso admite una sola repetición y jamás un bucle."""
+        antigua = {"version": 1, "versionId": ID, "sha256ManifiestoWeb": "b" * 64}
+        construccion = {"version": 1, "versionId": VERSION_ID}
+        self.pasos = [
+            (403, b"", {"x-faro-portal": "privado"}),
+            (200, documento({"value": JWT_UNO}), {}),
+            (200, documento(antigua), {}),
+            (200, documento({"value": JWT_UNO}), {}),
+            (200, documento(construccion), {}),
+            (200, documento({"value": JWT_DOS}), {}),
+            (200, documento(antigua), {}),
+        ]
+        with self.assertRaises(cliente.ErrorMantenimiento):
+            self.instancia.comprobar_manifiesto_web(ORIGEN, "a" * 64, version_id=VERSION_ID, reintentar_version=True)
+        self.assertEqual(len(self.peticiones), 7)
+
+    def test_plazo_total_no_se_renueva_al_reobservar(self) -> None:
+        """Una reobservación tardía no habilita otra petición fuera del presupuesto monotónico."""
+        antigua = {"version": 1, "versionId": ID, "sha256ManifiestoWeb": "b" * 64}
+        self.pasos = [
+            (403, b"", {"x-faro-portal": "privado"}),
+            (200, documento({"value": JWT_UNO}), {}),
+            (200, documento(antigua), {}),
+        ]
+        observar = self.instancia.observar_construccion
+
+        def agotar(*, plazo: float) -> str:
+            self.instante = plazo
+            return observar(plazo=plazo)
+
+        with (
+            mock.patch.object(cliente.time, "monotonic", side_effect=lambda: self.instante),
+            mock.patch.object(self.instancia, "observar_construccion", side_effect=agotar),
+            self.assertRaises(cliente.ServidorSinRespuesta),
+        ):
+            self.instancia.comprobar_manifiesto_web(ORIGEN, "a" * 64, version_id=VERSION_ID, reintentar_version=True)
+        self.assertEqual(len(self.peticiones), 3)
+
+    def test_manifiesto_publico_rechazado_registra_estado_y_no_repite(self) -> None:
+        """Una respuesta pública sin marca privada se clasifica sin usar su cuerpo."""
+        from plataforma_datos.orquestacion import diario_mantenimiento as diario
+
+        self.pasos = [(403, b"contenido-privado-de-prueba", {})]
+        with tempfile.TemporaryDirectory() as nombre:
+            registro = Path(nombre) / "diario.jsonl"
+            with diario.abrir(registro, {}, consola=False), self.assertRaises(cliente.ErrorMantenimiento):
+                self.instancia.comprobar_manifiesto_web(
+                    ORIGEN, "a" * 64, version_id=VERSION_ID, reintentar_version=True
+                )
+            texto = registro.read_text()
+            eventos = [json.loads(linea) for linea in texto.splitlines()]
+        self.assertEqual(len(self.peticiones), 1)
+        self.assertTrue(
+            any(e.get("categoria") == "http" and e.get("http") == cliente.HTTPStatus.FORBIDDEN for e in eventos)
+        )
+        self.assertNotIn("contenido-privado-de-prueba", texto)
+
+    def test_respuesta_invalida_se_clasifica_sin_reintentar(self) -> None:
+        """El diario distingue categorías sin guardar la respuesta ni sus cabeceras."""
+        from plataforma_datos.orquestacion import diario_mantenimiento as diario
+
+        casos = (
+            ((401, b"", {}), "http"),
+            ((503, b"", {}), "http"),
+            ((200, b"{}", {"content-type": "text/plain"}), "tipo"),
+            ((200, b"{}", {"content-encoding": "gzip"}), "codificacion"),
+            ((200, b"{}", {"content-length": "999999"}), "longitud"),
+            ((200, documento({"version": 1}), {}), "forma"),
+        )
+        for respuesta, categoria in casos:
+            with self.subTest(categoria=categoria), tempfile.TemporaryDirectory() as nombre:
+                self.peticiones.clear()
+                self.pasos = [
+                    (403, b"", {"x-faro-portal": "privado"}),
+                    (200, documento({"value": JWT_UNO}), {}),
+                    respuesta,
+                ]
+                registro = Path(nombre) / "diario.jsonl"
+                with diario.abrir(registro, {}, consola=False), self.assertRaises(cliente.ErrorMantenimiento):
+                    self.instancia.comprobar_manifiesto_web(
+                        ORIGEN, "a" * 64, version_id=VERSION_ID, reintentar_version=True
+                    )
+                eventos = [json.loads(linea) for linea in registro.read_text().splitlines()]
+                self.assertTrue(any(e.get("categoria") == categoria for e in eventos))
+                self.assertEqual(len(self.peticiones), 3)
 
     def test_prueba_privada_tardia_no_extiende_su_plazo_de_fase(self) -> None:
         """La consulta al emisor y la pausa antes de volver al portal consumen el mismo plazo."""

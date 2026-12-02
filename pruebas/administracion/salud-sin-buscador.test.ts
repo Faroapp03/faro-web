@@ -1,13 +1,4 @@
-/**
- * La salud del servicio se responde sin preparar el buscador de ocupaciones.
- *
- * En Cloudflare, preparar el buscador en un aislado nuevo cuesta cientos de milisegundos de CPU (índices de ESCO,
- * catalán y EURES, vectores). La web pide /api/salud para comprobar la sesión y el diagnóstico, y esa respuesta no
- * usa el buscador: se prepara antes de la primera ruta que puede usarlo. Cada parte del paquete se lee la primera vez
- * que se pide (paquete.ts), y eso deja ver qué ha tocado cada petición.
- *
- * Este archivo corre en su propio proceso, con el aislado sin API: el orden de las pruebas importa.
- */
+/** La salud, las fichas y la búsqueda léxica solo preparan los datos que necesitan en el aislado. */
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
@@ -83,29 +74,35 @@ function partesLeidas(): string[] {
     .map(([parte]) => parte);
 }
 
-test('la primera petición de un aislado a /api/salud responde su estado sin leer ninguna parte del paquete', async () => {
-  const f = entorno();
-  try {
-    assert.deepEqual(partesLeidas(), [], 'el aislado empieza sin leer el paquete');
-    const respuesta = await worker.fetch(pedir('/api/salud'), f.env);
-    assert.equal(respuesta.status, EXITO);
-    const cuerpo = objeto(await respuesta.json());
-    assert.equal(cuerpo.estado, 'ok');
-    assert.equal(respuesta.headers.get('cache-control'), 'no-store');
-    assert.deepEqual(partesLeidas(), [], '/api/salud no prepara el buscador ni lee datos');
-  } finally {
-    f.db.close();
-  }
-});
+test('el Worker carga el catálogo al consultar y el índice léxico al buscar', async (t) => {
+  const { db, env } = entorno();
+  t.after(() => db.close());
 
-test('después, una ruta que busca sí prepara el buscador y responde con los datos', async () => {
-  const f = entorno();
-  try {
-    const respuesta = await worker.fetch(pedir('/api/grupos/4224'), f.env);
+  await t.test('/api/salud no lee ninguna parte del paquete', async () => {
+    assert.deepEqual(partesLeidas(), [], 'el aislado empieza sin leer el paquete');
+    const respuesta = await worker.fetch(pedir('/api/salud'), env);
     assert.equal(respuesta.status, EXITO);
-    assert.ok(partesLeidas().includes('esco'), 'la ficha del grupo lee ESCO');
-    assert.ok(partesLeidas().includes('vectores'), 'el buscador se preparó antes de la ruta');
-  } finally {
-    f.db.close();
-  }
+    assert.equal(objeto(await respuesta.json()).estado, 'ok');
+    assert.equal(respuesta.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(partesLeidas(), []);
+  });
+
+  await t.test('la ficha de un grupo lee ESCO y sus fuentes factuales', async () => {
+    const respuesta = await worker.fetch(pedir('/api/grupos/4224'), env);
+    assert.equal(respuesta.status, EXITO);
+    assert.equal(objeto(await respuesta.json()).isco08, '4224');
+    assert.deepEqual(partesLeidas().sort(), ['clasificaciones', 'esco', 'oit', 'textos']);
+  });
+
+  await t.test('el texto encuentra una ocupación del grupo y carga los datos de búsqueda', async () => {
+    const antes = new Set(partesLeidas());
+    const ruta = `/api/ocupaciones?${new URLSearchParams({ q: 'recepcionista de hotel' })}`;
+    const respuesta = await worker.fetch(pedir(ruta), env);
+    assert.equal(respuesta.status, EXITO);
+    const { candidatas } = objeto(await respuesta.json());
+    assert.ok(Array.isArray(candidatas));
+    assert.ok(candidatas.some((candidata: unknown) => objeto(candidata).esco === '4224.1'));
+    const nuevas = partesLeidas().filter((parte) => !antes.has(parte));
+    assert.deepEqual(nuevas.sort(), ['catalan', 'eures', 'ocupados']);
+  });
 });

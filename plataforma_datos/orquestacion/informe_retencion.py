@@ -15,13 +15,17 @@ from plataforma_datos.orquestacion.contrato_de_trabajos import _json
 from plataforma_datos.orquestacion.entradas_por_fuente import IdentidadEntradas
 from plataforma_datos.orquestacion.generacion_operativa import MAX_MANIFIESTO_BYTES, SHA256, leer_manifiesto_generacion
 from plataforma_datos.orquestacion.guardado_del_retorno import (
-    CAMPOS_DEL_CONTROL,
     MAX_INVENTARIO_BYTES,
     MAX_TABLA_BYTES,
+    VERSION_CONTROL,
+    _validar_control,
     archivos_del_inventario,
     caducado,
     canonico,
     instante,
+)
+from plataforma_datos.orquestacion.guardado_del_retorno import (
+    VERSION as VERSION_RETORNO,
 )
 from plataforma_datos.orquestacion.lotes_de_entradas import _fuentes_del_lote
 
@@ -101,12 +105,15 @@ def _publicacion(fichas: dict, directorio: Path) -> tuple[dict, str, set[Fila]]:
     return indice, acta["confirmada_en_utc"], _generacion(fichas["manifiesto"], indice["generacion"], directorio)
 
 
-def _lote(fichas: dict, base: dict, directorio: Path, corte: datetime) -> tuple[set[Fila], dict]:
+def _lote(
+    fichas: dict, base: dict, directorio: Path, corte: datetime, *, permitir_archivado: bool = False
+) -> tuple[set[Fila], dict]:
     _exigir(set(fichas) == {"acta", "inventario"})
     acta, _, _ = _documento(fichas["acta"], directorio)
     inventario, _, _ = _documento(fichas["inventario"], directorio, MAX_MANIFIESTO_BYTES)
     identidad = IdentidadEntradas(**acta)
-    _exigir(identidad.campos()["base"] == base and inventario["usaBase"] is True)
+    compatible = identidad.campos()["base"] == base
+    _exigir((compatible or permitir_archivado) and inventario["usaBase"] is True)
     fuentes, archivos = _fuentes_del_lote(inventario, identidad)
     extrema = max(instante(fuente["observadoEn"]) for fuente in fuentes.values())
     _exigir(extrema <= corte)
@@ -117,6 +124,7 @@ def _lote(fichas: dict, base: dict, directorio: Path, corte: datetime) -> tuple[
         "delDiaUtcDelCorte": identidad.dia == corte.date().isoformat(),
         "controlRemotoConDigestDisponible": False,
         "ultimaObservacionUtc": extrema.isoformat(),
+        **({"estado": "acreditado" if compatible else "archivado"} if permitir_archivado else {}),
     }
 
 
@@ -158,11 +166,17 @@ def _filas_de_tramos(tramos: list, directorio: Path) -> tuple[set[Fila], int, in
     return marcadas, len(leidos), sin_inventario
 
 
-def _retorno(fichas: dict, base: set[Fila], directorio: Path, corte: datetime) -> tuple[set[Fila], dict]:
+def _retorno(
+    fichas: dict, base: set[Fila], directorio: Path, corte: datetime, *, permitir_archivado: bool = False
+) -> tuple[set[Fila], dict]:
     _exigir(set(fichas) == {"control", "tabla", "inventarios"})
     control, _, _ = _documento(fichas["control"], directorio)
-    _exigir(set(control) == CAMPOS_DEL_CONTROL and control["version"] == 1)
-    _exigir(_identidad_catalogo(base, PREFIJO) == control["base"])
+    version = control.get("version")
+    _exigir(type(version) is int and version in (VERSION_RETORNO, VERSION_CONTROL))
+    _exigir(isinstance(control.get("base"), str) and SHA256.fullmatch(control["base"]))
+    _validar_control(control, control["base"], version)
+    compatible = _identidad_catalogo(base, PREFIJO) == control["base"]
+    _exigir(compatible or permitir_archivado)
     tabla, _, _ = _documento(fichas["tabla"], directorio, MAX_TABLA_BYTES)
     canonica = canonico(tabla)
     _exigir(set(tabla) == {"tramos", "version"} and tabla["version"] == 1)
@@ -175,6 +189,8 @@ def _retorno(fichas: dict, base: set[Fila], directorio: Path, corte: datetime) -
         "cambiosSinInventario": sin_inventario,
         "guardadoUtc": control["guardadoEn"],
         "enVentanaDeRetorno": not caducado(control, corte),
+        **({"estado": "acreditado" if compatible else "archivado"} if permitir_archivado else {}),
+        **({"revisionReserva": control["revisionReserva"]} if version == VERSION_CONTROL else {}),
     }
 
 
@@ -204,7 +220,11 @@ def informar(ruta: Path) -> dict:
     directorio = ruta.parent
     plan = _json(_lectura(ruta, MAX_PLAN), MAX_PLAN)
     obligatorias = {"version", "corteUtc", "vigente", "anterior", "base", "lote", "retorno"}
-    _exigir(set(plan) - {"otrasValidadas"} == obligatorias and type(plan["version"]) is int and plan["version"] == 1)
+    parcial = plan.get("parcial", False)
+    _exigir(type(parcial) is bool and type(plan["version"]) is int and plan["version"] == 1)
+    permitidas = obligatorias | {"otrasValidadas", "parcial"}
+    requeridas = obligatorias - ({"lote", "retorno"} if parcial else set())
+    _exigir(requeridas <= set(plan) <= permitidas)
     corte = instante(plan["corteUtc"])
     actual, fecha_actual, vigente = _publicacion(plan["vigente"], directorio)
     anterior, fecha_previa, previa = _publicacion(plan["anterior"], directorio)
@@ -215,9 +235,21 @@ def informar(ruta: Path) -> dict:
     otras, no_inventariadas = _otras_validaciones(
         plan.get("otrasValidadas", []), (actual, anterior), referencia, directorio
     )
-    lote, datos_lote = _lote(plan["lote"], referencia["baseOperativa"], directorio, corte)
-    retorno, datos_retorno = _retorno(plan["retorno"], base, directorio, corte)
-    raices = {"vigente": vigente, "anterior": previa, "baseOperativa": base, "lote": lote, "retorno": retorno}
+    raices = {"vigente": vigente, "anterior": previa, "baseOperativa": base}
+    datos_lote = {"estado": "no-acreditado"}
+    if plan.get("lote") is None:
+        _exigir(parcial)
+    else:
+        lote, datos_lote = _lote(
+            plan["lote"], referencia["baseOperativa"], directorio, corte, permitir_archivado=parcial
+        )
+        raices["loteArchivado" if datos_lote.get("estado") == "archivado" else "lote"] = lote
+    datos_retorno = {"estado": "no-acreditado"}
+    if plan.get("retorno") is None:
+        _exigir(parcial)
+    else:
+        retorno, datos_retorno = _retorno(plan["retorno"], base, directorio, corte, permitir_archivado=parcial)
+        raices["retornoArchivado" if datos_retorno.get("estado") == "archivado" else "retorno"] = retorno
     if otras:
         raices["otrasValidadas"] = otras
     return {
@@ -235,6 +267,7 @@ def informar(ruta: Path) -> dict:
         "inventarioFisicoCompleto": False,
         "cuerposDeTodosLosObjetosVerificados": False,
         "borrados": 0,
+        **({"cobertura": "parcial", "objetosBorrables": None} if parcial else {}),
     }
 
 

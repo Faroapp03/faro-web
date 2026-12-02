@@ -14,7 +14,7 @@ from plataforma_datos.biblioteca.fuentes.enlaces_lecturas.lector import ARCHIVO 
 from plataforma_datos.comun.entrada_salida import sha256
 from plataforma_datos.comun.nucleo import ErrorFuente
 from plataforma_datos.cursos.fuentes.formacion.constantes import PREPARADOS as PREPARADOS_FORMACION
-from plataforma_datos.orquestacion import evidencias_censos, evidencias_ediciones
+from plataforma_datos.orquestacion import evidencias_por_fuente
 from plataforma_datos.orquestacion.admision import exigir_admitido
 from plataforma_datos.orquestacion.almacen_trabajos import RUN, UUID, AlmacenTrabajos
 from plataforma_datos.orquestacion.archivos_de_generacion import (
@@ -170,11 +170,10 @@ def _archivos_de_entrada(raiz: Path, rutas: tuple[str, str, str]) -> set[str]:
     declaradas: dict[str, str] = {}
     for nombre, huella in referencias(procedencia):
         exigir(declaradas.setdefault(nombre, huella) == huella)
-    archivos = originales_de_la_fuente(raiz, Path(original).name)
-    if Path(original).name == "fundae":
-        archivos.update(evidencias_ediciones.archivos(raiz))
-    elif Path(original).name == "barcelonactiva":
-        archivos.update(evidencias_censos.archivos(raiz))
+    fuente = Path(original).name
+    archivos = originales_de_la_fuente(raiz, fuente)
+    if evidencias := evidencias_por_fuente.POR_FUENTE.get(fuente):
+        archivos.update(evidencias.archivos(raiz))
     for carpeta in (preparado, validado):
         local = raiz / carpeta
         if carpeta == preparado and not local.exists() and not local.is_symlink():

@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ejecutar, orden } from '../comun/opciones.ts';
+import { leerDescriptorArtefactoCloudflare } from './artefacto.ts';
+import { montarAssetsDeEntrega } from './assets-de-entrega.ts';
 import {
   comprobarEntrega,
   configuracionParaWrangler,
@@ -13,6 +15,7 @@ import {
   leerPerfil,
   leerRegistroInstalacion,
   migracionPendiente,
+  perfilRuntimeDeInstalacion,
   type Servicio,
   variablesDeDespliegue,
 } from './preparar-despliegue.ts';
@@ -155,17 +158,21 @@ function preparar(solicitud: SolicitudDespliegue) {
   comprobarSolicitud(solicitud);
   const { accion, entorno, servicio } = solicitud;
   const perfil = leerPerfil(solicitud.raiz);
-  const destino = perfil[entorno];
   const entrega = comprobarEntrega(solicitud.artefacto, solicitud.sha256, entorno, servicio);
+  const descriptor = leerDescriptorArtefactoCloudflare(join(solicitud.artefacto, 'artefacto.json'), solicitud.sha256);
   const registro = solicitud.instalacion === undefined ? undefined : leerRegistroInstalacion(solicitud.instalacion);
-  const pendiente = registro ? migracionPendiente(destino, registro, entorno) : null;
-  const aplicada = accion === 'publicar' && servicio === 'principal' ? pendiente : null;
+  const destino =
+    descriptor.version === 2
+      ? perfilRuntimeDeInstalacion(perfil[entorno], registro, descriptor.destino === 'oficial')
+      : perfil[entorno];
+  const pendiente = registro ? migracionPendiente(destino, registro, entorno, servicio) : null;
+  const aplicada = accion === 'publicar' ? pendiente : null;
   assert.equal(
     solicitud.aplicarMigracion ?? null,
     aplicada,
     aplicada
       ? `Publicar aplicaría la migración ${aplicada}: revisar docs/migracion-workers.md y repetir con --aplicar-migracion ${aplicada}`
-      : '--aplicar-migracion solo se admite al publicar el Worker principal con esa migración pendiente',
+      : '--aplicar-migracion solo se admite al publicar el Worker que tiene esa migración pendiente',
   );
   const variables = variablesDeDespliegue(entorno, servicio, entrega.destino, {
     origen: registro?.origen,
@@ -173,7 +180,14 @@ function preparar(solicitud: SolicitudDespliegue) {
   });
   const privadas = solicitud.privadas === undefined ? undefined : leerPrivadas(leerArchivoPrivadas(solicitud.privadas));
   const config = configuracionParaWrangler(destino[servicio], servicio, resolve(solicitud.artefacto));
-  return { entrega, pendiente, variables: [...variables, ...(privadas?.variables ?? [])], config, privadas };
+  return {
+    entrega,
+    descriptor,
+    pendiente,
+    variables: [...variables, ...(privadas?.variables ?? [])],
+    config,
+    privadas,
+  };
 }
 
 /** Etiqueta y mensaje de la versión de una activación: su `solicitudId` y la huella del artefacto. */
@@ -219,7 +233,7 @@ export async function desplegarEntrega(
   solicitud: SolicitudDespliegue,
   ejecutor: EjecutorDespliegue,
 ): Promise<ReciboDespliegue> {
-  const { entrega, pendiente, variables, config, privadas } = preparar(solicitud);
+  const { entrega, descriptor, pendiente, variables, config, privadas } = preparar(solicitud);
   const identidad = identidadDeLaIntencion(solicitud.intencion, solicitud.sha256);
   const recibo = {
     accion: solicitud.accion,
@@ -240,7 +254,11 @@ export async function desplegarEntrega(
   try {
     const archivo = join(temporal, 'wrangler.json');
     const vacio = join(temporal, 'vacio.env');
-    writeFileSync(archivo, JSON.stringify(config), { flag: 'wx', mode: 0o600 });
+    const assets = montarAssetsDeEntrega(solicitud.artefacto, temporal, solicitud.servicio, descriptor);
+    const final = assets
+      ? { ...config, assets: { ...(config.assets as Record<string, unknown>), directory: assets } }
+      : config;
+    writeFileSync(archivo, JSON.stringify(final), { flag: 'wx', mode: 0o600 });
     writeFileSync(vacio, '', { flag: 'wx', mode: 0o600 });
     const secretos =
       privadas && privadas.nombres.secretos.length > 0

@@ -203,7 +203,7 @@ test('Worker candidato usa raíz y CSP finales, conserva exports y reserva admin
         bytes: tamanos.reduce((suma, valor) => suma + valor, 0),
         mayorBytes: Math.max(...tamanos),
       });
-      assert.deepEqual(readdirSync(directorio).sort(), ['cursos', 'datos', 'worker.mjs']);
+      assert.deepEqual(readdirSync(directorio).sort(), ['cursos', 'datos', 'runtime', 'worker.mjs']);
       assert.deepEqual(readdirSync(join(directorio, 'cursos')).sort(), ['datos', 'worker.mjs']);
       const codigo = readFileSync(join(directorio, 'worker.mjs'), 'utf8');
       assert.ok(!codigo.includes('sourceMappingURL=') && !codigo.includes('// src/'));
