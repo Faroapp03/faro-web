@@ -868,6 +868,54 @@ class PruebaAlmacenS3(unittest.TestCase):
         self.assertEqual(peticiones[2].headers["If-Match"], b'"opaco-no-es-hash"')
         self.assertNotIn("If-None-Match", peticiones[2].headers)
 
+    def test_acuse_sin_cambio_usa_transporte_s3_cerrado_y_creacion_exclusiva(self) -> None:
+        """El acuse admite GET y PUT exclusivo con las cotas de los demás controles de activación."""
+        clave = "sin-cambio-activacion/v1/12345678-1234-4234-8234-123456789abc/1/123.json"
+        contenido = b'{"version":1}'
+        peticiones = []
+        existe = False
+
+        def enviar(request: object) -> AWSResponse:
+            nonlocal existe
+            peticiones.append(request)
+            if request.method == "PUT":
+                self.assertEqual(request.headers["If-None-Match"], b"*")
+                self.assertEqual(request.body.read(), contenido)
+                existe = True
+                return http(request, 200)
+            if not existe:
+                return http(request, 404)
+            res = http(request, 200, contenido)
+            res.headers["etag"] = '"acuse"'
+            return res
+
+        with (
+            mock.patch.object(self.almacen._cliente._endpoint.http_session, "send", side_effect=enviar),
+            mock.patch.object(StreamingBody, "set_socket_timeout"),
+        ):
+            self.assertIsNone(self.almacen.leer_control(clave, 8192))
+            self.assertTrue(self.almacen.guardar_control(clave, contenido, None))
+            self.assertEqual(self.almacen.leer_control(clave, 8192), (contenido, '"acuse"'))
+        self.assertEqual([p.method for p in peticiones], ["GET", "PUT", "GET"])
+        with mock.patch.object(self.almacen._cliente._endpoint.http_session, "send") as rechazado:
+            for invalida in (
+                clave + ".bak",
+                clave.replace("/1/123.json", "/01/123.json"),
+                clave.replace("/1/123.json", "/9007199254740992/123.json"),
+                clave.replace("/1/123.json", "/1/9007199254740992.json"),
+                clave.replace("-4234-", "-1234-"),
+            ):
+                with self.subTest(clave=invalida), self.assertRaises(AlmacenS3Invalido):
+                    self.almacen.leer_control(invalida, 8192)
+            for operacion in (
+                lambda: self.almacen.leer_control(clave, 8193),
+                lambda: self.almacen.guardar_control(clave, b"x" * 8193, None),
+                lambda: self.almacen.guardar_control(clave, contenido, '"acuse"'),
+            ):
+                with self.assertRaises(AlmacenS3Invalido):
+                    operacion()
+            rechazado.assert_not_called()
+
     def test_control_http_404_y_412_son_explicitos_sin_parser_o_retry(self) -> None:
         """Solo 404 significa ausencia; solo 412 significa CAS perdida y ningún error revela su cuerpo."""
         peticiones = []

@@ -20,6 +20,7 @@ from urllib3.response import HTTPResponse
 from plataforma_datos.comun import perfil_web, red
 from plataforma_datos.comun.nucleo import RAIZ
 from plataforma_datos.orquestacion import cliente_mantenimiento as cliente
+from plataforma_datos.orquestacion.cliente_ranuras import ClienteRanuras
 
 AGENTE_PRUEBA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
@@ -275,6 +276,47 @@ class PruebaClienteMantenimiento(unittest.TestCase):
             with self.subTest(sin_longitud=sin_longitud):
                 self.fallo_observacion()
             self.assertEqual(len(self.peticiones), 2)
+
+    def test_sonda_puente_admite_el_pin_completo_con_cota_propia(self) -> None:
+        """El puente devuelve ambas ranuras y conserva su límite con o sin Content-Length."""
+        ruta = cliente.RUTA_CONSTRUCCION + "?prueba=puente"
+        artefacto = {"revisionCodigo": "a" * 40, "huellaPaquete": "b" * 16, "sha256Artefacto": "c" * 64}
+        entrega = {**artefacto, "sha256ManifiestoPaquete": "b" * 64}
+        puente = {
+            "version": 1,
+            "identidad": {"intencionId": ID, "artefactoHistorico": {**artefacto, "revisionCodigo": "d" * 40}},
+            "ranura": "A",
+            "ranuras": {"A": entrega, "B": entrega},
+            "cursos": {"versionId": VERSION_ID, "deploymentId": ID},
+            "versionId": VERSION_ID,
+        }
+        contenido = documento(puente)
+        self.assertEqual(len(contenido), 1033)
+        cliente_ranuras = ClienteRanuras(self.instancia)
+
+        for sin_longitud in (False, True):
+
+            def atender(*args: object, sin_longitud: bool = sin_longitud, **kwargs: object) -> HTTPResponse:
+                respuesta = self.atender(*args, **kwargs)
+                if sin_longitud and self.peticiones[-1]["url"] == ruta:
+                    del respuesta.headers["content-length"]
+                    respuesta.length_remaining = None
+                return respuesta
+
+            self.http.side_effect = atender
+            for demasiado_grande in (False, True):
+                with self.subTest(sin_longitud=sin_longitud, demasiado_grande=demasiado_grande):
+                    # El relleno sigue siendo JSON válido. Solo la cota debe impedir leerlo.
+                    cuerpo = contenido.ljust(2049) if demasiado_grande else contenido
+                    self.pasos = [(200, documento({"value": JWT_UNO}), {}), (200, cuerpo, {})]
+                    self.peticiones.clear()
+                    if demasiado_grande:
+                        with self.assertRaisesRegex(cliente.ErrorMantenimiento, f"^{cliente.ERROR_GENERICO}$"):
+                            cliente_ranuras.comprobar_puente()
+                    else:
+                        self.assertEqual(cliente_ranuras.comprobar_puente(), puente)
+                    self.assertEqual([peticion["url"] for peticion in self.peticiones[1:]], [ruta])
+                    self.assertTrue(all(cuerpo.closed for cuerpo in self.cuerpos))
 
     def test_observar_errores_redirect_y_timeout_sin_reenvio(self) -> None:
         """No sigue Location ni repite GET; ningún error refleja la credencial."""

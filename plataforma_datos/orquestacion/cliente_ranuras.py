@@ -21,6 +21,8 @@ from plataforma_datos.orquestacion.contrato_activacion import HEX64, ID_VERSION,
 from plataforma_datos.orquestacion.lectura_activacion import leer_estado
 from plataforma_datos.orquestacion.lectura_ranuras import leer_ancla, leer_progreso, leer_puente
 
+# El puente devuelve el pin con las dos ranuras y el UUID de la construcción servida.
+MAX_PUENTE_BYTES = 2 * 1024
 _PAQUETE = re.compile(r"[0-9a-f]{16}")
 
 
@@ -135,7 +137,7 @@ class ClienteRanuras:
                 self.cliente._origen + RUTA_CONSTRUCCION + "?prueba=puente",
                 token,
                 plazo,
-                limite_get=MAX_CONSTRUCCION_BYTES,
+                limite_get=MAX_PUENTE_BYTES,
             )
             puente = leer_puente(respuesta)
             _restante(plazo)

@@ -31,7 +31,7 @@ CLAVE_CONTROL = re.compile(
     rf"{CLAVE_RESUMEN.pattern}|"
     rf"{CLAVE_DIAGNOSTICO.pattern}|"
     r"inventarios/cursos/v1/[0-9a-f]{64}\.json|evidencias/fundae/v1/[0-9a-f]{64}\.sha256|"
-    r"(?:trabajos|desbloqueos|modo-activacion/v1|pareja-activacion/v1|retorno-activacion/v1)/"
+    r"(?:trabajos|desbloqueos|modo-activacion/v1|pareja-activacion/v1|retorno-activacion/v1|sin-cambio-activacion/v1)/"
     r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/"
     r"[1-9][0-9]{0,15}/[1-9][0-9]{0,15}\.json)"
 )
@@ -55,7 +55,14 @@ def _clave(clave: str, sha256: str) -> None:
 def _control(clave: str) -> int:
     _exigir(isinstance(clave, str) and CLAVE_CONTROL.fullmatch(clave) is not None)
     if clave.startswith(
-        ("trabajos/", "desbloqueos/", "modo-activacion/v1/", "pareja-activacion/v1/", "retorno-activacion/v1/")
+        (
+            "trabajos/",
+            "desbloqueos/",
+            "modo-activacion/v1/",
+            "pareja-activacion/v1/",
+            "retorno-activacion/v1/",
+            "sin-cambio-activacion/v1/",
+        )
     ):
         _exigir(all(int(valor) <= 2**53 - 1 for valor in clave.removesuffix(".json").split("/")[-2:]))
     entrada = CLAVE_ENTRADA.fullmatch(clave)
